@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { addLocalFavorite, clearLocalFavorites, getLocalFavoritesSnapshot } from "@/lib/me/local-favorites";
 import LocalFavoritesSync from "../LocalFavoritesSync";
@@ -23,12 +23,13 @@ vi.mock("@/lib/auth-client", async (importOriginal) => ({
 function renderSync() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const invalidateQueries = vi.spyOn(client, "invalidateQueries");
-  render(
+  const view = () => (
     <QueryClientProvider client={client}>
       <LocalFavoritesSync />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { invalidateQueries };
+  const { rerender, unmount } = render(view(), { reactStrictMode: true });
+  return { invalidateQueries, rerender: () => rerender(view()), unmount };
 }
 
 function memoryStorage(): Storage {
@@ -77,6 +78,7 @@ describe("LocalFavoritesSync", () => {
       ),
     );
     await waitFor(() => expect(getLocalFavoritesSnapshot()).toEqual([]));
+    expect(fetchMock).toHaveBeenCalledOnce();
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["me", "favorites", "u1"] });
     expect(mocks.toast).toHaveBeenCalledWith('favoritesSynced {"count":2}', { id: "favorites-synced" });
   });
@@ -91,14 +93,98 @@ describe("LocalFavoritesSync", () => {
     expect(mocks.toast).not.toHaveBeenCalled();
   });
 
-  it("keeps local favorites intact if merging fails", async () => {
+  it("preserves and then syncs a favorite added in another tab during the merge", async () => {
     addLocalFavorite("xf-56");
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 500 })));
+    const first = Promise.withResolvers<Response>();
+    const second = Promise.withResolvers<Response>();
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    vi.stubGlobal("fetch", fetchMock);
 
     renderSync();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    act(() => {
+      const key = "atlens_local_favorites";
+      localStorage.setItem(key, JSON.stringify(["xf-23", "xf-56"]));
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
 
-    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    await act(async () => first.resolve(Response.json({ added: 1, skippedLimit: 0 })));
+
+    expect(getLocalFavoritesSnapshot()).toEqual(["xf-23"]);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2, "/api/me/favorites/merge", expect.objectContaining({ body: JSON.stringify({ lensIds: ["xf-23"] }) }),
+    );
+    await act(async () => second.resolve(Response.json({ added: 1, skippedLimit: 0 })));
+    expect(getLocalFavoritesSnapshot()).toEqual([]);
+  });
+
+  it("keeps local favorites after failure and retries only when the snapshot changes", async () => {
+    addLocalFavorite("xf-56");
+    const first = Promise.withResolvers<Response>();
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockReturnValueOnce(first.promise)
+      .mockImplementation(async () => new Response(null, { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { rerender } = renderSync();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    await act(async () => first.resolve(new Response(null, { status: 500 })));
+    rerender();
+    expect(fetchMock).toHaveBeenCalledOnce();
     expect(getLocalFavoritesSnapshot()).toEqual(["xf-56"]);
+    expect(mocks.toast).not.toHaveBeenCalled();
+
+    await act(async () => addLocalFavorite("xf-23"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(getLocalFavoritesSnapshot()).toEqual(["xf-23", "xf-56"]);
+  });
+
+  it("ignores the previous user's response and leaves the new user's request in flight", async () => {
+    addLocalFavorite("xf-56");
+    const first = Promise.withResolvers<Response>();
+    const second = Promise.withResolvers<Response>();
+    const third = Promise.withResolvers<Response>();
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+      .mockReturnValueOnce(third.promise);
+    vi.stubGlobal("fetch", fetchMock);
+    const { invalidateQueries, rerender } = renderSync();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+
+    mocks.session.data = { user: { id: "u2", name: "User", email: "user@example.test", isAnonymous: false } };
+    rerender();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await act(async () => first.resolve(Response.json({ added: 1, skippedLimit: 0 })));
+    act(() => addLocalFavorite("xf-23"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(getLocalFavoritesSnapshot()).toEqual(["xf-23", "xf-56"]);
+    expect(invalidateQueries).not.toHaveBeenCalled();
+    expect(mocks.toast).not.toHaveBeenCalled();
+
+    await act(async () => second.resolve(Response.json({ added: 1, skippedLimit: 0 })));
+    expect(invalidateQueries).toHaveBeenCalledExactlyOnceWith({ queryKey: ["me", "favorites", "u2"] });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await act(async () => third.resolve(Response.json({ added: 1, skippedLimit: 0 })));
+    expect(getLocalFavoritesSnapshot()).toEqual([]);
+  });
+
+  it("ignores a merge response after unmount", async () => {
+    addLocalFavorite("xf-56");
+    const request = Promise.withResolvers<Response>();
+    const fetchMock = vi.fn(() => request.promise);
+    vi.stubGlobal("fetch", fetchMock);
+    const { invalidateQueries, unmount } = renderSync();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+
+    unmount();
+    await act(async () => request.resolve(Response.json({ added: 1, skippedLimit: 0 })));
+
+    expect(getLocalFavoritesSnapshot()).toEqual(["xf-56"]);
+    expect(invalidateQueries).not.toHaveBeenCalled();
     expect(mocks.toast).not.toHaveBeenCalled();
   });
 });

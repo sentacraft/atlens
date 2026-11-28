@@ -78,20 +78,14 @@ export async function addUserGear(
     }
   }
 
-  const count = await db
-    .prepare("SELECT COUNT(*) AS n FROM user_gear WHERE user_id = ?")
-    .bind(userId)
-    .first<{ n: number }>();
-  if ((count?.n ?? 0) >= MAX_GEAR_ITEMS) {
-    throw new GearLimitError();
-  }
-
   const id = input.id ?? crypto.randomUUID();
-  await db
+  const inserted = await db
     .prepare(
       `INSERT INTO user_gear (id, user_id, kind, catalog_id, name, brand, mount, manual_json, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (user_id, kind, catalog_id) DO NOTHING`,
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE (SELECT COUNT(*) FROM user_gear WHERE user_id = ?) < ?
+      ON CONFLICT (user_id, kind, catalog_id) DO NOTHING
+      RETURNING id, kind, catalog_id, name, brand, mount, manual_json, created_at`,
     )
     .bind(
       id,
@@ -103,16 +97,21 @@ export async function addUserGear(
       item.mount,
       serializeManual(item.manual),
       input.now ?? Date.now(),
+      userId,
+      MAX_GEAR_ITEMS,
     )
-    .run();
-
-  const row = item.catalogId
-    ? await findCatalogGear(db, userId, item)
-    : await db.prepare("SELECT * FROM user_gear WHERE id = ?").bind(id).first<GearRow>();
-  if (!row) {
-    throw new Error("gear_insert_failed");
+    .first<GearRow>();
+  if (inserted) {
+    return toGearItem(inserted);
   }
-  return toGearItem(row);
+
+  if (item.catalogId) {
+    const existing = await findCatalogGear(db, userId, item);
+    if (existing) {
+      return toGearItem(existing);
+    }
+  }
+  throw new GearLimitError();
 }
 
 /** False when the item is missing or belongs to someone else. */

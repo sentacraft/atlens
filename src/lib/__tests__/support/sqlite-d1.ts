@@ -22,22 +22,21 @@ class SqliteStatement {
   }
 
   // kysely-d1 sends every query, writes included, through `all()` and reads `meta`.
-  async all<T>(): Promise<{ results: T[]; meta: { changes: number } }> {
-    const statement = this.db.prepare(this.sql);
-    if (statement.columns().length > 0) {
-      return { results: statement.all(...this.params) as T[], meta: { changes: 0 } };
-    }
-    const { changes } = statement.run(...this.params);
-    return { results: [], meta: { changes: Number(changes) } };
+  async all<T>() {
+    return this.runSync<T>();
   }
 
   async run() {
     return this.runSync();
   }
 
-  runSync() {
-    const { changes } = this.db.prepare(this.sql).run(...this.params);
-    return { success: true, meta: { changes: Number(changes) } };
+  runSync<T>(): { success: true; results: T[]; meta: { changes: number } } {
+    const statement = this.db.prepare(this.sql);
+    if (statement.columns().length > 0) {
+      return { success: true, results: statement.all(...this.params) as T[], meta: { changes: 0 } };
+    }
+    const { changes } = statement.run(...this.params);
+    return { success: true, results: [], meta: { changes: Number(changes) } };
   }
 }
 

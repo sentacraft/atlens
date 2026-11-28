@@ -32,6 +32,7 @@ export function useFavorites() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const query = userFavoritesQuery(user?.id ?? "");
+  const mutationKey = query.queryKey;
   const { data: accountIds, isPending, isError, isFetching, refetch } = useQuery({ ...query, enabled: Boolean(user) });
   const localIds = useSyncExternalStore(
     subscribeLocalFavorites,
@@ -42,18 +43,30 @@ export function useFavorites() {
   const ids = useMemo(() => new Set(lensIds), [lensIds]);
 
   const mutation = useMutation({
+    mutationKey,
     mutationFn: ({ lensId, favorite }: { lensId: string; favorite: boolean }) =>
       favorite ? addFavorite(lensId) : removeFavorite(lensId),
     onMutate: async ({ lensId, favorite }) => {
       await queryClient.cancelQueries({ queryKey: query.queryKey });
-      const previous = queryClient.getQueryData<string[]>(query.queryKey);
-      queryClient.setQueryData<string[]>(query.queryKey, (list = []) =>
-        favorite ? [lensId, ...list.filter((id) => id !== lensId)] : list.filter((id) => id !== lensId),
-      );
-      return { previous };
+      const previousList = queryClient.getQueryData<string[]>(query.queryKey) ?? [];
+      const wasFavorite = previousList.includes(lensId);
+      if (wasFavorite !== favorite) {
+        queryClient.setQueryData(query.queryKey, favorite
+          ? [lensId, ...previousList]
+          : previousList.filter((id) => id !== lensId));
+      }
+      return { lensId, favorite, wasFavorite };
     },
     onError: (error, _variables, context) => {
-      queryClient.setQueryData(query.queryKey, context?.previous);
+      if (context && context.wasFavorite !== context.favorite) {
+        const { lensId, wasFavorite } = context;
+        queryClient.setQueryData<string[]>(query.queryKey, (list = []) => {
+          if (list.includes(lensId) === wasFavorite) {
+            return list;
+          }
+          return wasFavorite ? [lensId, ...list] : list.filter((id) => id !== lensId);
+        });
+      }
       if (error instanceof FavoritesRequestError && error.code === "favorites_limit_reached") {
         toast.error(t("favoritesLimit"), {
           id: "favorite-limit",
@@ -63,7 +76,11 @@ export function useFavorites() {
         toast.error(tProfile("saveError"));
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: query.queryKey }),
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey }) <= 1) {
+        return queryClient.invalidateQueries({ queryKey: query.queryKey });
+      }
+    },
   });
 
   function showAddedToast(lensId: string, key: "favoriteAdded" | "favoriteAddedLocal") {

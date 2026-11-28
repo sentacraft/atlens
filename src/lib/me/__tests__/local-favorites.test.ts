@@ -6,6 +6,7 @@ import {
   clearLocalFavorites,
   getLocalFavoritesSnapshot,
   removeLocalFavorite,
+  removeLocalFavorites,
   subscribeLocalFavorites,
 } from "../local-favorites";
 
@@ -55,6 +56,27 @@ describe("localFavorites", () => {
     expect(removeLocalFavorite("xf-56")).toEqual(["xf-23"]);
     expect(removeLocalFavorite("xf-23")).toEqual([]);
     expect(localStorage.getItem("atlens_local_favorites")).toBeNull();
+  });
+
+  it("removes only the requested favorites from the current snapshot and emits only on change", () => {
+    addLocalFavorite("xf-56");
+    addLocalFavorite("xf-23");
+    localStorage.setItem("atlens_local_favorites", JSON.stringify(["xf-35", "xf-23", "xf-56"]));
+    const listener = vi.fn();
+    const unsubscribe = subscribeLocalFavorites(listener);
+
+    try {
+      expect(removeLocalFavorites(["xf-56", "xf-23", "missing"])).toEqual(["xf-35"]);
+      expect(localStorage.getItem("atlens_local_favorites")).toBe('["xf-35"]');
+      expect(removeLocalFavorites(["xf-56"])).toBe(getLocalFavoritesSnapshot());
+      expect(listener).toHaveBeenCalledOnce();
+
+      expect(removeLocalFavorites(["xf-35"])).toEqual([]);
+      expect(localStorage.getItem("atlens_local_favorites")).toBeNull();
+      expect(listener).toHaveBeenCalledTimes(2);
+    } finally {
+      unsubscribe();
+    }
   });
 
   it("ignores corrupt storage data", () => {

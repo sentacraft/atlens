@@ -31,24 +31,33 @@ export async function updateUserSettings(
   input: { userId: string; patch: UserSettingsPatch; now?: number },
 ): Promise<UserSettings> {
   const now = input.now ?? Date.now();
-  const { supportPromptResponded, ...values } = input.patch;
-  const next: UserSettings = {
-    ...(await getUserSettings(db, input.userId)),
-    ...values,
-    ...(supportPromptResponded ? { supportPromptRespondedAt: now } : {}),
-  };
-  await db
+  const { defaultMount, locale, supportPromptResponded } = input.patch;
+  const updates = ["updated_at = excluded.updated_at"];
+  if (defaultMount !== undefined) {
+    updates.push("default_mount = excluded.default_mount");
+  }
+  if (locale !== undefined) {
+    updates.push("locale = excluded.locale");
+  }
+  if (supportPromptResponded) {
+    updates.push("support_prompt_responded_at = excluded.support_prompt_responded_at");
+  }
+
+  const row = await db
     .prepare(
       `INSERT INTO user_settings (user_id, default_mount, locale, support_prompt_responded_at, updated_at) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT (user_id) DO UPDATE SET
-        default_mount = excluded.default_mount,
-        locale = excluded.locale,
-        support_prompt_responded_at = excluded.support_prompt_responded_at,
-        updated_at = excluded.updated_at`,
+      ON CONFLICT (user_id) DO UPDATE SET ${updates.join(", ")}
+      RETURNING default_mount, locale, support_prompt_responded_at`,
     )
-    .bind(input.userId, next.defaultMount, next.locale, next.supportPromptRespondedAt, now)
-    .run();
-  return next;
+    .bind(
+      input.userId,
+      defaultMount ?? DEFAULT_USER_SETTINGS.defaultMount,
+      locale === undefined ? DEFAULT_USER_SETTINGS.locale : locale,
+      supportPromptResponded ? now : DEFAULT_USER_SETTINGS.supportPromptRespondedAt,
+      now,
+    )
+    .first<SettingsRow>();
+  return toSettings(row);
 }
 
 /** The language an account saved, looked up by email for mail sent before sign-in. */
