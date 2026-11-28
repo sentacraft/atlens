@@ -47,13 +47,36 @@ describe("saveAskIrisResponseFeedback", () => {
     expect(run).toHaveBeenCalledOnce();
   });
 
-  it("clears reasons and comments for a helpful rating", async () => {
+  it("clears reason codes while preserving comments for a helpful rating", async () => {
     const run = vi.fn().mockResolvedValue({ success: true });
     const bind = vi.fn().mockReturnValue({ run });
     const prepare = vi.fn().mockReturnValue({ bind });
     const db = { prepare } as unknown as D1Database;
 
     await saveAskIrisResponseFeedback(db, feedbackRecord({ rating: "helpful" }));
+
+    expect(bind).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      "helpful",
+      null,
+      "The comparison used the wrong mount.",
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  it("normalizes blank comments to null", async () => {
+    const run = vi.fn().mockResolvedValue({ success: true });
+    const bind = vi.fn().mockReturnValue({ run });
+    const prepare = vi.fn().mockReturnValue({ bind });
+    const db = { prepare } as unknown as D1Database;
+
+    await saveAskIrisResponseFeedback(
+      db,
+      feedbackRecord({ rating: "helpful", comment: "   " }),
+    );
 
     expect(bind).toHaveBeenCalledWith(
       expect.anything(),

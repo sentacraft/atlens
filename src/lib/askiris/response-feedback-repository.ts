@@ -18,7 +18,8 @@ export async function saveAskIrisResponseFeedback(
     record.rating === "unhelpful" && record.reasonCodes?.length
       ? JSON.stringify(record.reasonCodes)
       : null;
-  const comment = record.rating === "unhelpful" ? (record.comment ?? null) : null;
+  const trimmedComment = record.comment?.trim();
+  const comment = trimmedComment ? trimmedComment : null;
 
   await db
     .prepare(
