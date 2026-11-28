@@ -840,6 +840,59 @@ describe("MTF grouping across calls and replies", () => {
     expect(reading.mtfNote).toContain("mtfGroups");
     expect(reading).not.toHaveProperty("mtfComparison");
   });
+
+  it("includes MTF charts from earlier inspectLensImages calls", async () => {
+    const inspected = await run(build().tools.inspectLensImages, { lenses: [{ ref: refs.a, images: [{ role: "mtf" as const }] }] });
+    const history = [{
+      id: "a",
+      role: "assistant",
+      parts: [{ type: "tool-inspectLensImages", toolCallId: "i0", state: "output-available", input: {}, output: inspected }],
+    }] as UIMessage[];
+    const { tools: t, figures } = build();
+    figures.mtfShown = earlierMtfCharts(history);
+    const out = await show(t.showLensImages, refs.b);
+    expect(lensesIn(out)).toEqual([refs.a, refs.b]);
+    expect(JSON.stringify(out.mtfGroups)).toContain("inspected earlier");
+  });
+});
+
+describe("inspectLensImages and showLensImages split", () => {
+  const a = lensRef("fujifilm-xf-16-55mmf28-r-lm-wr-x");
+  const b = lensRef("fujifilm-xf-35mmf14-r-x");
+
+  it("reads images without creating displayImages or advancing figure numbers, then skips duplicate vision parts in showLensImages", async () => {
+    const figures = { next: 1 };
+    const t = buildLensTools("X", "en", (brand) => brand, GUEST, new Set([a, b]), figures);
+    const inspectInput = { lenses: [{ ref: a, images: [{ role: "mtf" as const }] }] };
+    const inspectOut = await run(t.inspectLensImages, inspectInput);
+    expect(inspectOut).not.toHaveProperty("displayImages");
+    expect(inspectOut.inspectedImages.length).toBeGreaterThan(0);
+    expect(figures.next).toBe(1);
+
+    const inspectProjected = await t.inspectLensImages.toModelOutput!({ toolCallId: "i1", input: inspectInput, output: inspectOut });
+    if (inspectProjected.type !== "content" || inspectProjected.value[0].type !== "text") {throw new Error("Expected vision content");}
+    expect(JSON.parse(inspectProjected.value[0].text).visibilityNote).toContain("NOT shown to the user");
+    expect(inspectProjected.value.some((part) => part.type === "file")).toBe(true);
+
+    const showOut = await run(t.showLensImages, inspectInput);
+    expect(showOut.displayImages[0]).toMatchObject({ figure: 1, figureLabel: "Fig. 1" });
+    expect(figures.next).toBe(showOut.displayImages.length + 1);
+    const showProjected = await t.showLensImages.toModelOutput!({ toolCallId: "s1", input: inspectInput, output: showOut });
+    expect(showProjected.type).toBe("text");
+    if (showProjected.type !== "text") {throw new Error("Expected text-only deduplicated output");}
+    const summary = JSON.parse(showProjected.value);
+    expect(summary.imagesForReading).toEqual([]);
+    expect(summary.shownImages[0]).toMatchObject({ figure: "Fig. 1", imageRef: showOut.displayImages[0].imageRef });
+  });
+});
+
+describe("recommendLenses deck cap", () => {
+  it("accepts up to four picks and rejects five", () => {
+    const schema = tools.recommendLenses.inputSchema as z.ZodType;
+    const refs = getLensesByMount("X", "en").slice(0, 5).map((lens) => lensRef(lens.id));
+    expect(schema.safeParse({ picks: refs.slice(0, 4).map((ref) => ({ ref, reason: "solid choice" })) }).success).toBe(true);
+    expect(schema.safeParse({ picks: refs.map((ref) => ({ ref, reason: "too many" })) }).success).toBe(false);
+  });
 });
 
 describe("queryLenses limit and truncation guidance", () => {

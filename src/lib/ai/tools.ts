@@ -193,31 +193,44 @@ export function countShownFigures(messages: UIMessage[]): number {
 const EARLIER_MTF_LENSES = 3;
 
 /**
- * The MTF charts shown by showLensImages earlier in the conversation, oldest first, each named the way
- * this reply can refer to it: by figure label when it is in the assistant message a resumed turn
- * continues, otherwise by imageRef (figure numbers restart every reply).
+ * MTF charts inspected or shown by image tools earlier in the conversation, oldest first, each
+ * named the way this reply can refer to it: by figure label when it is in the assistant message
+ * a resumed turn continues, otherwise by imageRef.
  */
 export function earlierMtfCharts(messages: UIMessage[]): MtfChart[] {
-  const charts: MtfChart[] = [];
+  const charts = new Map<string, MtfChart>();
   messages.forEach((message, index) => {
     const sameReply = index === messages.length - 1 && message.role === "assistant";
     for (const part of message.parts) {
-      if (!isToolUIPart(part) || getToolName(part) !== "showLensImages" || part.state !== "output-available") {continue;}
-      const output = part.output as { displayImages?: LensDetailDisplayImage[]; lenses?: { ref: string; maxAperture?: ApertureValue | null; focalNativeMm?: [number, number] }[] } | null;
-      for (const shown of output?.displayImages ?? []) {
-        if (shown.image.role !== "mtf") {continue;}
-        const lens = output?.lenses?.find(({ ref }) => ref === shown.lensRef);
-        charts.push({
-          lensRef: shown.lensRef,
+      if (!isToolUIPart(part) || part.state !== "output-available") {continue;}
+      const toolName = getToolName(part);
+      if (toolName !== "showLensImages" && toolName !== "inspectLensImages") {continue;}
+      const output = part.output as {
+        displayImages?: LensDetailDisplayImage[];
+        inspectedImages?: LensImageEntry[];
+        lenses?: { ref: string; maxAperture?: ApertureValue | null; focalNativeMm?: [number, number] }[];
+      } | null;
+      const entries = toolName === "showLensImages" ? output?.displayImages : output?.inspectedImages;
+      for (const entry of entries ?? []) {
+        if (entry.image.role !== "mtf") {continue;}
+        const lens = output?.lenses?.find(({ ref }) => ref === entry.lensRef);
+        const label = toolName === "showLensImages" ? (entry as LensDetailDisplayImage).figureLabel : undefined;
+        charts.set(`${entry.lensRef}:${entry.image.id}`, {
+          lensRef: entry.lensRef,
           maxAperture: lens?.maxAperture ?? null,
           zoom: lens?.focalNativeMm ? lens.focalNativeMm[0] !== lens.focalNativeMm[1] : false,
-          image: shown.image,
-          name: sameReply && shown.figureLabel ? shown.figureLabel : `${shown.imageRef} (shown in an earlier reply)`,
+          image: entry.image,
+          name:
+            toolName === "inspectLensImages"
+              ? `${entry.imageRef} (inspected earlier)`
+              : sameReply && label
+                ? label
+                : `${entry.imageRef} (shown in an earlier reply)`,
         });
       }
     }
   });
-  return charts;
+  return [...charts.values()];
 }
 
 /** Data the tools read beyond the catalogue: the user's account and the review store. */
@@ -251,8 +264,8 @@ const REVIEWS_NOTE =
 const QUERY_LENSES_NOTE =
   "`maybe` holds lenses with no data on a constrained or sorted field: surface them, never drop them. " +
   `Each query returns at most ${DEFAULT_RECALL_LIMIT} lenses by default (up to ${MAX_RECALL_LIMIT} via limit); ` +
-  "totalMatched counts the matches beyond that, and there is no paging. Lenses you put forward for the " +
-  "user to choose from go on cards or a table; prose alone does not show them.";
+  "totalMatched counts the matches beyond that, and there is no paging. Primary recommendations go on " +
+  "cards (2–3 picks, max 4) or a full list in a table; secondary alternatives can be linked inline in prose.";
 
 // Returned with every queryBodies result, so the boundary arrives with the data it governs.
 const BODIES_NOTE =
@@ -296,11 +309,18 @@ export function buildLensTools(
   data: ToolData,
   recalledRefs: Set<string>,
   // Filled with the next figure number once the history is resolved, like recalledRefs.
-  // `mtfShown` holds the MTF charts shown earlier in the conversation and in this request, oldest first.
-  figures: { next: number; mtfShown?: MtfChart[] } = { next: 1 },
+  // `mtfShown` holds the MTF charts inspected or shown earlier and in this request, oldest first.
+  figures: { next: number; mtfShown?: MtfChart[]; inspectedRefs?: Set<string> } = { next: 1 },
 ) {
   const mountLabel = mount === "G" ? "Fujifilm GFX" : "Fujifilm X";
   const contextRefs = buildRefIndex(getLensesByMount(mount, locale));
+  const inspectedRefs = (figures.inspectedRefs ??= new Set<string>());
+  const lensImagesInputSchema = z.object({
+    lenses: z.array(z.object({
+      ref: z.string().describe("Lens ref from an earlier recall result."),
+      images: lensImageRequestsSchema.describe("Images for this lens. Lens search constraints are not chart test conditions."),
+    })).min(1).describe(`At most ${MAX_DETAIL_REFS} lenses are returned per call.`),
+  });
   const recalledLenses = (refs: string[]) => {
     const byRef = contextRefs;
     return refs.map((ref) => {
@@ -316,6 +336,58 @@ export function buildLensTools(
       }
       return lens;
     });
+  };
+  const collectLensImages = (lenses: z.infer<typeof lensImagesInputSchema>["lenses"]) => {
+    const { kept, notReturned } = capRefs(lenses.map(({ ref }) => ref), MAX_DETAIL_REFS);
+    const selectedImages: LensImageEntry[] = [];
+    const lensOutputs = recalledLenses(kept).map((lens, index) => {
+      const { name, maxAperture, focalNativeMm } = resolveLens(lens, locale, tBrand);
+      const { images, results, displayImages: selected, unservedImages } = lensDetailImages(
+        lens,
+        kept[index],
+        name,
+        lenses.find(({ ref }) => ref === kept[index])?.images,
+        MAX_IMAGES_PER_CALL - selectedImages.length,
+      );
+      selectedImages.push(...selected);
+      return {
+        ref: kept[index],
+        name,
+        maxAperture,
+        focalNativeMm,
+        images,
+        ...(results.length ? { imageResults: results } : {}),
+        ...(unservedImages.length ? { unservedImages, unservedNote: "These image types exist for this lens but are not served here; they are on the lens's page." } : {}),
+      };
+    });
+    return { selectedImages, lensOutputs, notReturned };
+  };
+  const recordAndGroupMtf = <T extends LensImageEntry>(
+    entries: T[],
+    lensOutputs: ReturnType<typeof collectLensImages>["lensOutputs"],
+    labelOf: (entry: T) => string,
+  ) => {
+    // Compare this call's charts against the most recent other lenses' charts across turns and tools.
+    const now: MtfChart[] = entries.filter(({ image }) => image.role === "mtf").map((entry) => {
+      const lens = lensOutputs.find((candidate) => candidate.ref === entry.lensRef);
+      return {
+        lensRef: entry.lensRef,
+        image: entry.image,
+        name: labelOf(entry),
+        maxAperture: lens?.maxAperture ?? null,
+        zoom: lens ? lens.focalNativeMm[0] !== lens.focalNativeMm[1] : false,
+      };
+    });
+    const shownBefore = figures.mtfShown ?? [];
+    const earlierLenses = [...new Set(shownBefore.map(({ lensRef }) => lensRef).reverse())]
+      .filter((ref) => !now.some((chart) => chart.lensRef === ref))
+      .slice(0, EARLIER_MTF_LENSES);
+    const grouping = now.length
+      ? groupMtfCharts([...shownBefore.filter(({ lensRef }) => earlierLenses.includes(lensRef)), ...now])
+      : undefined;
+    const nowKeys = new Set(now.map((chart) => `${chart.lensRef}:${chart.image.id}`));
+    figures.mtfShown = [...shownBefore.filter((chart) => !nowKeys.has(`${chart.lensRef}:${chart.image.id}`)), ...now];
+    return grouping;
   };
 
   // One gear snapshot per request; a guest or a failed read marks nothing and never raises.
@@ -457,51 +529,84 @@ export function buildLensTools(
       },
     }),
 
-    showLensImages: tool({
-      description: "Show and read product photos, MTF charts or optical diagrams of recalled lenses. Show what the conversation is about: the optical diagram for a lens's construction (element and group counts come from lensDetails specs), MTF charts for the sharpness or MTF of specific lenses, product photos for how a lens looks. Don't pull up many lenses' MTF charts to rank sharpness.",
-      inputSchema: z.object({
-        lenses: z.array(z.object({
-          ref: z.string().describe("Lens ref from an earlier recall result."),
-          images: lensImageRequestsSchema.describe("Images to show for this lens. Lens search constraints are not chart test conditions."),
-        })).min(1).describe(`At most ${MAX_DETAIL_REFS} lenses are returned per call.`),
-      }),
+    inspectLensImages: tool({
+      description:
+        "Inspect product photos, MTF charts, or optical diagrams of recalled lenses for yourself without showing them to the user. " +
+        "Renders nothing to the user. Use when checking sharpness/MTF or optical construction of specific lenses before deciding whether any chart or diagram is worth showing. Don't sweep MTF charts across many candidates during broad recommendations.",
+      inputSchema: lensImagesInputSchema,
       execute: ({ lenses }) => {
-        const { kept, notReturned } = capRefs(lenses.map(({ ref }) => ref), MAX_DETAIL_REFS);
-        const displayImages: LensImageEntry[] = [];
-        const lensOutputs = recalledLenses(kept).map((lens, index) => {
-          const { name, maxAperture, focalNativeMm } = resolveLens(lens, locale, tBrand);
-          const { images, results, displayImages: selected, unservedImages } = lensDetailImages(lens, kept[index], name, lenses.find(({ ref }) => ref === kept[index])?.images, MAX_IMAGES_PER_CALL - displayImages.length);
-          displayImages.push(...selected);
-          return {
-            ref: kept[index], name, maxAperture, focalNativeMm, images,
-            ...(results.length ? { imageResults: results } : {}),
-            ...(unservedImages.length ? { unservedImages, unservedNote: "These image types exist for this lens but are not served here; they are on the lens's page." } : {}),
-          };
-        });
-        const labelled = displayImages.map((entry) => {
-          const figure = figures.next++;
-          return { ...entry, figure, figureLabel: figureLabel(locale, figure) };
-        });
-        // Charts of this call, plus the most recently shown other lenses', so a follow-up can be compared.
-        const shownNow: MtfChart[] = labelled.filter(({ image }) => image.role === "mtf").map(({ lensRef, image, figureLabel: name }) => {
-          const lens = lensOutputs.find((entry) => entry.ref === lensRef);
-          return { lensRef, image, name, maxAperture: lens?.maxAperture ?? null, zoom: lens ? lens.focalNativeMm[0] !== lens.focalNativeMm[1] : false };
-        });
-        const shownBefore = figures.mtfShown ?? [];
-        const earlierLenses = [...new Set(shownBefore.map(({ lensRef }) => lensRef).reverse())]
-          .filter((ref) => !shownNow.some((chart) => chart.lensRef === ref))
-          .slice(0, EARLIER_MTF_LENSES);
-        const grouping = shownNow.length ? groupMtfCharts([...shownBefore.filter(({ lensRef }) => earlierLenses.includes(lensRef)), ...shownNow]) : undefined;
-        figures.mtfShown = [...shownBefore, ...shownNow];
+        const { selectedImages, lensOutputs, notReturned } = collectLensImages(lenses);
+        for (const entry of selectedImages) {
+          inspectedRefs.add(entry.imageRef);
+        }
+        const grouping = recordAndGroupMtf(selectedImages, lensOutputs, ({ imageRef }) => `${imageRef} (inspected)`);
         return {
           lenses: lensOutputs,
-          displayImages: labelled,
+          inspectedImages: selectedImages,
           ...grouping,
           ...(notReturned ? { notReturned } : {}),
         };
       },
       toModelOutput: ({ output }) => {
-        const { displayImages, ...details } = output;
+        const { inspectedImages, ...details } = output;
+        const hasMtf = inspectedImages.some(({ image }) => image.role === "mtf");
+        const metadata = {
+          ...details,
+          inspectedImages: inspectedImages.map(({ imageRef }) => imageRef),
+          visibilityNote: "These images are for your reading only and were NOT shown to the user. Pass refs to showLensImages only when showing the image directly helps the user.",
+          ...(hasMtf ? {
+            mtfNote: output.mtfGroups
+              ? `${MTF_READING} mtfGroups governs how the charts may be compared: values within a group as its level allows, only curve shapes between groups.`
+              : `${MTF_READING} If a chart does not state its test conditions, say so when it affects the answer.`,
+          } : {}),
+        };
+        if (!inspectedImages.length) {
+          return { type: "text", value: JSON.stringify(metadata) };
+        }
+        return {
+          type: "content",
+          value: [
+            { type: "text", text: JSON.stringify(metadata) },
+            ...inspectedImages.flatMap(({ imageRef, src }) => [
+              { type: "text" as const, text: `Image ${imageRef}:` },
+              { type: "file" as const, mediaType: "image/webp", data: { type: "url" as const, url: new URL(src) }, providerOptions: IMAGE_READING_OPTIONS },
+            ]),
+          ],
+        };
+      },
+    }),
+
+    showLensImages: tool({
+      description:
+        "Show product photos, MTF charts, or optical diagrams of recalled lenses to the user (numbered as figures). " +
+        "Call only when showing the image directly helps the user — when they ask for MTF charts, optical diagrams, or product photos, or compare sharpness/edge quality of specific lenses. Use inspectLensImages if you only want to read images yourself without displaying them. Don't pull up many lenses' MTF charts during broad recommendations.",
+      inputSchema: lensImagesInputSchema,
+      execute: ({ lenses }) => {
+        const { selectedImages, lensOutputs, notReturned } = collectLensImages(lenses);
+        const alreadyReadRefs = selectedImages
+          .filter(({ imageRef }) => inspectedRefs.has(imageRef))
+          .map(({ imageRef }) => imageRef);
+        for (const entry of selectedImages) {
+          inspectedRefs.add(entry.imageRef);
+        }
+        const labelled = selectedImages.map((entry) => {
+          const figure = figures.next++;
+          return { ...entry, figure, figureLabel: figureLabel(locale, figure) };
+        });
+        const grouping = recordAndGroupMtf(labelled, lensOutputs, ({ figureLabel: name }) => name);
+        return {
+          lenses: lensOutputs,
+          displayImages: labelled,
+          ...grouping,
+          ...(alreadyReadRefs.length ? { alreadyReadRefs } : {}),
+          ...(notReturned ? { notReturned } : {}),
+        };
+      },
+      toModelOutput: ({ output }) => {
+        const { displayImages, alreadyReadRefs, ...details } = output;
+        const alreadyReadSet = new Set(alreadyReadRefs ?? []);
+        const unreadImages = displayImages.filter(({ imageRef }) => !alreadyReadSet.has(imageRef));
+        const hasMtf = displayImages.some(({ image }) => image.role === "mtf");
         const presentation = {
           galleries: groupLensImages(displayImages).map(([preview, ...rest]) => ({
             lensRef: preview.lensRef,
@@ -513,29 +618,25 @@ export function buildLensTools(
         const metadata = {
           ...details,
           presentation,
-          imagesForReading: displayImages.map(({ imageRef }) => imageRef),
+          imagesForReading: unreadImages.map(({ imageRef }) => imageRef),
           ...(displayImages.some(({ figureLabel }) => figureLabel) ? {
             shownImages: displayImages.map(({ figureLabel, imageRef }) => ({ figure: figureLabel, imageRef })),
             figureNote: "The user sees each shown image with its figure label. Refer to shown images by that label, e.g. in prose, not by imageRef.",
           } : {}),
-        };
-        if (!displayImages.length) {
-          return { type: "text", value: JSON.stringify(metadata) };
-        }
-        const hasMtf = displayImages.some(({ image }) => image.role === "mtf");
-        const reading = {
-          ...metadata,
           ...(hasMtf ? {
             mtfNote: output.mtfGroups
               ? `${MTF_READING} mtfGroups governs how the charts may be compared: values within a group as its level allows, only curve shapes between groups.`
               : `${MTF_READING} If a chart does not state its test conditions, say so when it affects the answer.`,
           } : {}),
         };
+        if (!unreadImages.length) {
+          return { type: "text", value: JSON.stringify(metadata) };
+        }
         return {
           type: "content",
           value: [
-            { type: "text", text: JSON.stringify(reading) },
-            ...displayImages.flatMap(({ imageRef, src, figureLabel }) => [
+            { type: "text", text: JSON.stringify(metadata) },
+            ...unreadImages.flatMap(({ imageRef, src, figureLabel }) => [
               { type: "text" as const, text: figureLabel ? `Image ${figureLabel} (${imageRef}):` : `Image ${imageRef}:` },
               { type: "file" as const, mediaType: "image/webp", data: { type: "url" as const, url: new URL(src) }, providerOptions: IMAGE_READING_OPTIONS },
             ]),
@@ -608,9 +709,9 @@ export function buildLensTools(
 
     recommendLenses: tool({
       description:
-        "Present picks as a grid of recommendation cards (up to 6, ordered best-first). Pass each " +
+        "Present the strongest primary picks as a grid of recommendation cards (2–3 recommended, max 4, ordered best-first). Pass each " +
         "lens's ref from a prior queryLenses/searchLensByName/myFavorites/myGear result and its reason, which is " +
-        "shown on the lens's card. Call it once per group.",
+        "shown on the lens's card. Mention secondary options inline in prose instead of overcrowding cards.",
       inputSchema: z.object({
         picks: z
           .array(
@@ -619,13 +720,13 @@ export function buildLensTools(
               reason: z
                 .string()
                 .describe(
-                  "The lens's case, shown on its card, in the user's language: one to three natural " +
-                    "sentences on what it's good for and its main trade-off.",
+                  "The lens's case, shown on its card, in the user's language: one concise sentence " +
+                    "on what it's good for and its main trade-off.",
                 ),
             }),
           )
           .min(1)
-          .max(6),
+          .max(4),
       }),
       execute: ({ picks }) => {
         const { recommendations } = recommendLenses(mount, locale, picks, tBrand, recalledRefs);
