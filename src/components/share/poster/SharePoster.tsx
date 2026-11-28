@@ -49,6 +49,7 @@ export interface PosterLabels {
   featureWR: string;
   wrPartialSub: string;
   featureOIS: string;
+  oisStops: (count: number) => string;
   featureAF: string;
   featureApertureRing: string;
   featurePowerZoom: string;
@@ -308,7 +309,7 @@ export function SharePoster({ lenses, labels, custom, shareUrl }: SharePosterPro
     noteMap.get(`${lensIndex}:${key}`);
 
   const oisSub = (l: Lens) =>
-    l.ois && l.oisStops !== undefined ? `${l.oisStops}-stop` : undefined;
+    l.ois && l.oisStops !== undefined ? labels.oisStops(l.oisStops) : undefined;
 
   return (
     <div

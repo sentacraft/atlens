@@ -95,8 +95,8 @@ describe("sourceHref", () => {
 
 describe("publishedMonth", () => {
   it("reads a year-month or a full date as that month, and nothing else", () => {
-    expect(publishedMonth("2021-05")).toEqual(new Date(2021, 4, 1));
-    expect(publishedMonth("2024-11-03")).toEqual(new Date(2024, 10, 1));
+    expect(publishedMonth("2021-05")).toEqual(new Date("2021-05-01T00:00:00Z"));
+    expect(publishedMonth("2024-11-03")).toEqual(new Date("2024-11-01T00:00:00Z"));
     expect(publishedMonth("2021")).toBeUndefined();
     expect(publishedMonth("May 2021")).toBeUndefined();
   });

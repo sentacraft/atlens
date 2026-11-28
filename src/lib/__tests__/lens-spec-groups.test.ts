@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildSpecGroups, resolveSpecRow, rowPlainText } from "@/lib/lens/spec-groups";
+import { createTranslator } from "next-intl";
+import { buildSpecGroupLabels, buildSpecGroups, resolveSpecRow, rowPlainText } from "@/lib/lens/spec-groups";
+import zh from "@/messages/zh.json";
 import type { Lens } from "@/lib/types";
 
 const labels = {
@@ -26,6 +28,7 @@ const labels = {
   minFocusDist: "Min Focus Distance",
   maxMagnification: "Max Magnification",
   ois: "OIS",
+  oisStops: (count: number) => `${count} stops`,
   weight: "Weight",
   dimensions: "Dimensions",
   filterSize: "Filter Size",
@@ -131,6 +134,14 @@ describe("rowPlainText", () => {
     const row = getRow("OIS");
 
     expect(rowPlainText(resolveSpecRow(row, lens)!, valueLabels)).toBe("Yes\n5 stops");
+  });
+
+  it("localizes the OIS stop count in the Chinese spec rows", () => {
+    const t = createTranslator({ locale: "zh", messages: zh, namespace: "LensDetail" });
+    const row = buildSpecGroups(buildSpecGroupLabels(t)).flatMap((group) => group.rows)
+      .find((candidate) => candidate.label === t("ois"))!;
+    const lens = makeLens({ ois: true, oisStops: 5.5 });
+    expect(rowPlainText(resolveSpecRow(row, lens)!, { ...valueLabels, yes: t("yes") })).toBe("有\n5.5 级");
   });
 
   it("serializes MFD with macro-first logic", () => {

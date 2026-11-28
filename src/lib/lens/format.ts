@@ -13,12 +13,12 @@ import type messages from "@/messages/en.json";
 export function oisDisplay(
   ois: boolean,
   oisStops: number | undefined,
-  labels: { yes: string; no: string }
+  labels: { yes: string; no: string; oisStops: (count: number) => string }
 ): string {
   if (!ois) {
     return labels.no;
   }
-  return oisStops !== undefined ? `${labels.yes} (${oisStops}-stop)` : labels.yes;
+  return oisStops !== undefined ? `${labels.yes} (${labels.oisStops(oisStops)})` : labels.yes;
 }
 
 export function focalEquiv(n: number, mount: Mount = "X"): number {

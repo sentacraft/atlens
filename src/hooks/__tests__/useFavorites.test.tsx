@@ -118,6 +118,22 @@ describe("useFavorites", () => {
     expect(mocks.toast).toHaveBeenCalledWith("favoriteAdded", expect.objectContaining({ action: expect.anything() }));
   });
 
+  it("keeps favorites unknown and blocks updates until a failed account load recovers", async () => {
+    mocks.session = { data: account };
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 500 }));
+    const { result } = renderHook(() => useFavorites(), { wrapper });
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+
+    expect(result.current.isFavorite("xf-56")).toBeUndefined();
+    act(() => result.current.toggle("xf-56"));
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(result.current.isError).toBe(true);
+
+    await act(async () => { await result.current.refetch(); });
+    await waitFor(() => expect(result.current.isFavorite("xf-56")).toBe(true));
+    expect(result.current.isError).toBe(false);
+  });
+
   it("rolls back and explains when the favorites limit is reached", async () => {
     mocks.session = { data: account };
     failNextPost = true;

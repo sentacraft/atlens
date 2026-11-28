@@ -351,7 +351,7 @@ function SettingsSection({ userId }: { userId: string }) {
   const { setPreference } = useMountPreference();
   const query = userSettingsQuery(userId);
   const { data: settings } = useQuery(query);
-  const switchLocale = useSwitchLocale();
+  const switchLocale = useSwitchLocale(settings?.locale);
 
   const save = useMutation({
     mutationFn: patchUserSettings,

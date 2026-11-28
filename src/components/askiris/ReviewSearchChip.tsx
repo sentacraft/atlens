@@ -76,7 +76,7 @@ export default function ReviewSearchChip({
       <div className="divide-y divide-zinc-100">
         {lenses.map((lens) => (
           <section key={lens.id} className="flex items-start gap-3 py-3 first:pt-1 last:pb-0" aria-label={lens.name}>
-            <span className="relative size-11 shrink-0 rounded-[10px] bg-zinc-100">
+            <span className="relative size-11 shrink-0">
               <Image src={getLensImageUrl(lens.id)} alt="" fill sizes="44px" style={lensImageStyle} className="object-contain p-1" />
             </span>
             <div className="min-w-0 flex-1">
@@ -114,7 +114,7 @@ export default function ReviewSearchChip({
                     : `${COMPARE_CHIP_STATE_CLS.idle}`,
                 )}
               >
-                <span className="relative size-13 shrink-0 rounded-[10px] bg-zinc-100">
+                <span className="relative size-13 shrink-0">
                   <Image src={getLensImageUrl(lens.id)} alt="" fill sizes="52px" style={lensImageStyle} className="object-contain p-1.5" />
                 </span>
                 <span className="line-clamp-2 text-xs leading-tight font-semibold">{lens.name}</span>
@@ -124,7 +124,7 @@ export default function ReviewSearchChip({
         </div>
       ) : activeLens ? (
         <div className="flex items-center gap-3">
-          <span className="relative size-12 shrink-0 rounded-[10px] bg-zinc-100">
+          <span className="relative size-12 shrink-0">
             <Image src={getLensImageUrl(activeLens.id)} alt="" fill sizes="48px" style={lensImageStyle} className="object-contain p-1" />
           </span>
           <p className="min-w-0 text-sm leading-snug font-semibold text-zinc-900">{activeLens.name}</p>

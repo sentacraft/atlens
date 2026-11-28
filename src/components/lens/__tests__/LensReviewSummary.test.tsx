@@ -216,6 +216,13 @@ describe("LensReviewSummary", () => {
     expect(screen.queryByText("summary")).toBeNull();
   });
 
+  it("shows only the overall verdict when there are no findings to unlock", async () => {
+    renderWith({ ...LOCKED, locked: { groups: [] } });
+    expect(await screen.findByText("Solid overall")).toBeInTheDocument();
+    expect(screen.queryByText(/^lockedTitle/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "signIn" })).toBeNull();
+  });
+
   it("opens the findings it asked to sign in for once the full set arrives", async () => {
     const client = new QueryClient();
     renderWith(LOCKED, client);

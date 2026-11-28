@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Plus, Star } from "lucide-react";
+import { Check, CircleAlert, LoaderCircle, Plus, Star } from "lucide-react";
 import {
   COMPARE_CHIP_CLS,
   COMPARE_CHIP_STATE_CLS,
@@ -53,13 +53,28 @@ export default function LensActions({
 }) {
   const t = useTranslations("LensActions");
   const tList = useTranslations("LensList");
+  const tProfile = useTranslations("Profile");
   const favorites = useFavorites();
   const favorited = favorites.isFavorite(lensId);
   const state = compare ? compareChipState(compare.selected, compare.full) : "idle";
   const compareLabel = tList(COMPARE_CHIP_LABEL_KEY[state]);
-  const favoriteLabel = favorited ? t("unfavorite") : t("favorite");
+  const favoriteUnavailable = favorited === undefined;
+  const favoriteLabel = favoriteUnavailable
+    ? favorites.isError ? tProfile("favoritesLoadError") : t("favoritesLoading")
+    : favorited ? t("unfavorite") : t("favorite");
+  const favoriteButtonProps = {
+    onClick: () => favorites.toggle(lensId),
+    "aria-pressed": favorited,
+    disabled: favoriteUnavailable,
+  };
   const onCompare = compare?.full ? () => toast(tList("compareFullToast")) : compare?.onToggle;
-  const star = (size: string) => <Star className={size} fill={favorited ? "currentColor" : "none"} aria-hidden="true" />;
+  const favoriteIcon = (size: string) => {
+    if (favoriteUnavailable) {
+      const Icon = favorites.isError ? CircleAlert : LoaderCircle;
+      return <Icon className={size} aria-hidden="true" />;
+    }
+    return <Star className={size} fill={favorited ? "currentColor" : "none"} aria-hidden="true" />;
+  };
   const compareIcon = (size: string) =>
     compare?.selected ? <Check className={size} strokeWidth={2.5} aria-hidden="true" /> : <Plus className={size} aria-hidden="true" />;
 
@@ -68,11 +83,12 @@ export default function LensActions({
       <div className={cn("grid gap-2", compare && "grid-cols-2", className)}>
         <button
           type="button"
-          onClick={() => favorites.toggle(lensId)}
-          aria-pressed={favorited}
+          {...favoriteButtonProps}
+          aria-label={favoriteUnavailable ? favoriteLabel : undefined}
+          title={favoriteUnavailable ? favoriteLabel : undefined}
           className={cn(PANEL_ACTION_CLS, favorited && "text-zinc-900")}
         >
-          {star("size-4")}
+          {favoriteIcon("size-4")}
           {favorited ? t("favorited") : t("favorite")}
         </button>
         {compare && (
@@ -100,8 +116,7 @@ export default function LensActions({
       <div className={cn("relative z-10 flex shrink-0 items-center gap-2", className)}>
         <button
           type="button"
-          onClick={() => favorites.toggle(lensId)}
-          aria-pressed={favorited}
+          {...favoriteButtonProps}
           aria-label={`${favoriteLabel}: ${lensName}`}
           title={favoriteLabel}
           className={cn(
@@ -109,7 +124,7 @@ export default function LensActions({
             favorited ? "border-zinc-200 bg-white text-zinc-900" : ROW_IDLE_STAR_CLS,
           )}
         >
-          {star("size-4")}
+          {favoriteIcon("size-4")}
         </button>
         {compare && (
           <button
@@ -138,13 +153,12 @@ export default function LensActions({
       <div className={cn("relative z-10 flex items-center gap-1", className)}>
         <button
           type="button"
-          onClick={() => favorites.toggle(lensId)}
-          aria-pressed={favorited}
+          {...favoriteButtonProps}
           aria-label={`${favoriteLabel}: ${lensName}`}
           title={favoriteLabel}
           className={cn(INLINE_ACTION_CLS, favorited ? "text-zinc-900" : "text-zinc-500")}
         >
-          {star("size-[18px]")}
+          {favoriteIcon("size-[18px]")}
         </button>
         {compare && (
           <button
@@ -166,8 +180,7 @@ export default function LensActions({
     <span className={cn("relative flex items-center gap-1 pointer-coarse:hidden", className)}>
       <button
         type="button"
-        onClick={() => favorites.toggle(lensId)}
-        aria-pressed={favorited}
+        {...favoriteButtonProps}
         aria-label={`${favoriteLabel}: ${lensName}`}
         title={favoriteLabel}
         className={cn(
@@ -176,7 +189,7 @@ export default function LensActions({
           favorited ? "text-zinc-900" : cn("text-zinc-600 hover:text-zinc-900", HOVER_REVEAL_CLS),
         )}
       >
-        {star("size-4")}
+        {favoriteIcon("size-4")}
       </button>
       {compare && (
         <button
