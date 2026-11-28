@@ -105,7 +105,10 @@
       "sharp",
       "unrs-resolver",
       "workerd"
-    ]
+    ],
+    "patchedDependencies": {
+      "@base-ui/react@1.9.0": "patches/@base-ui__react@1.9.0.patch"
+    }
   },
   "packageManager": "pnpm@10.14.0"
 }
