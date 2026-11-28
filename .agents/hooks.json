@@ -4,22 +4,22 @@
       {
         "hooks": [
           {
-            "command": "out=$(node \"$(git rev-parse --show-toplevel)/scripts/hooks/ui-token-review.mjs\"); printf '%s' \"${out:-{}}\"",
+            "command": "out=$(node \"$(git rev-parse --show-toplevel)/scripts/hooks/ui-token-review.mjs\"); [ -n \"$out\" ] || out='{}'; printf '%s' \"$out\"",
             "timeout": 10,
             "type": "command"
           },
           {
-            "command": "out=$(node \"$(git rev-parse --show-toplevel)/scripts/hooks/site-facts-review.mjs\"); printf '%s' \"${out:-{}}\"",
+            "command": "out=$(node \"$(git rev-parse --show-toplevel)/scripts/hooks/site-facts-review.mjs\"); [ -n \"$out\" ] || out='{}'; printf '%s' \"$out\"",
             "timeout": 10,
             "type": "command"
           },
           {
-            "command": "out=$(node \"$(git rev-parse --show-toplevel)/scripts/hooks/cjk-guard.mjs\"); printf '%s' \"${out:-{}}\"",
+            "command": "out=$(node \"$(git rev-parse --show-toplevel)/scripts/hooks/cjk-guard.mjs\"); [ -n \"$out\" ] || out='{}'; printf '%s' \"$out\"",
             "timeout": 10,
             "type": "command"
           },
           {
-            "command": "out=$(node \"$(git rev-parse --show-toplevel)/scripts/hooks/launch-review.mjs\"); printf '%s' \"${out:-{}}\"",
+            "command": "out=$(node \"$(git rev-parse --show-toplevel)/scripts/hooks/launch-review.mjs\"); [ -n \"$out\" ] || out='{}'; printf '%s' \"$out\"",
             "timeout": 10,
             "type": "command"
           }

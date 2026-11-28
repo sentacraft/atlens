@@ -30,7 +30,6 @@ function isUiFile(relative) {
 }
 
 // Files the design system artifact mirrors; keep in sync with its component list.
-const DESIGN_SYSTEM_URL = "https://claude.ai/artifact/B71r29pU5DfmVSWxybdApP";
 const DESIGN_SOURCES = new Set([
   "src/app/theme.css",
   "src/app/globals.css",
@@ -65,10 +64,11 @@ if (uiFiles.length > 0) {
   );
 }
 if (designFiles.length > 0) {
+  const { designSystem } = JSON.parse(readFileSync(path.join(root, ".open-artifacts.json"), "utf8"));
   sections.push(
     "The latest edit touched files the design system mirrors:",
     list(designFiles),
-    `If the change alters colors, type, spacing, radii, shadows or a mirrored component's look, say in the PR which part of the design system (${DESIGN_SYSTEM_URL}) it affects. Do not re-sync it now: it is re-synced before the next mockup work.`,
+    `If the change alters colors, type, spacing, radii, shadows or a mirrored component's look, say in the PR which part of the design system (${designSystem}) it affects. Do not re-sync it now: it is re-synced before the next mockup work.`,
   );
 }
 const additionalContext = sections.join("\n");

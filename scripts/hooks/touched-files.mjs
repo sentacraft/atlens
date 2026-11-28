@@ -59,8 +59,11 @@ export function touchedFiles(event, root) {
     }
   }
   collect(event);
+  if (event.tool_name === "apply_patch") {
+    collect(event.tool_input?.command, "patch");
+  }
   return [...candidates].map((candidate) =>
-    path.relative(root, path.isAbsolute(candidate) ? candidate : path.resolve(root, candidate)),
+    path.relative(root, path.resolve(event.cwd || root, candidate)),
   );
 }
 

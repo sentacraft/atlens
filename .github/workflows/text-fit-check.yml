@@ -62,7 +62,14 @@ jobs:
           key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'next.config.ts') }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - name: Apply local D1 migrations
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          pnpm run d1:migrate:local
+
       - name: Run the sweep
+        env:
+          BETTER_AUTH_SECRET: e2e-local-only-not-a-real-secret-0000
         run: pnpm exec playwright test --project=chromium --grep "@text-fit"
       - name: Upload report
         if: ${{ !cancelled() }}

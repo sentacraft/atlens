@@ -82,11 +82,15 @@ async function avatarDataUrl(): Promise<string> {
 }
 
 async function newContext(browser: Browser, phone: boolean, avatar: string): Promise<BrowserContext> {
-  if (!existsSync(AUTH)) {
+  const authJson = process.env.SHOTS_AUTH_JSON;
+  if (authJson === undefined && !existsSync(AUTH)) {
     throw new Error(`Missing ${AUTH}: export the screenshot account's session first.`);
   }
+  const storageState: Awaited<ReturnType<BrowserContext["storageState"]>> = JSON.parse(authJson ?? await readFile(AUTH, "utf8"));
+  // Keepalive renews the server session without updating the saved cookie expiry.
+  storageState.cookies = storageState.cookies.map((cookie) => ({ ...cookie, expires: -1 }));
   const context = await browser.newContext({
-    storageState: AUTH,
+    storageState,
     locale: "en-US",
     colorScheme: "light",
     reducedMotion: "reduce",
@@ -101,6 +105,10 @@ async function newContext(browser: Browser, phone: boolean, avatar: string): Pro
         }
       : { viewport: DESKTOP, deviceScaleFactor: 2 }),
   });
+  const session = await context.request.get(`${BASE}/api/auth/get-session`);
+  if (!session.ok() || !(await session.json())?.user?.id) {
+    throw new Error("The screenshot account is not signed in. Export a fresh session and update SHOTS_AUTH_JSON.");
+  }
   await context.route(/\/api\/(track|telemetry)|cloudflareinsights\.com/, (route) => route.abort());
   await context.route("**/api/auth/get-session**", async (route) => {
     const response = await route.fetch();
@@ -191,9 +199,10 @@ async function main() {
   const outDir = process.argv[2] ?? path.resolve(HERE, "../../docs/screenshots");
   await mkdir(outDir, { recursive: true });
   const avatar = await avatarDataUrl();
-  const browser = await chromium.launch();
+  await using browser = await chromium.launch();
 
   const desktop = await newContext(browser, false, avatar);
+  const phone = await newContext(browser, true, avatar);
   for (const [name, shot] of Object.entries(DESKTOP_SCENES)) {
     const raw = await capture(desktop, shot);
     await writeFile(path.join(outDir, `${name}.png`), await compose(browser, `<div class="desk"><img src="${dataUrl(raw)}"></div>`, DESK_CANVAS));
@@ -201,7 +210,6 @@ async function main() {
   }
   await desktop.close();
 
-  const phone = await newContext(browser, true, avatar);
   const shots: string[] = [];
   for (const shot of PHONE_ROW) {
     shots.push(dataUrl(await capture(phone, shot)));
@@ -209,7 +217,6 @@ async function main() {
   await writeFile(path.join(outDir, "mobile.png"), await compose(browser, `<div class="row">${shots.map(phoneHtml).join("")}</div>`, ROW_CANVAS));
   console.log("✓ mobile");
   await phone.close();
-  await browser.close();
 }
 
 await main();

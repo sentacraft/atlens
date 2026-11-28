@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { emitContext, readHookEvent, repoRoot } from "./touched-files.mjs";
 
@@ -12,6 +13,7 @@ const root = repoRoot(event);
 // Only a file's creation counts, so later edits to the same new file stay quiet.
 function createdFiles() {
   const created = [];
+  const relativePath = (file) => path.relative(root, path.resolve(event.cwd || root, file));
   if (event.tool_name === "Write" && event.tool_response?.type === "create" && event.tool_input?.file_path) {
     created.push(event.tool_input.file_path);
   }
@@ -19,7 +21,18 @@ function createdFiles() {
   for (const match of patch.matchAll(/\*\*\* Add File: ([^\\"]+)/g)) {
     created.push(match[1]);
   }
-  return created.map((file) => path.relative(root, path.isAbsolute(file) ? file : path.resolve(root, file)));
+  const { name, args } = event.toolCall ?? {};
+  const file = args?.TargetFile ?? args?.Path;
+  if ((name === "write_file" || name === "write_to_file") && !event.error && args?.Overwrite !== true && typeof file === "string") {
+    const relative = relativePath(file);
+    if (relative.startsWith("src/app/") && execFileSync(
+      "git", ["--literal-pathspecs", "ls-files", "--others", "--exclude-standard", "--", relative],
+      { cwd: root, encoding: "utf8" },
+    )) {
+      created.push(file);
+    }
+  }
+  return created.map(relativePath);
 }
 
 const created = createdFiles();
