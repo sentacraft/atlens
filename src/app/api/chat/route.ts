@@ -43,6 +43,7 @@ import {
   AskIrisTraceCollector,
   traceMessageContext,
   type AskIrisTraceCompletion,
+  type AskIrisTurnMetrics,
 } from "@/lib/askiris/trace-capture";
 import { workerReleaseId, writeAskIrisTrace } from "@/lib/askiris/trace-repository";
 import {
@@ -76,6 +77,12 @@ const STREAM_TIMEOUT_MS = 120_000;
 
 /** Runs one Ask Iris turn and streams the reply, saving it to the conversation. Any session, guests included; 401 without one, 429 when over the rate limit or a daily or global usage quota. */
 export async function POST(req: NextRequest) {
+  const parsed = chatRequestSchema.safeParse(await req.json().catch(() => undefined));
+  if (!parsed.success) {
+    console.warn("[askiris] invalid request", z.prettifyError(parsed.error));
+    return chatErrorResponse("unavailable", 400);
+  }
+
   const model = activeAgentModel(
     process.env.NODE_ENV === "production" ? undefined : findAgentModelPreset(req.headers.get(MODEL_PRESET_HEADER)),
   );
@@ -85,11 +92,6 @@ export async function POST(req: NextRequest) {
     return chatErrorResponse("unavailable", 500);
   }
 
-  const parsed = chatRequestSchema.safeParse(await req.json());
-  if (!parsed.success) {
-    console.warn("[askiris] invalid request", z.prettifyError(parsed.error));
-    return chatErrorResponse("unavailable", 400);
-  }
   const { message, previousMessageId, mount, locale, id: conversationId } = parsed.data;
   const startedAt = Date.now();
   const traceId = crypto.randomUUID();
@@ -291,6 +293,56 @@ export async function POST(req: NextRequest) {
     }
   };
 
+  let recordedOutcome = false;
+  const recordTurnOutcome = ({
+    inputTokens = 0,
+    outputTokens = 0,
+    cacheReadTokens = 0,
+    totalTokens = 0,
+    stepCount,
+    maxContextTokens,
+  }: AskIrisTurnMetrics) => {
+    if (recordedOutcome) {
+      return;
+    }
+    recordedOutcome = true;
+
+    if (analyticsDb) {
+      const write = insertEvent(analyticsDb, {
+        event: ASKIRIS_TURN_EVENT,
+        ts: Date.now(),
+        vid,
+        locale,
+        path: null,
+        signedIn: isAccount,
+        internal,
+        props: {
+          mount,
+          conversation_id: analyticsConversationId,
+          total_tokens: totalTokens,
+          input_tokens: inputTokens,
+          output_tokens: outputTokens,
+          cache_read_tokens: cacheReadTokens,
+          step_count: stepCount,
+          budget_hit: stepCount >= STEP_BUDGET,
+          max_context_tokens: maxContextTokens,
+        } satisfies AskIrisTurnProps,
+      }).catch((error: unknown) => console.error("[askiris] failed to write turn metrics", error));
+      ctx?.waitUntil(write);
+    }
+    if (process.env.NODE_ENV !== "production") {
+      const hit = inputTokens ? Math.round((cacheReadTokens / inputTokens) * 100) : 0;
+      console.log(`[askiris] in ${inputTokens} (cached ${cacheReadTokens} = ${hit}%) · out ${outputTokens} · ${stepCount} steps`);
+    }
+    if (rateKv) {
+      ctx?.waitUntil(
+        recordIrisTurn(rateKv, quotaUser, { inputTokens, cacheReadTokens, outputTokens }, { countsAsTurn }).catch((error) =>
+          console.error("[askiris] failed to record usage", error),
+        ),
+      );
+    }
+  };
+
   const result = streamText({
     ...agentCallSettings(model),
     // Per-user access state stays separate from the fixed prompt for caching.
@@ -321,56 +373,7 @@ export async function POST(req: NextRequest) {
     onStepEnd: (step) => traceCollector.recordStep(step),
     onAbort: () => traceCollector.recordAbort(),
     onEnd: (result) => {
-      traceCollector.recordGenerationEnd(result);
-      const { usage, stepNumber } = result;
-      const maxContextTokens = result.steps.reduce(
-        (maximum, step) => Math.max(maximum, step.usage.inputTokens ?? 0),
-        0,
-      );
-      // The last step is forced to text, so finishReason is "stop" even when the budget ran out.
-      if (analyticsDb) {
-        const write = insertEvent(analyticsDb, {
-          event: ASKIRIS_TURN_EVENT,
-          ts: Date.now(),
-          vid,
-          locale,
-          path: null,
-          signedIn: isAccount,
-          internal,
-          props: {
-            mount,
-            conversation_id: analyticsConversationId,
-            total_tokens: usage.totalTokens ?? 0,
-            input_tokens: usage.inputTokens ?? 0,
-            output_tokens: usage.outputTokens ?? 0,
-            cache_read_tokens: usage.inputTokenDetails?.cacheReadTokens ?? 0,
-            step_count: stepNumber + 1,
-            budget_hit: stepNumber >= STEP_BUDGET - 1,
-            max_context_tokens: maxContextTokens,
-          } satisfies AskIrisTurnProps,
-        }).catch((error: unknown) => console.error("[askiris] failed to write turn metrics", error));
-        ctx?.waitUntil(write);
-      }
-      if (process.env.NODE_ENV !== "production") {
-        const input = usage.inputTokens ?? 0;
-        const cached = usage.inputTokenDetails?.cacheReadTokens ?? 0;
-        const hit = input ? Math.round((cached / input) * 100) : 0;
-        console.log(
-          `[askiris] in ${input} (cached ${cached} = ${hit}%) · out ${usage.outputTokens ?? 0} · ${stepNumber + 1} steps`,
-        );
-      }
-      if (rateKv && ctx) {
-        const turnUsage = {
-          inputTokens: usage.inputTokens ?? 0,
-          cacheReadTokens: usage.inputTokenDetails?.cacheReadTokens ?? 0,
-          outputTokens: usage.outputTokens ?? 0,
-        };
-        ctx.waitUntil(
-          recordIrisTurn(rateKv, quotaUser, turnUsage, { countsAsTurn }).catch((error) =>
-            console.error("[askiris] failed to record usage", error),
-          ),
-        );
-      }
+      recordTurnOutcome(traceCollector.recordGenerationEnd(result));
     },
   });
 
@@ -394,7 +397,14 @@ export async function POST(req: NextRequest) {
         if (result.outcome.status === "failed") {
           markStreamError(result.outcome.error);
         }
-        persistTrace(traceCollector.finalizeStream(result));
+        const completion = traceCollector.finalizeStream(result);
+        if (
+          completion &&
+          (completion.stepCount > 0 || (completion.inputTokens ?? 0) > 0 || (completion.outputTokens ?? 0) > 0)
+        ) {
+          recordTurnOutcome(completion);
+        }
+        persistTrace(completion);
         // A failed turn stores nothing; its retry arrives as a new turn or a regenerate.
         if (result.outcome.status === "failed" || !appDb || !userId) {
           return;

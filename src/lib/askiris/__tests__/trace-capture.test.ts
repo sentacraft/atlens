@@ -61,9 +61,11 @@ describe("AskIrisTraceCollector", () => {
         },
         outputTokens: 30,
         outputTokenDetails: { textTokens: 25, reasoningTokens: 5 },
+        totalTokens: 250,
       }),
       stepNumber: 1,
       finishReason: "stop",
+      steps: [{ usage: usage({ inputTokens: 140 }) }, { usage: usage({ inputTokens: 80 }) }],
     });
     const responseMessage = {
       id: "assistant-1",
@@ -99,7 +101,9 @@ describe("AskIrisTraceCollector", () => {
       outputTokens: 30,
       cacheReadTokens: 180,
       reasoningTokens: 5,
+      totalTokens: 250,
       stepCount: 2,
+      maxContextTokens: 140,
       toolCallCount: 2,
       firstOutputMs: 250,
     });
@@ -108,13 +112,13 @@ describe("AskIrisTraceCollector", () => {
   it("keeps completed-step usage when a stream is aborted", () => {
     const collector = new AskIrisTraceCollector(1_000);
     collector.recordStep({
-      usage: usage({ inputTokens: 100, outputTokens: 10 }),
+      usage: usage({ inputTokens: 100, outputTokens: 10, totalTokens: 110 }),
       stepNumber: 0,
       finishReason: "tool-calls",
       content: [],
     });
     collector.recordStep({
-      usage: usage({ inputTokens: 120, outputTokens: 20 }),
+      usage: usage({ inputTokens: 120, outputTokens: 20, totalTokens: 140 }),
       stepNumber: 1,
       finishReason: "stop",
       content: [],
@@ -130,8 +134,22 @@ describe("AskIrisTraceCollector", () => {
       status: "aborted",
       inputTokens: 220,
       outputTokens: 30,
+      totalTokens: 250,
       stepCount: 2,
+      maxContextTokens: 120,
     });
+  });
+
+  it("keeps the maximum tracked context when generation ends without step details", () => {
+    const collector = new AskIrisTraceCollector(1_000);
+    collector.recordStep({ usage: usage({ inputTokens: 120 }), stepNumber: 0, finishReason: "tool-calls", content: [] });
+    collector.recordStep({ usage: usage({ inputTokens: 100 }), stepNumber: 1, finishReason: "stop", content: [] });
+
+    expect(collector.recordGenerationEnd({
+      usage: usage({ inputTokens: 220 }),
+      stepNumber: 1,
+      finishReason: "stop",
+    })).toMatchObject({ inputTokens: 220, maxContextTokens: 120, stepCount: 2 });
   });
 
   // A client disconnect cancels the stream before streamText's abort part arrives, so

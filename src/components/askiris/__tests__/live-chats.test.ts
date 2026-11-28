@@ -49,6 +49,29 @@ describe("live chats", () => {
     expect(openChat(id, [])).toBe(chat);
   });
 
+  it.each(["askForGear", "askChoices"])("keeps an unanswered %s card through remount", (toolName) => {
+    const id = `pending-${toolName}`;
+    const chat = openChat(id, []);
+    chat.messages = [message(`u-${id}`), {
+      id: `a-${id}`,
+      role: "assistant",
+      parts: [{ type: "dynamic-tool", toolName, toolCallId: `call-${id}`, state: "input-available", input: {} }],
+    }];
+    openChat(`temporary-${id}`, []);
+    expect(openChat(id, [])).toBe(chat);
+  });
+
+  it("releases an idle chat with an automatic approval", () => {
+    const id = "automatic-approval";
+    const seed = pendingApproval(id);
+    seed[1].parts = [{
+      type: "tool-myGear", toolCallId: `call-${id}`, state: "approval-requested", input: {}, approval: { id, isAutomatic: true },
+    }];
+    const chat = openChat(id, seed);
+    openChat(`temporary-${id}`, []);
+    expect(openChat(id, [])).not.toBe(chat);
+  });
+
   it.each([true, false])("submits approval %s once and ignores a stale pending seed after remount", async (approved) => {
     const id = `finish-${approved}`;
     const seed = pendingApproval(id);

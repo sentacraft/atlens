@@ -31,6 +31,7 @@ import { ASK_FOR_GEAR, type GearRequestInput, type GearRequestOutput } from "@/l
 import type { LensSummary } from "@/lib/lens/data";
 import type { LensTableColumn, Recommendation, ResolvedLens } from "@/lib/ai/recall";
 import type { AskIrisUIMessage } from "@/lib/askiris/message-metadata";
+import { isAwaitingUserToolPart } from "@/lib/askiris/tool-parts";
 import { usedCatalog } from "@/lib/askiris/catalog-source";
 import {
   canResolveReplyAction,
@@ -87,14 +88,6 @@ export interface ChatCardBinding {
   answerApproval: (approvalId: string, approved: boolean) => void;
   /** Where a sign-in that leaves the page returns, reopening this conversation. */
   signInReturnTo: () => string;
-}
-
-/** A call the turn is paused on until the user answers its card. */
-function isAwaitingUser(part: ToolUIPart | DynamicToolUIPart): boolean {
-  return (
-    ((getToolName(part) === ASK_FOR_GEAR || getToolName(part) === ASK_CHOICES) && part.state === "input-available") ||
-    (part.state === "approval-requested" && !part.approval.isAutomatic)
-  );
 }
 
 function ToolPart({
@@ -269,7 +262,7 @@ export default function AskIrisThread({
         const turnId = isUser ? null : (message.metadata?.turnId ?? null);
         const isLatest = message.id === messages[messages.length - 1]?.id;
         const isStreamingResponse = busy && isLatest;
-        const awaitingUser = message.parts.some((part) => isToolUIPart(part) && isAwaitingUser(part));
+        const awaitingUser = message.parts.some(isAwaitingUserToolPart);
         const rawActions: ReplyAction[] = [];
         const canResolve = targets
           ? (action: ReplyAction) => canResolveReplyAction(action, targets.lenses)

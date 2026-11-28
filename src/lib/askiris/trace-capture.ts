@@ -10,7 +10,12 @@ export interface AskIrisTraceMessageContext {
 type AskIrisTraceUsage = Pick<
   AskIrisTraceRecord,
   "inputTokens" | "outputTokens" | "cacheReadTokens" | "reasoningTokens"
->;
+> & { totalTokens?: number };
+
+export type AskIrisTurnMetrics = AskIrisTraceUsage & {
+  stepCount: number;
+  maxContextTokens: number;
+};
 
 interface GenerationSnapshot {
   usage: LanguageModelUsage;
@@ -24,13 +29,12 @@ interface StepSnapshot extends GenerationSnapshot {
 
 const TOOL_ERROR_MAX_CHARS = 300;
 
-export type AskIrisTraceCompletion = AskIrisTraceUsage &
+export type AskIrisTraceCompletion = AskIrisTurnMetrics &
   Pick<
     AskIrisTraceRecord,
     | "status"
     | "finishReason"
     | "errorCode"
-    | "stepCount"
     | "toolCallCount"
     | "firstOutputMs"
     | "toolErrors"
@@ -48,6 +52,7 @@ function traceUsage(usage: LanguageModelUsage): AskIrisTraceUsage {
     outputTokens: usage.outputTokens,
     cacheReadTokens: usage.inputTokenDetails.cacheReadTokens,
     reasoningTokens: usage.outputTokenDetails.reasoningTokens,
+    totalTokens: usage.totalTokens,
   };
 }
 
@@ -60,6 +65,7 @@ function addTraceUsage(
     outputTokens: addOptionalCounts(accumulated.outputTokens, next.outputTokens),
     cacheReadTokens: addOptionalCounts(accumulated.cacheReadTokens, next.cacheReadTokens),
     reasoningTokens: addOptionalCounts(accumulated.reasoningTokens, next.reasoningTokens),
+    totalTokens: addOptionalCounts(accumulated.totalTokens, next.totalTokens),
   };
 }
 
@@ -105,6 +111,7 @@ export function traceMessageContext(
 export class AskIrisTraceCollector {
   private usage: AskIrisTraceUsage = {};
   private stepCount = 0;
+  private maxContextTokens = 0;
   private finishReason: string | undefined;
   private firstOutputMs: number | undefined;
   private toolErrors: AskIrisToolError[] = [];
@@ -135,13 +142,22 @@ export class AskIrisTraceCollector {
     }
     this.usage = addTraceUsage(this.usage, traceUsage(step.usage));
     this.stepCount = Math.max(this.stepCount, step.stepNumber + 1);
+    this.maxContextTokens = Math.max(this.maxContextTokens, step.usage.inputTokens ?? 0);
     this.finishReason = step.finishReason;
   }
 
-  recordGenerationEnd(result: GenerationSnapshot) {
+  recordGenerationEnd(result: GenerationSnapshot & { steps?: ReadonlyArray<Pick<StepSnapshot, "usage">> }) {
     this.usage = traceUsage(result.usage);
     this.stepCount = result.stepNumber + 1;
+    for (const step of result.steps ?? []) {
+      this.maxContextTokens = Math.max(this.maxContextTokens, step.usage.inputTokens ?? 0);
+    }
     this.finishReason = result.finishReason;
+    return this.turnMetrics;
+  }
+
+  private get turnMetrics(): AskIrisTurnMetrics {
+    return { ...this.usage, stepCount: this.stepCount, maxContextTokens: this.maxContextTokens };
   }
 
   recordAbort() {
@@ -187,8 +203,7 @@ export class AskIrisTraceCollector {
     return {
       ...completion,
       finishReason: completion.finishReason ?? this.finishReason,
-      ...this.usage,
-      stepCount: this.stepCount,
+      ...this.turnMetrics,
       toolCallCount: countTraceToolCalls(completion.responseMessage),
       firstOutputMs: this.firstOutputMs,
       toolErrors: this.toolErrors.length > 0 ? this.toolErrors : undefined,
