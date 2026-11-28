@@ -3,15 +3,13 @@
 import { Chat } from "@ai-sdk/react";
 import {
   DefaultChatTransport,
-  getToolName,
   isToolUIPart,
   lastAssistantMessageIsCompleteWithApprovalResponses,
   lastAssistantMessageIsCompleteWithToolCalls,
 } from "ai";
-import { ASK_FOR_GEAR } from "@/lib/ai/gear-request";
-import { ASK_CHOICES } from "@/lib/ai/choice-request";
 import { askIrisChatRequestBody } from "@/lib/askiris/chat-request";
 import { askIrisMessageMetadataSchema, type AskIrisUIMessage } from "@/lib/askiris/message-metadata";
+import { isAwaitingUserToolPart } from "@/lib/askiris/tool-parts";
 import { MODEL_PRESET_HEADER } from "@/lib/ai/model-presets";
 
 let modelPreset: string | undefined;
@@ -52,10 +50,7 @@ export function replyingChat(id: string): Chat<AskIrisUIMessage> | undefined {
 
 function hasPendingCard(messages: AskIrisUIMessage[]) {
   const last = messages.at(-1);
-  return last?.role === "assistant" && last.parts.some((part) => isToolUIPart(part) && (
-    (part.state === "approval-requested" && !part.approval.isAutomatic) ||
-    (part.state === "input-available" && [ASK_FOR_GEAR, ASK_CHOICES].includes(getToolName(part)))
-  ));
+  return last?.role === "assistant" && last.parts.some(isAwaitingUserToolPart);
 }
 
 const answeredApprovals = new WeakMap<Chat<AskIrisUIMessage>, Set<string>>();

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MockLanguageModelV4 } from "ai/test";
 import { simulateReadableStream, type UIMessage } from "ai";
 import { lensRef } from "@/lib/ai/lens-ref";
+import { ASKIRIS_TURN_EVENT } from "@/lib/analytics/events";
 
 const mocks = vi.hoisted(() => ({
   getAgentModel: vi.fn(),
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   writeAskIrisTrace: vi.fn(),
   appendAskIrisTurn: vi.fn(),
   loadAskIrisTurnHistory: vi.fn(),
+  insertEvent: vi.fn(),
   waitUntil: vi.fn(),
   kv: new Map<string, string>(),
 }));
@@ -21,6 +23,7 @@ vi.mock("@opennextjs/cloudflare", () => ({
     env: {
       APP_DB: {},
       ASKIRIS_DB: {},
+      ANALYTICS_DB: {},
       RATE_KV: {
         get: async (key: string) => mocks.kv.get(key) ?? null,
         put: async (key: string, value: string) => {
@@ -60,9 +63,14 @@ vi.mock("@/lib/askiris/trace-repository", () => ({
   workerReleaseId: () => "release-1",
   writeAskIrisTrace: mocks.writeAskIrisTrace,
 }));
+vi.mock("@/lib/analytics/store", () => ({ insertEvent: mocks.insertEvent }));
+vi.mock("@/lib/ai/iris-quota", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/ai/iris-quota")>();
+  return { ...original, recordIrisTurn: vi.fn(original.recordIrisTurn) };
+});
 
 const { POST } = await import("../route");
-const { IRIS_QUOTA } = await import("@/lib/ai/iris-quota");
+const { IRIS_QUOTA, recordIrisTurn } = await import("@/lib/ai/iris-quota");
 
 type LanguageModelV4StreamPart =
   Awaited<ReturnType<MockLanguageModelV4["doStream"]>>["stream"] extends ReadableStream<infer Part> ? Part : never;
@@ -72,13 +80,13 @@ const usage = {
   outputTokens: { total: 5, text: 5, reasoning: 0 },
 };
 
-function modelStep(parts: LanguageModelV4StreamPart[], finishReason: "tool-calls" | "stop") {
+function modelStep(parts: LanguageModelV4StreamPart[], finishReason: "tool-calls" | "stop", stepUsage = usage) {
   return {
     stream: simulateReadableStream<LanguageModelV4StreamPart>({
       chunks: [
         { type: "stream-start", warnings: [] },
         ...parts,
-        { type: "finish", finishReason: { unified: finishReason, raw: finishReason }, usage },
+        { type: "finish", finishReason: { unified: finishReason, raw: finishReason }, usage: stepUsage },
       ],
     }),
   };
@@ -87,10 +95,12 @@ function modelStep(parts: LanguageModelV4StreamPart[], finishReason: "tool-calls
 function chatRequest(
   message: UIMessage = { id: "user-message-1", role: "user", parts: [{ type: "text", text: "Hi" }] },
   previousMessageId: string | null = null,
+  signal?: AbortSignal,
 ) {
   return new NextRequest("http://localhost/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    signal,
     body: JSON.stringify({
       message,
       previousMessageId,
@@ -113,6 +123,7 @@ beforeEach(() => {
   mocks.writeAskIrisTrace.mockResolvedValue(undefined);
   mocks.appendAskIrisTurn.mockResolvedValue(undefined);
   mocks.loadAskIrisTurnHistory.mockResolvedValue([]);
+  mocks.insertEvent.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -120,7 +131,7 @@ afterEach(() => {
   mocks.kv.clear();
 });
 
-function textReply() {
+function textReply(stepUsage = usage) {
   return modelStep(
     [
       { type: "text-start", id: "text-1" },
@@ -128,8 +139,21 @@ function textReply() {
       { type: "text-end", id: "text-1" },
     ],
     "stop",
+    stepUsage,
   );
 }
+
+it("returns HTTP 400 for malformed JSON", async () => {
+  const response = await POST(new NextRequest("http://localhost/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: '{"message":',
+  }));
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ kind: "unavailable" });
+  expect(mocks.getAgentModel).not.toHaveBeenCalled();
+});
 
 describe("POST /api/chat gear approval", () => {
   const user: UIMessage = { id: "gear-user", role: "user", parts: [{ type: "text", text: "Which lenses do I own?" }] };
@@ -197,6 +221,9 @@ describe("POST /api/chat gear approval", () => {
     expect(systemNotes(reply)).not.toContain("XF 27mm");
     expect(JSON.stringify(reply.doStreamCalls[0].prompt)).toContain("XF 27mm");
     expect(JSON.stringify(reply.doStreamCalls[0].prompt)).toContain("Which lenses do I own?");
+    expect(recordIrisTurn).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(), expect.anything(), expect.objectContaining({ inputTokens: 10 }), { countsAsTurn: false },
+    );
   });
 
   it("does not let client approval replace a real account session", async () => {
@@ -403,10 +430,124 @@ describe("POST /api/chat stored spec-guide calls", () => {
 });
 
 describe("POST /api/chat quota", () => {
+  const secondStepUsage = {
+    inputTokens: { total: 24, noCache: 12, cacheRead: 12, cacheWrite: 0 },
+    outputTokens: { total: 8, text: 8, reasoning: 0 },
+  };
+
+  function guideStep(id: string, stepUsage = usage) {
+    return modelStep(
+      [{ type: "tool-call", toolCallId: id, toolName: "readSpecGuide", input: "{}" }],
+      "tool-calls",
+      stepUsage,
+    );
+  }
+
+  function expectTwoStepsRecorded() {
+    expect(recordIrisTurn).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      { userId: "user-1", isAccount: false, ip: null },
+      { inputTokens: 34, outputTokens: 13, cacheReadTokens: 12 },
+      { countsAsTurn: true },
+    );
+    expect(mocks.insertEvent).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.objectContaining({
+      event: ASKIRIS_TURN_EVENT,
+      props: expect.objectContaining({
+        total_tokens: 47,
+        input_tokens: 34,
+        output_tokens: 13,
+        cache_read_tokens: 12,
+        step_count: 2,
+        max_context_tokens: 24,
+        budget_hit: false,
+      }),
+    }));
+  }
+
+  it("records a completed turn exactly once with its combined usage", async () => {
+    mocks.getAgentModel.mockReturnValue(new MockLanguageModelV4({
+      doStream: [guideStep("guide-1"), textReply(secondStepUsage)],
+    }));
+
+    await settle(await POST(chatRequest()));
+
+    expectTwoStepsRecorded();
+  });
+
+  it.each(["aborted", "incomplete", "disconnected", "provider stream error"])("records completed-step usage once after %s", async (outcome) => {
+    const controller = new AbortController();
+    const completedSteps = [guideStep("guide-1"), guideStep("guide-2", secondStepUsage)];
+    const model: MockLanguageModelV4 = new MockLanguageModelV4({
+      doStream: async () => {
+        const step = completedSteps[model.doStreamCalls.length - 1];
+        if (step) {
+          return step;
+        }
+        if (outcome === "aborted") {
+          controller.abort();
+          throw controller.signal.reason;
+        }
+        if (outcome === "disconnected") {
+          return { stream: new ReadableStream<LanguageModelV4StreamPart>() };
+        }
+        if (outcome === "provider stream error") {
+          return { stream: new ReadableStream<LanguageModelV4StreamPart>({
+            pull(stream) { stream.error(new Error("provider body failed")); },
+          }) };
+        }
+        return { stream: simulateReadableStream<LanguageModelV4StreamPart>({ chunks: [] }) };
+      },
+    });
+    mocks.getAgentModel.mockReturnValue(model);
+
+    const response = await POST(chatRequest(undefined, null, controller.signal));
+    if (outcome === "disconnected") {
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let body = "";
+      while (body.split('"type":"finish-step"').length < 3) {
+        const { done, value } = await reader.read();
+        expect(done).toBe(false);
+        body += decoder.decode(value, { stream: true });
+      }
+      await reader.cancel();
+      await vi.waitFor(() => expect(mocks.writeAskIrisTrace).toHaveBeenCalledOnce());
+      await Promise.all(mocks.waitUntil.mock.calls.map(([promise]) => promise));
+    } else if (outcome === "provider stream error") {
+      await expect(response.text()).rejects.toThrow("provider body failed");
+      await Promise.all(mocks.waitUntil.mock.calls.map(([promise]) => promise));
+    } else {
+      await settle(response);
+    }
+
+    expect(mocks.writeAskIrisTrace).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.objectContaining({
+      status: outcome === "aborted" || outcome === "disconnected" ? "aborted" : "error",
+      stepCount: 2,
+    }));
+    expectTwoStepsRecorded();
+  });
+
+  it("does not record usage or consume quota when aborted before the first step finishes", async () => {
+    const controller = new AbortController();
+    mocks.getAgentModel.mockReturnValue(new MockLanguageModelV4({
+      doStream: async () => {
+        controller.abort();
+        throw controller.signal.reason;
+      },
+    }));
+
+    await settle(await POST(chatRequest(undefined, null, controller.signal)));
+
+    expect(mocks.writeAskIrisTrace.mock.calls[0][1]).toMatchObject({ status: "aborted", stepCount: 0 });
+    expect(recordIrisTurn).not.toHaveBeenCalled();
+    expect(mocks.insertEvent).not.toHaveBeenCalled();
+    expect(mocks.kv.size).toBe(0);
+  });
+
   it("answers a guest's daily turns, then refuses and says when the quota resets", async () => {
     const turns = IRIS_QUOTA.guestTurnsDaily;
     mocks.getAgentModel.mockReturnValue(
-      new MockLanguageModelV4({ doStream: Array.from({ length: turns }, textReply) }),
+      new MockLanguageModelV4({ doStream: Array.from({ length: turns }, () => textReply()) }),
     );
     for (let i = 0; i < turns; i++) {
       const response = await POST(chatRequest());
