@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { createSqliteD1 } from "../../__tests__/support/sqlite-d1";
 import {
@@ -92,12 +92,36 @@ describe("user gear", () => {
     await expect(listUserGear(db, "owner")).resolves.toEqual([]);
   });
 
-  it("rejects new items past the per-user limit", async () => {
-    for (let i = 0; i < MAX_GEAR_ITEMS; i++) {
+  it("gives only one of two concurrent manual entries the last gear slot", async () => {
+    for (let i = 0; i < MAX_GEAR_ITEMS - 1; i++) {
       await addUserGear(db, { userId: "owner", item: manualLens, id: `g${i}` });
     }
 
+    const results = await Promise.allSettled(["last-1", "last-2"].map((id) =>
+      addUserGear(db, { userId: "owner", item: manualLens, id }),
+    ));
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((result) => result.status === "rejected")).toEqual([
+      { status: "rejected", reason: expect.any(GearLimitError) },
+    ]);
+    await expect(listUserGear(db, "owner")).resolves.toHaveLength(MAX_GEAR_ITEMS);
     await expect(addUserGear(db, { userId: "owner", item: manualLens })).rejects.toBeInstanceOf(GearLimitError);
+  });
+
+  it("returns the same catalog row when concurrent adds fill the last gear slot", async () => {
+    for (let i = 0; i < MAX_GEAR_ITEMS - 1; i++) {
+      await addUserGear(db, { userId: "owner", item: manualLens, id: `g${i}` });
+    }
+
+    const [first, second] = await Promise.all([
+      addUserGear(db, { userId: "owner", item: body, id: "first", now: 1 }),
+      addUserGear(db, { userId: "owner", item: body, id: "second", now: 2 }),
+    ]);
+
+    expect(second).toEqual(first);
+    await expect(addUserGear(db, { userId: "owner", item: body })).resolves.toEqual(first);
+    await expect(listUserGear(db, "owner")).resolves.toHaveLength(MAX_GEAR_ITEMS);
   });
 
   it.each([
@@ -148,11 +172,20 @@ describe("user favorites", () => {
     await expect(listUserFavorites(db, "owner")).resolves.toEqual([]);
   });
 
-  it("rejects new favorites past the per-user limit but still accepts a duplicate", async () => {
-    for (let i = 0; i < MAX_FAVORITES; i++) {
+  it("gives only one of two concurrent adds the last favorites slot but still accepts a duplicate", async () => {
+    for (let i = 0; i < MAX_FAVORITES - 1; i++) {
       await addUserFavorite(db, { userId: "owner", lensId: `lens-${i}` });
     }
 
+    const results = await Promise.allSettled(["last-1", "last-2"].map((lensId) =>
+      addUserFavorite(db, { userId: "owner", lensId }),
+    ));
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((result) => result.status === "rejected")).toEqual([
+      { status: "rejected", reason: expect.any(FavoritesLimitError) },
+    ]);
+    await expect(listUserFavorites(db, "owner")).resolves.toHaveLength(MAX_FAVORITES);
     await expect(addUserFavorite(db, { userId: "owner", lensId: "lens-0" })).resolves.toBeUndefined();
     await expect(addUserFavorite(db, { userId: "owner", lensId: "new" })).rejects.toBeInstanceOf(
       FavoritesLimitError,
@@ -182,6 +215,25 @@ describe("user favorites", () => {
       skippedLimit: 2,
     });
   });
+
+  it("batches a merge and counts only favorites blocked by the limit after a concurrent add", async () => {
+    const filler = Array.from({ length: MAX_FAVORITES - 2 }, (_, index) => `fill-${index}`);
+    await mergeUserFavorites(db, { userId: "owner", lensIds: filler, now: 500 });
+    const batch = vi.spyOn(db, "batch");
+
+    const merge = mergeUserFavorites(db, { userId: "owner", lensIds: ["shared", "accepted", "overflow"], now: 1000 });
+    sqlite.prepare("INSERT INTO user_favorites (user_id, lens_id, created_at) VALUES (?, ?, ?)")
+      .run("owner", "shared", 900);
+
+    await expect(merge).resolves.toEqual({ added: 1, skippedLimit: 1 });
+    expect(batch).toHaveBeenCalledOnce();
+    const favorites = await listUserFavorites(db, "owner");
+    expect(favorites).toHaveLength(MAX_FAVORITES);
+    expect(favorites.slice(0, 2)).toEqual([
+      { lensId: "accepted", createdAt: 999 },
+      { lensId: "shared", createdAt: 900 },
+    ]);
+  });
 });
 
 describe("user settings", () => {
@@ -195,6 +247,19 @@ describe("user settings", () => {
 
     expect(settings).toEqual({ defaultMount: "G", locale: "zh", supportPromptRespondedAt: null });
     await expect(getUserSettings(db, "owner")).resolves.toEqual(settings);
+  });
+
+  it("preserves fields written by concurrent patches, including an explicit null locale", async () => {
+    await updateUserSettings(db, { userId: "owner", patch: { locale: "zh" } });
+
+    const [, , last] = await Promise.all([
+      updateUserSettings(db, { userId: "owner", patch: { defaultMount: "G" } }),
+      updateUserSettings(db, { userId: "owner", patch: { locale: null } }),
+      updateUserSettings(db, { userId: "owner", patch: { supportPromptResponded: true }, now: 1234 }),
+    ]);
+
+    expect(last).toEqual({ defaultMount: "G", locale: null, supportPromptRespondedAt: 1234 });
+    await expect(getUserSettings(db, "owner")).resolves.toEqual(last);
   });
 
   it("stamps when the returning-visit prompt was finished, and keeps it through other patches", async () => {

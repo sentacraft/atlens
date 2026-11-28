@@ -145,4 +145,47 @@ describe("useFavorites", () => {
     await waitFor(() => expect(mocks.toast.error).toHaveBeenCalledWith("favoritesLimit", expect.objectContaining({ action: expect.anything() })));
     await waitFor(() => expect(result.current.isFavorite("xf-23")).toBe(false));
   });
+
+  it("rolls back only the failed lens and waits for other favorites mutations before refetching", async () => {
+    mocks.session = { data: account };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateQueries = vi.spyOn(client, "invalidateQueries");
+    const remove = Promise.withResolvers<Response>();
+    const add = Promise.withResolvers<Response>();
+    const fetchMock = vi.mocked(fetch);
+    const handleFetch = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, init) => {
+      if (init?.method === "DELETE") {
+        return remove.promise;
+      }
+      if (init?.method === "POST") {
+        return add.promise;
+      }
+      return handleFetch(url, init);
+    });
+    const { result } = renderHook(() => [useFavorites(), useFavorites()], {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+    await waitFor(() => expect(result.current[0].lensIds).toEqual(["xf-56"]));
+
+    act(() => result.current[0].toggle("xf-56"));
+    await waitFor(() => expect(result.current[0].lensIds).toEqual([]));
+    act(() => result.current[1].toggle("xf-23"));
+    await waitFor(() => expect(result.current[0].lensIds).toEqual(["xf-23"]));
+
+    await act(async () => remove.resolve(new Response(null, { status: 500 })));
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(1);
+      expect(result.current[0].lensIds).toHaveLength(2);
+      expect(result.current[0].isFavorite("xf-56")).toBe(true);
+      expect(result.current[0].isFavorite("xf-23")).toBe(true);
+    });
+    expect(invalidateQueries).not.toHaveBeenCalled();
+
+    serverFavorites = ["xf-23", "xf-56"];
+    await act(async () => add.resolve(new Response(null, { status: 204 })));
+
+    await waitFor(() => expect(result.current[0].lensIds).toEqual(serverFavorites));
+    expect(invalidateQueries).toHaveBeenCalledExactlyOnceWith({ queryKey: ["me", "favorites", "u1"] });
+  });
 });

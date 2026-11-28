@@ -105,11 +105,16 @@ export function addLocalFavorite(
 }
 
 export function removeLocalFavorite(lensId: string): string[] {
+  return removeLocalFavorites([lensId]);
+}
+
+export function removeLocalFavorites(lensIds: string[]): string[] {
   const current = getLocalFavoritesSnapshot();
-  if (!current.includes(lensId)) {
+  const idsToRemove = new Set(lensIds);
+  const next = current.filter((id) => !idsToRemove.has(id));
+  if (next.length === current.length) {
     return current;
   }
-  const next = current.filter((id) => id !== lensId);
   writeLocalFavorites(next);
   return next;
 }
