@@ -1,0 +1,44 @@
+diff --git a/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.js b/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.js
+index f85235a6fb496cfb02ae7d72c991bc755a617004..2c70c818ae3cde19e4852773935294d1f922370a 100644
+--- a/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.js
++++ b/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.js
+@@ -555,10 +555,13 @@ function DrawerVirtualKeyboardProvider(props) {
+       // events, including `click`; redispatch an untrusted replacement on the
+       // original tap target so click handlers still run with the tap coordinates.
+       dispatchKeyboardClick(keyboardClickTarget, touch);
+-      // Label activation refocuses its control without preventScroll. While the keyboard
+-      // is opening, WebKit replaces the pending focus options even for an already-focused
+-      // input. Reapply preventScroll without blurring or undoing a consumer's focus change.
+-      if (keyboardClickTarget !== keyboardFocusTarget && (0, _utils.activeElement)((0, _owner.ownerDocument)(keyboardFocusTarget)) === keyboardFocusTarget) {
++      // Refocus the now-focused input without blurring or undoing a consumer's focus change:
++      // - iOS 27 doesn't show the keyboard when focus moves to an input after the user
++      //   dismissed it natively (e.g. by tapping the browser UI), leaving every tap dead; a
++      //   refocus of the already-focused input brings it back.
++      // - Label activation refocuses its control without preventScroll, and while the
++      //   keyboard is opening WebKit replaces the pending focus options; this restores them.
++      if ((0, _utils.activeElement)((0, _owner.ownerDocument)(keyboardFocusTarget)) === keyboardFocusTarget) {
+         keyboardFocusTarget.focus({
+           preventScroll: true
+         });
+diff --git a/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.mjs b/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.mjs
+index fd8bdbd6b71b3b140c58af680a745012c074f94f..c8f253dcecff117ecf9879d5c79c5b5bc598227a 100644
+--- a/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.mjs
++++ b/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.mjs
+@@ -549,10 +549,13 @@ export function DrawerVirtualKeyboardProvider(props) {
+       // events, including `click`; redispatch an untrusted replacement on the
+       // original tap target so click handlers still run with the tap coordinates.
+       dispatchKeyboardClick(keyboardClickTarget, touch);
+-      // Label activation refocuses its control without preventScroll. While the keyboard
+-      // is opening, WebKit replaces the pending focus options even for an already-focused
+-      // input. Reapply preventScroll without blurring or undoing a consumer's focus change.
+-      if (keyboardClickTarget !== keyboardFocusTarget && activeElement(ownerDocument(keyboardFocusTarget)) === keyboardFocusTarget) {
++      // Refocus the now-focused input without blurring or undoing a consumer's focus change:
++      // - iOS 27 doesn't show the keyboard when focus moves to an input after the user
++      //   dismissed it natively (e.g. by tapping the browser UI), leaving every tap dead; a
++      //   refocus of the already-focused input brings it back.
++      // - Label activation refocuses its control without preventScroll, and while the
++      //   keyboard is opening WebKit replaces the pending focus options; this restores them.
++      if (activeElement(ownerDocument(keyboardFocusTarget)) === keyboardFocusTarget) {
+         keyboardFocusTarget.focus({
+           preventScroll: true
+         });
