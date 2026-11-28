@@ -21,6 +21,8 @@ import {
 import { useRouter } from "@/i18n/navigation";
 import { profilePath } from "@/lib/url/routes";
 
+const EMPTY_FAVORITES: string[] = [];
+
 /** Favorite lens ids (newest first) from the account when signed in or localStorage for guests. */
 export function useFavorites() {
   const t = useTranslations("LensActions");
@@ -30,13 +32,13 @@ export function useFavorites() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const query = userFavoritesQuery(user?.id ?? "");
-  const { data: accountIds = [], isPending } = useQuery({ ...query, enabled: Boolean(user) });
+  const { data: accountIds, isPending, isError, isFetching, refetch } = useQuery({ ...query, enabled: Boolean(user) });
   const localIds = useSyncExternalStore(
     subscribeLocalFavorites,
     getLocalFavoritesSnapshot,
     getLocalFavoritesServerSnapshot,
   );
-  const lensIds = user ? accountIds : localIds;
+  const lensIds = user ? accountIds ?? EMPTY_FAVORITES : localIds;
   const ids = useMemo(() => new Set(lensIds), [lensIds]);
 
   const mutation = useMutation({
@@ -117,7 +119,11 @@ export function useFavorites() {
       toggleGuest(lensId);
       return;
     }
-    const favorite = !ids.has(lensId);
+    const currentIds = queryClient.getQueryData<string[]>(query.queryKey);
+    if (!currentIds) {
+      return;
+    }
+    const favorite = !currentIds.includes(lensId);
     mutation.mutate({ lensId, favorite });
     if (favorite) {
       showAddedToast(lensId, "favoriteAdded");
@@ -129,5 +135,13 @@ export function useFavorites() {
     }
   }
 
-  return { lensIds, isPending: Boolean(user) && isPending, isFavorite: (lensId: string) => ids.has(lensId), toggle };
+  return {
+    lensIds,
+    isPending: Boolean(user) && isPending,
+    isError: Boolean(user) && isError,
+    isFetching: Boolean(user) && isFetching,
+    refetch,
+    isFavorite: (lensId: string) => user && !accountIds ? undefined : ids.has(lensId),
+    toggle,
+  };
 }

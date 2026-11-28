@@ -40,6 +40,7 @@ export function LensShareButton({
   const t = useTranslations("Share");
   const locale = useLocale();
   const tImage = useTranslations("ShareImage");
+  const tDetail = useTranslations("LensDetail");
   const tBrand = useTranslations("Brands");
   const tPricing = useTranslations("Pricing");
   const tSpecialty = useTranslations("SpecialtyBadge");
@@ -78,6 +79,7 @@ export function LensShareButton({
     featureWR: tImage("featureWR"),
     wrPartialSub: tImage("wrPartialSub"),
     featureOIS: tImage("featureOIS"),
+    oisStops: (count) => tDetail("oisStopsShort", { count }),
     featureAF: tImage("featureAF"),
     featureApertureRing: tImage("featureApertureRing"),
     featurePowerZoom: tImage("featurePowerZoom"),

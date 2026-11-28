@@ -35,10 +35,10 @@ const lens = {
   filterMm: 58,
 } as unknown as Lens;
 
-function renderCard() {
+function renderCard(item = lens) {
   render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <LensCard lens={lens} isSelected={false} selectionDisabled={false} onToggle={() => {}} />
+      <LensCard lens={item} isSelected={false} selectionDisabled={false} onToggle={() => {}} />
     </NextIntlClientProvider>,
   );
 }
@@ -61,4 +61,9 @@ describe("LensCard owned mark", () => {
     renderCard();
     expect(screen.queryByText("Owned")).toBeNull();
   });
+});
+
+it("shows the shortest focus distance when the lens has a macro mode", () => {
+  renderCard({ ...lens, minFocusDistance: { normal: { cm: 28 }, macro: { cm: 12 } } });
+  expect(screen.getByText("MFD 12cm")).toBeInTheDocument();
 });

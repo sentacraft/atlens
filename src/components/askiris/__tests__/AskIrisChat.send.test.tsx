@@ -479,4 +479,29 @@ describe("AskIrisChat send", () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 1000, behavior: "smooth" });
     expect(container.querySelector("form textarea")).not.toBeNull();
   });
+
+  it("updates scroll controls after returning from History without changing messages", async () => {
+    captureChatBodies();
+    renderChat();
+    fireEvent.click(screen.getByRole("button", { name: "Starter question" }));
+    await screen.findByText("Starter question");
+    await waitFor(() => expect(screen.getByRole("button", { name: "history" })).toBeEnabled());
+    const original = screen.getByText("Starter question").closest("div.overflow-y-auto")!;
+
+    fireEvent.click(screen.getByRole("button", { name: "history" }));
+    fireEvent.click(screen.getByRole("button", { name: "backToChat" }));
+
+    const scroller = screen.getByText("Starter question").closest("div.overflow-y-auto")!;
+    expect(scroller).not.toBe(original);
+    Object.defineProperties(scroller, {
+      scrollHeight: { value: 1000 },
+      clientHeight: { value: 400 },
+      scrollTop: { value: 200, writable: true },
+    });
+    fireEvent.scroll(scroller);
+    expect(screen.getByRole("button", { name: "scrollToBottom" })).toBeInTheDocument();
+    scroller.scrollTop = 600;
+    fireEvent.scroll(scroller);
+    expect(screen.queryByRole("button", { name: "scrollToBottom" })).toBeNull();
+  });
 });

@@ -286,28 +286,26 @@ export default function AskIrisChat({
 
   const renderMessages = useFixtureMessages(messages);
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const { canScrollUp, canScrollDown } = useScrollAffordance(scrollRef, [renderMessages]);
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
+  const { canScrollUp, canScrollDown } = useScrollAffordance(scrollElement, [renderMessages]);
 
   const pinnedRef = useRef(true);
   function handleScroll() {
-    const el = scrollRef.current;
-    if (el) {
-      pinnedRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    if (scrollElement) {
+      pinnedRef.current = scrollElement.scrollHeight - scrollElement.scrollTop - scrollElement.clientHeight < 40;
     }
   }
 
   function scrollToBottom() {
     pinnedRef.current = true;
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    scrollElement?.scrollTo({ top: scrollElement.scrollHeight, behavior: "smooth" });
   }
 
   useEffect(() => {
-    const el = scrollRef.current;
-    if (el && pinnedRef.current) {
-      el.scrollTo({ top: el.scrollHeight });
+    if (scrollElement && pinnedRef.current) {
+      scrollElement.scrollTo({ top: scrollElement.scrollHeight });
     }
-  }, [renderMessages]);
+  }, [renderMessages, scrollElement]);
 
   useEffect(() => {
     pinnedRef.current = true;
@@ -481,7 +479,7 @@ export default function AskIrisChat({
         {topBar}
         <div className="relative min-h-0 flex-1">
           <div
-            ref={scrollRef}
+            ref={setScrollElement}
             onScroll={handleScroll}
             className="h-full space-y-4 overflow-y-auto pt-4 pr-3 pb-6 [scrollbar-width:thin] [scrollbar-color:rgb(212_212_216)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-300/70"
           >

@@ -5,17 +5,23 @@ import { NextIntlClientProvider } from "next-intl";
 import en from "@/messages/en.json";
 import LensActions, { type CompareControl } from "../LensActions";
 
-const mocks = vi.hoisted(() => ({ toast: vi.fn(), toggleFavorite: vi.fn(), favorited: false }));
+const mocks = vi.hoisted(() => ({
+  toast: vi.fn(),
+  toggleFavorite: vi.fn(),
+  favorited: false as boolean | undefined,
+  isError: false,
+}));
 
 vi.mock("sonner", () => ({ toast: mocks.toast }));
 vi.mock("@/hooks/useFavorites", () => ({
-  useFavorites: () => ({ isFavorite: () => mocks.favorited, toggle: mocks.toggleFavorite, lensIds: [] }),
+  useFavorites: () => ({ isFavorite: () => mocks.favorited, toggle: mocks.toggleFavorite, isError: mocks.isError }),
 }));
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   mocks.favorited = false;
+  mocks.isError = false;
 });
 
 function renderActions(tier: "panel" | "row" | "inline" | "dense", compare: Partial<CompareControl> = {}) {
@@ -89,5 +95,19 @@ describe("LensActions", () => {
 
     expect(screen.getByRole("button", { name: "Favorited" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Remove from Compare" })).toHaveTextContent(en.LensList.compared);
+  });
+
+  it("shows favorites as unavailable after a load failure and keeps compare usable", () => {
+    mocks.favorited = undefined;
+    mocks.isError = true;
+    const control = renderActions("row");
+    const favorite = screen.getByRole("button", { name: `${en.Profile.favoritesLoadError}: XF 33mm` });
+    expect(favorite).toBeDisabled();
+    expect(favorite).not.toHaveAttribute("aria-pressed");
+    fireEvent.click(favorite);
+    expect(mocks.toggleFavorite).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to Compare: XF 33mm" }));
+    expect(control.onToggle).toHaveBeenCalledOnce();
   });
 });

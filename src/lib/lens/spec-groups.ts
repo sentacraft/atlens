@@ -132,6 +132,7 @@ export interface SpecGroupLabels {
   minFocusDist: string;
   maxMagnification: string;
   ois: string;
+  oisStops: (count: number) => string;
   weight: string;
   dimensions: string;
   filterSize: string;
@@ -183,6 +184,7 @@ export function buildSpecGroupLabels(t: Translator): SpecGroupLabels {
     minFocusDist: t("minFocusDist"),
     maxMagnification: t("maxMagnification"),
     ois: t("ois"),
+    oisStops: (count) => t("oisStops", { count }),
     weight: t("weight"),
     dimensions: t("dimensions"),
     filterSize: t("filterSize"),
@@ -535,7 +537,7 @@ export function buildSpecGroups(labels: SpecGroupLabels, { opticalImages = false
           getValue: (l) => l.ois,
           getSubValue: (l) =>
             l.ois && l.oisStops !== undefined
-              ? `${l.oisStops} stops`
+              ? labels.oisStops(l.oisStops)
               : undefined,
         },
       ] satisfies SpecRow[],

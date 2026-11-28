@@ -24,6 +24,7 @@ export type TableLabels = {
   yes: string;
   no: string;
   partial: string;
+  oisStops: (count: number) => string;
   auto: string;
   manual: string;
   used: string;
@@ -41,6 +42,7 @@ export function buildTableLabels({ detail, table, pricing }: {
     yes: detail("yes"),
     no: detail("no"),
     partial: detail("partial"),
+    oisStops: (count) => detail("oisStopsShort", { count }),
     auto: table("auto"),
     manual: table("manual"),
     used: table("used"),
@@ -80,7 +82,7 @@ export const LENS_TABLE_RENDERERS: Record<LensTableColumn, (lens: ResolvedLens, 
   wr: (lens, l) => wrDisplay(lens.wr, { yes: l.yes, no: l.no, partial: l.partial }),
   filterThread: (lens) => filterSizeDisplay(lens.filterMm) ?? null,
   length: (lens) => (lens.length?.mm != null ? `${lens.length.mm}mm` : null),
-  ois: (lens, l) => oisDisplay(lens.ois, lens.oisStops, { yes: l.yes, no: l.no }),
+  ois: (lens, l) => oisDisplay(lens.ois, lens.oisStops, l),
   releaseYear: (lens) => (lens.releaseYear != null ? String(lens.releaseYear) : null),
   lensConfiguration: (lens, l) => lensConfigurationDisplay(lens.lensConfiguration, l.construction) ?? null,
   apertureBladeCount: (lens) => lens.apertureBladeCount === SPEC_NA ? SPEC_NA : lens.apertureBladeCount?.toString() ?? null,

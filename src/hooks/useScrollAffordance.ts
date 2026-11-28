@@ -4,7 +4,7 @@ import { useEffect, useState, type DependencyList, type RefObject } from "react"
 
 // `deps` signals content changes a ResizeObserver on the container would miss.
 export function useScrollAffordance(
-  ref: RefObject<HTMLElement | null>,
+  target: HTMLElement | RefObject<HTMLElement | null> | null,
   deps: DependencyList = [],
 ) {
   const [state, setState] = useState({
@@ -15,14 +15,11 @@ export function useScrollAffordance(
   });
 
   useEffect(() => {
-    const el = ref.current;
+    const el = target && "current" in target ? target.current : target;
     if (!el) {
       return;
     }
-    function update() {
-      if (!el) {
-        return;
-      }
+    const update = () => {
       const next = {
         canScrollUp: el.scrollTop > 4,
         canScrollDown: el.scrollTop < el.scrollHeight - el.clientHeight - 4,
@@ -38,7 +35,7 @@ export function useScrollAffordance(
           ? prev
           : next,
       );
-    }
+    };
     update();
     el.addEventListener("scroll", update, { passive: true });
     const ro = new ResizeObserver(update);
@@ -53,7 +50,7 @@ export function useScrollAffordance(
       ro.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ref, ...deps]);
+  }, [target, ...deps]);
 
   return state;
 }

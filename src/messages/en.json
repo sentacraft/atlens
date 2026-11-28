@@ -213,6 +213,8 @@
     "addLens": "Add lens",
     "noBodies": "No bodies yet.",
     "noLenses": "No lenses yet.",
+    "gearLoadError": "Couldn’t load your gear.",
+    "retry": "Try again",
     "addBodyDescription": "Pick the bodies to add — several at once is fine.",
     "addCount": "Add ({count, number})",
     "pickedCount": "{count, number} selected",
@@ -274,7 +276,8 @@
     "localFavoritesCount": "{count, plural, one {# lens} other {# lenses}} · On this device only",
     "localFavoritesNotice": "Saved on this device only. Clearing browser data removes them.",
     "signInToSave": "Sign in to save",
-    "noFavorites": "No favorites yet. Tap the star on a lens card or detail page."
+    "noFavorites": "No favorites yet. Tap the star on a lens card or detail page.",
+    "favoritesLoadError": "Couldn’t load your favorites."
   },
   "AskIris": {
     "fullScreen": "Open full screen",
@@ -688,6 +691,8 @@
     "macroLabel": "Macro",
     "maxMagnification": "Max Magnification",
     "ois": "OIS",
+    "oisStops": "{count, plural, one {# stop} other {# stops}}",
+    "oisStopsShort": "{count, number}-stop",
     "weight": "Weight",
     "dimensions": "Dimensions",
     "lengthRetracted": "Retracted",
@@ -1212,6 +1217,7 @@
     "favorite": "Favorite",
     "unfavorite": "Remove from favorites",
     "favorited": "Favorited",
+    "favoritesLoading": "Loading favorites…",
     "favoritesLimit": "You've reached the favorites limit.",
     "own": "Mark as owned",
     "owned": "Owned",

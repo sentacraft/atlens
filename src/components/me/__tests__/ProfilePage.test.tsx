@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   setPreference: vi.fn(),
   openSignIn: vi.fn(),
   toastError: vi.fn(),
+  locale: "zh",
 }));
 
 vi.mock("next-intl", () => ({
@@ -19,7 +20,7 @@ vi.mock("next-intl", () => ({
       (key: string, values?: Record<string, unknown>) => (values ? `${key} ${JSON.stringify(values)}` : key),
       { rich: (key: string) => key },
     ),
-  useLocale: () => "zh",
+  useLocale: () => mocks.locale,
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/me",
@@ -97,6 +98,7 @@ beforeEach(() => {
   clearLocalFavorites();
   vi.stubGlobal("fetch", fetchMock);
   mocks.session = { data: null, isPending: false };
+  mocks.locale = "zh";
   document.cookie = "atlens_locale=; Max-Age=0; Path=/";
 });
 
@@ -156,6 +158,28 @@ describe("ProfilePage", () => {
       body: JSON.stringify({ locale: "en" }),
     }));
     expect(document.cookie).toContain("atlens_locale=en");
+  });
+
+  it("saves English when the page already shows English but the account prefers Chinese", async () => {
+    signedIn();
+    mocks.locale = "en";
+    serveSettings(
+      settingsResponse({ defaultMount: "X", locale: "zh" }),
+      settingsResponse({ defaultMount: "X", locale: "en" }),
+    );
+
+    renderPage();
+    const english = screen.getByRole("radio", { name: "English" });
+    await waitFor(() => expect(english).toBeEnabled());
+    expect(english).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(english);
+
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/me/settings", expect.objectContaining({
+      method: "PATCH",
+      body: JSON.stringify({ locale: "en" }),
+    }));
+    expect(document.cookie).toContain("atlens_locale=en");
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("applies a new default mount at once and rolls it back when saving fails", async () => {

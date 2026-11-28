@@ -9,6 +9,7 @@ import { equivalentFocal } from "@/lib/me/coverage";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useCompareToggle } from "@/hooks/useCompareToggle";
 import LensActions from "@/components/lens/LensActions";
+import ProfileLoadError from "@/components/me/ProfileLoadError";
 import { LensSilhouette } from "@/components/ui/lens-silhouette";
 import { lensPath } from "@/lib/url/routes";
 import { brandLabel } from "@/lib/lens/format";
@@ -42,13 +43,19 @@ export default function FavoritesSection({
 
   return (
     <section id={id} className={className}>
-      {heading(favorites.isPending ? null : favoriteLenses.length)}
+      {heading(favorites.isPending || favorites.isError ? null : favoriteLenses.length)}
       {favorites.isPending ? (
         <div data-testid="favorites-loading" aria-busy="true" className="flex flex-col gap-2.5 md:grid md:grid-cols-3 md:gap-4">
           {[0, 1, 2].map((key) => (
             <div key={key} className={`h-[76px] rounded-2xl md:h-[236px] ${SKELETON_CLS}`} />
           ))}
         </div>
+      ) : favorites.isError ? (
+        <ProfileLoadError
+          message={t("favoritesLoadError")}
+          retrying={favorites.isFetching}
+          onRetry={() => void favorites.refetch()}
+        />
       ) : favoriteLenses.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-zinc-200 px-4 py-5 text-center text-sm text-zinc-500">
           {t("noFavorites")}

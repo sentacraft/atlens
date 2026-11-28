@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import FavoritesSection from "../FavoritesSection";
 import type { LensSummary } from "@/lib/lens/data";
 
-const favorites = vi.hoisted(() => ({ lensIds: [] as string[], isPending: true }));
+const favorites = vi.hoisted(() => ({ lensIds: [] as string[], isPending: true, isError: false, refetch: vi.fn() }));
 vi.mock("@/hooks/useFavorites", () => ({
   useFavorites: () => ({ ...favorites, isFavorite: () => false, toggle: () => {} }),
 }));
@@ -33,6 +33,8 @@ afterEach(() => {
   cleanup();
   favorites.lensIds = [];
   favorites.isPending = true;
+  favorites.isError = false;
+  favorites.refetch.mockClear();
 });
 
 describe("FavoritesSection", () => {
@@ -60,5 +62,17 @@ describe("FavoritesSection", () => {
 
     expect(screen.getByText("XF 18-55mm")).toBeInTheDocument();
     expect(screen.getByText("count 1")).toBeInTheDocument();
+  });
+
+  it("offers a retry without claiming favorites are empty when loading fails", () => {
+    favorites.isPending = false;
+    favorites.isError = true;
+    renderSection();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("favoritesLoadError");
+    expect(screen.queryByText("noFavorites")).toBeNull();
+    expect(screen.queryByText("count 0")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "retry" }));
+    expect(favorites.refetch).toHaveBeenCalledOnce();
   });
 });

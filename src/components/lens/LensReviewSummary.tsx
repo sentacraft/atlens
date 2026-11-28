@@ -391,7 +391,7 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
       <CitationsProvider citations={citations}>
         {layout.overall ? <OverallVerdict claim={layout.overall} citations={citations} /> : null}
 
-        {locked ? (
+        {locked && locked.groups.length > 0 ? (
           <LockedFindings
             groups={locked.groups}
             onSignIn={() => {

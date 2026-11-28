@@ -25,7 +25,7 @@ import {
   lensConfigurationDisplay,
 } from "../lens/format";
 
-const oisLabels = { yes: "Yes", no: "No" };
+const oisLabels = { yes: "Yes", no: "No", oisStops: (count: number) => `${count}-stop` };
 const wrLabels = { yes: "Yes", no: "No", partial: "Partial" };
 const wideTeLabels = { wide: "Wide", tele: "Tele" };
 const variantLabels = { retracted: "Retracted", wide: "Wide", tele: "Tele" };
@@ -56,6 +56,10 @@ describe("oisDisplay", () => {
 
   it("appends stop count when oisStops is provided", () => {
     expect(oisDisplay(true, 5, oisLabels)).toBe("Yes (5-stop)");
+  });
+
+  it("uses the supplied stop-count formatter", () => {
+    expect(oisDisplay(true, 5.5, { yes: "是", no: "否", oisStops: (count) => `${count} 级` })).toBe("是 (5.5 级)");
   });
 });
 

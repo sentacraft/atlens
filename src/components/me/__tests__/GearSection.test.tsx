@@ -94,6 +94,19 @@ describe("GearSection", () => {
     expect(screen.queryByText("coverageTitle")).toBeNull();
   });
 
+  it("offers a retry after a load error and shows gear when the retry succeeds", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    fetchMock.mockResolvedValueOnce(Response.json({ gear }));
+    renderSection();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("gearLoadError");
+    expect(screen.queryByText("noBodies")).toBeNull();
+    expect(screen.queryByText("noLenses")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "retry" }));
+    expect(await screen.findByText("X-T5")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   // The profile flashed "No bodies yet" and "Bodies · 0" for a moment before the gear arrived.
   it("shows placeholders, not empty states, while the gear loads", () => {
     fetchMock.mockReturnValue(new Promise(() => {}));

@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { MenuPopup } from "@/components/ui/menu";
 import { Link } from "@/i18n/navigation";
 import CoverageChart from "@/components/me/CoverageChart";
+import ProfileLoadError from "@/components/me/ProfileLoadError";
 import { useGearAdders } from "@/components/me/useGearAdders";
 import { LensSilhouette } from "@/components/ui/lens-silhouette";
 import { BodySpecs } from "@/components/me/gear-specs";
@@ -56,7 +57,7 @@ export default function GearSection({
   const queryClient = useQueryClient();
   const query = userGearQuery(userId);
   const { gear, openBodyDialog, openLensSearch, dialogs } = useGearAdders({ userId, lenses });
-  const { isPending } = useQuery(query);
+  const { isPending, isError, isFetching, refetch } = useQuery(query);
 
   const lensById = useMemo(() => new Map(lenses.map((lens) => [lens.id, lens])), [lenses]);
   const bodies = gear.filter((item) => item.kind === "body");
@@ -95,6 +96,15 @@ export default function GearSection({
     const label = `${lens?.series || brandName(item.brand)} ${focal}`;
     return [{ id: item.id, label, mount: item.mount, focalMinMm: range[0], focalMaxMm: range[1], manual: !item.catalogId }];
   });
+
+  if (isError) {
+    return (
+      <section id={id} className={className}>
+        {heading}
+        <ProfileLoadError message={t("gearLoadError")} retrying={isFetching} onRetry={() => void refetch()} />
+      </section>
+    );
+  }
 
   return (
     <section id={id} className={className}>

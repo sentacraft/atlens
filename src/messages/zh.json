@@ -213,6 +213,8 @@
     "addLens": "添加镜头",
     "noBodies": "还没有添加机身。",
     "noLenses": "还没有添加镜头。",
+    "gearLoadError": "器材加载失败。",
+    "retry": "重试",
     "addBodyDescription": "选出要添加的机身，可以多选。",
     "addCount": "添加（{count, number}）",
     "pickedCount": "已选 {count, number} 支",
@@ -274,7 +276,8 @@
     "localFavoritesCount": "{count, number} 支 · 仅保存在本机",
     "localFavoritesNotice": "未登录时只存在本机，清浏览器数据会丢失。",
     "signInToSave": "登录保存",
-    "noFavorites": "还没有收藏。在镜头卡片或详情页点星标就能收藏。"
+    "noFavorites": "还没有收藏。在镜头卡片或详情页点星标就能收藏。",
+    "favoritesLoadError": "收藏加载失败。"
   },
   "AskIris": {
     "fullScreen": "全屏打开",
@@ -688,6 +691,8 @@
     "macroLabel": "微距",
     "maxMagnification": "最大放大倍率",
     "ois": "光学防抖",
+    "oisStops": "{count, number} 级",
+    "oisStopsShort": "{count, number} 级",
     "weight": "重量",
     "dimensions": "尺寸",
     "lengthRetracted": "收纳",
@@ -1212,6 +1217,7 @@
     "favorite": "收藏",
     "unfavorite": "取消收藏",
     "favorited": "已收藏",
+    "favoritesLoading": "正在加载收藏…",
     "favoritesLimit": "收藏数量已达上限。",
     "own": "标记为已拥有",
     "owned": "已拥有",

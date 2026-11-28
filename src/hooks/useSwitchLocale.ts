@@ -14,7 +14,7 @@ import type { UserSettings } from "@/lib/me/settings-schema";
  * Switches the site's language and stays on the page. A signed-in visitor's choice is saved to
  * their account; a guest's lasts the browser session, in next-intl's own locale cookie.
  */
-export function useSwitchLocale(): (next: Locale) => void {
+export function useSwitchLocale(savedLocale?: Locale | null): (next: Locale) => void {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -24,7 +24,7 @@ export function useSwitchLocale(): (next: Locale) => void {
   const userId = accountUser(session)?.id;
 
   return (next) => {
-    if (next === locale) {
+    if (next === locale && (!userId || savedLocale === undefined || savedLocale === next)) {
       return;
     }
     if (userId) {
@@ -39,6 +39,8 @@ export function useSwitchLocale(): (next: Locale) => void {
           void queryClient.invalidateQueries({ queryKey });
         });
     }
-    router.replace(`${pathname}${window.location.search}`, { locale: next });
+    if (next !== locale) {
+      router.replace(`${pathname}${window.location.search}`, { locale: next });
+    }
   };
 }
