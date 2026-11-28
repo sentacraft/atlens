@@ -1,12 +1,12 @@
 name: README screenshots
 
-# Weekly: keep the screenshot account's session alive (Better Auth extends a session only when it
-# is used, and it lapses after 7 idle days). First week of the month, or on demand: retake the
+# Daily: keep the screenshot account's session alive (Better Auth extends a session only when it
+# is used, and it lapses after 7 idle days). First Monday of the month, or on demand: retake the
 # README screenshots from production and open a PR when any image changed.
 
 on:
   schedule:
-    - cron: "0 6 * * 1"
+    - cron: "17 6 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -45,7 +45,8 @@ jobs:
     steps:
       - id: due
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%-d)" -le 7 ]; then
+          read -r weekday day <<<"$(date -u '+%u %-d')"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || { [ "$weekday" -eq 1 ] && [ "$day" -le 7 ]; }; then
             echo "due=true" >> "$GITHUB_OUTPUT"
           else
             echo "due=false" >> "$GITHUB_OUTPUT"
@@ -85,10 +86,7 @@ jobs:
       - name: Take the screenshots
         env:
           SHOTS_AUTH_JSON: ${{ secrets.SHOTS_AUTH_JSON }}
-          SHOTS_AUTH_FILE: ${{ runner.temp }}/shots-auth.json
-        run: |
-          printf '%s' "$SHOTS_AUTH_JSON" > "$SHOTS_AUTH_FILE"
-          node --experimental-strip-types scripts/readme-shots/shoot.mts
+        run: node --experimental-strip-types scripts/readme-shots/shoot.mts
 
       - name: Open a PR if any image changed
         env:

@@ -1,9 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 import { routing } from "@/i18n/routing";
-import { MOUNTS, mountHasCollections } from "@/lib/mount";
+import { MOUNTS, mountHasCharts, mountHasCollections } from "@/lib/mount";
 import type { Mount } from "@/lib/types";
 import { buildComparePath } from "@/lib/url/compare";
-import { ABOUT_PATH, GET_APP_PATH, RECENTLY_ADDED_PATH, brandPath, browsePath, collectionPath, collectionsPath, lensPath } from "@/lib/url/routes";
+import { ABOUT_PATH, GET_APP_PATH, RECENTLY_ADDED_PATH, brandPath, browsePath, chartPath, collectionPath, collectionsPath, lensPath } from "@/lib/url/routes";
 
 export type CatalogSource = { repository: string; commit: string };
 type CatalogLens = { id: string; brand: string; [field: string]: unknown };
@@ -77,17 +77,24 @@ export function changedPages(before: SiteSnapshot, after: SiteSnapshot): PageDel
     if (metaChanged("About", /^metaDescription$/)) {mark(ABOUT_PATH);}
     if (metaChanged("Install", /^metaDescription$/)) {mark(GET_APP_PATH);}
     if (metaChanged("RecentlyAdded", /^metaDescription$/)) {mark(RECENTLY_ADDED_PATH);}
+    if (metaChanged("LensList", /^seoTitleX$/)) {mark(browsePath("X"));}
+    const databaseTitleChanged = metaChanged("Metadata", /^databaseTitle$/);
     for (const mount of MOUNTS) {
       if (metaChanged("LensList", new RegExp(`^meta(?:Title|Desc)${mount}$`))) {mark(browsePath(mount));}
       if (metaChanged("Compare", new RegExp(`^meta(?:Title|Desc)${mount}$`))) {mark(buildComparePath(mount, []));}
       if (metaChanged("LensDetail", /^meta/)) {
         for (const lens of after.lenses[mount]) {mark(lensPath({ mount, id: lens.id }));}
       }
+      if (mountHasCharts(mount)) {
+        for (const chart of ["timeline", "weight", "lineups"] as const) {
+          if (metaChanged("Charts", new RegExp(`^${chart}Meta(?:Title|Desc)$`))) {mark(chartPath(mount, chart));}
+        }
+      }
       if (mountHasCollections(mount)) {
-        if (metaChanged("Collection", /^meta/)) {
+        if (databaseTitleChanged || metaChanged("Collection", /^(?:meta|seoName$)/)) {
           for (const { slug } of after.collections) {mark(collectionPath(mount, slug));}
         }
-        if (metaChanged("Brand", /^meta/)) {
+        if (databaseTitleChanged || metaChanged("Brand", /^meta/)) {
           for (const slug of Object.keys(after.brands)) {mark(brandPath(mount, slug));}
         }
       }

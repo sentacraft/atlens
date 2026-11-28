@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -75,15 +75,26 @@ describe("Preview target", () => {
       deployment_id: id, deployment_urls: [], preview_urls: [target.baseUrl] }))).toThrow();
   });
 
-  it("writes the validated address from status fields in the environment, under plain Node", () => {
+  it.each([
+    ["a task branch head", '[{"name":"task"}]', true],
+    ["a deleted branch", "[]", false],
+    ["the main branch alone", '[{"name":"main"}]', false],
+  ])("only hands off the validated address for a current task branch: %s", (_name, heads, hasTarget) => {
     const root = mkdtempSync(path.join(tmpdir(), "preview-target-"));
     temporary.push(root);
     const output = path.join(root, "output");
-    writeFileSync(output, "");
-    execFileSync(process.execPath, ["--experimental-strip-types", path.resolve(import.meta.dirname, "../preview-target.mts")], {
-      env: { ...process.env, GITHUB_OUTPUT: output, STATUS_SHA: status.sha,
+    writeFileSync(path.join(root, "gh"), '#!/bin/sh\ncase "$2" in */branches-where-head) echo "$HEADS";; *) exit 1;; esac\n', { mode: 0o755 });
+    const notice = execFileSync(process.execPath, ["--experimental-strip-types", path.resolve(import.meta.dirname, "../preview-target.mts")], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${root}:${process.env.PATH}`, HEADS: heads,
+        GITHUB_REPOSITORY: "example/repo", GITHUB_OUTPUT: output, STATUS_SHA: status.sha,
         STATUS_TARGET_URL: status.targetUrl, STATUS_DESCRIPTION: status.description },
     });
-    expect(readFileSync(output, "utf8")).toBe(`base_url=${target.baseUrl}\n`);
+    if (hasTarget) {
+      expect(readFileSync(output, "utf8")).toBe(`base_url=${target.baseUrl}\n`);
+    } else {
+      expect(existsSync(output)).toBe(false);
+      expect(notice).toContain("::notice::");
+    }
   });
 });

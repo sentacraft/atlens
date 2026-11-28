@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -86,12 +87,19 @@ export function deploymentFromOutput(text: string): Pick<PreviewTarget, "deploym
   return { deploymentId, baseUrl: candidates[0] };
 }
 
-// Workflow step: validate the status event before any of it reaches a probe.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const target = targetFromStatus({
     sha: process.env.STATUS_SHA,
     targetUrl: process.env.STATUS_TARGET_URL,
     description: process.env.STATUS_DESCRIPTION,
   });
-  appendFileSync(process.env.GITHUB_OUTPUT!, `base_url=${target.baseUrl}\n`);
+  // The probe runs this commit's scripts. A status can also name a fork's commit.
+  const heads: { name: string }[] = JSON.parse(execFileSync("gh", [
+    "api", `repos/${process.env.GITHUB_REPOSITORY}/commits/${target.sha}/branches-where-head`,
+  ], { encoding: "utf8" }));
+  if (heads.some(({ name }) => typeof name === "string" && name !== "main")) {
+    appendFileSync(process.env.GITHUB_OUTPUT!, `base_url=${target.baseUrl}\n`);
+  } else {
+    console.log(`::notice::Skipping probes for ${target.sha}: no current task branch points to this commit.`);
+  }
 }

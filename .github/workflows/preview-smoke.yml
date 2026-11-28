@@ -33,30 +33,18 @@ jobs:
           node-version-file: .nvmrc
 
       - id: target
-        name: Check the deployment address
+        name: Check the deployment address and branch head
         run: node --experimental-strip-types scripts/ci/preview-target.mts
         env:
+          GH_TOKEN: ${{ github.token }}
           STATUS_SHA: ${{ github.event.sha }}
           STATUS_TARGET_URL: ${{ github.event.target_url }}
           STATUS_DESCRIPTION: ${{ github.event.description }}
 
-      # The next job runs this commit's scripts, so it must be a branch head of this repository: a
-      # status can also name a fork's pull request commit.
-      - name: Require a current branch head
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.sha }}
-        run: |
-          heads=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/branches-where-head" \
-            --jq '[.[] | select(.name != "main")] | length')
-          if [ "$heads" -eq 0 ]; then
-            echo "::error::$SHA is not the current head of a task branch"
-            exit 1
-          fi
-
   smoke:
     name: Probe the deployment
     needs: target
+    if: needs.target.outputs.base_url != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -88,10 +76,12 @@ jobs:
     permissions:
       contents: read
       checks: write
+      pull-requests: read
     steps:
       # Created already completed, so no failure can leave it in progress. The branch head is read
       # again because it may have moved while the probes ran.
       - name: Create the result check run
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.sha }}
@@ -101,11 +91,24 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           heads=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/branches-where-head" \
-            --jq '[.[] | select(.name != "main")] | length') || heads=0
+            --jq '[.[] | select(.name != "main")] | length') || heads=unknown
+          if [ "$TARGET_RESULT" = success ] && [ "$heads" = 0 ]; then
+            if merged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --paginate \
+              | jq -r --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" \
+                '.[] | select(.merged_at != null and .head.sha == $sha and .head.repo.full_name == $repo) | .number') \
+              && [ -n "$merged" ]; then
+              echo "::notice::Skipping Preview smoke for $SHA because its PR merged and no task branch remains at this head."
+              exit 0
+            fi
+          fi
           conclusion=failure
-          if [ "$SMOKE_RESULT" = success ] && [ "$heads" -gt 0 ]; then conclusion=success; fi
+          if [ "$SMOKE_RESULT" = success ] && [ "$heads" != unknown ] && [ "$heads" -gt 0 ]; then conclusion=success; fi
           gh api "repos/$GITHUB_REPOSITORY/check-runs" \
             -f name="Cloudflare Preview smoke" -f head_sha="$SHA" -f details_url="$RUN_URL" \
             -f status=completed -f conclusion="$conclusion" \
             -f "output[title]=Preview smoke: $conclusion" \
             -f "output[summary]=Target: $TARGET_RESULT. Smoke: $SMOKE_RESULT. Task branches at this head: $heads. Deployment: ${BASE_URL:-not accepted}"
+          if [ "$TARGET_RESULT" = success ] && [ -z "$BASE_URL" ]; then
+            echo "::error::$SHA is not the current head of a task branch and has no confirmed merged PR for this head."
+            exit 1
+          fi

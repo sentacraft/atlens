@@ -52,6 +52,24 @@ describe("IndexNow deployment delta", () => {
     expect(changedPages(before, after)).toEqual({ live: [lensPath("browse")], removed: [] });
   });
 
+  it.each([
+    ["LensList", "seoTitleX", ["/zh/lenses/x/browse"]],
+    ["Collection", "seoName", ["/zh/lenses/x/collections/portraits"]],
+    ["Metadata", "databaseTitle", ["/zh/lenses/x/brands/fujifilm", "/zh/lenses/x/collections/portraits"]],
+    ["Charts", "lineupsMetaTitle", ["/zh/lenses/x/charts/lineups"]],
+    ["Charts", "timelineMetaDesc", ["/zh/lenses/x/charts/timeline"]],
+    ["Charts", "weightMetaTitle", ["/zh/lenses/x/charts/weight"]],
+    ["Charts", "tabWeight", []],
+  ])("maps %s.%s changes to their localized sitemap URLs", (namespace, key, paths) => {
+    const before = snapshot({
+      brands: { fujifilm: {} },
+      collections: [{ slug: "portraits" }],
+      messages: { zh: { [namespace]: { [key]: "Old" } } },
+    });
+    const after = { ...before, messages: { zh: { [namespace]: { [key]: "New" } } } };
+    expect(changedPages(before, after)).toEqual({ live: paths, removed: [] });
+  });
+
   it("marks only the affected brand and collection pages", () => {
     const before = snapshot({ brands: { stable: {}, modified: { description: "old" } }, collections: [{ slug: "old" }] });
     const after = snapshot({ brands: { stable: {}, modified: { description: "new" } }, collections: [{ slug: "new" }] });

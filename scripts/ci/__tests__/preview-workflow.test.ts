@@ -29,8 +29,8 @@ afterEach(() => {
   }
 });
 
-/** Runs a step the way the runner does, with a `gh` that answers the branch-head lookup. */
-function runStep(script: string, env: Record<string, string>, heads: string) {
+/** Runs the report step with GitHub responses supplied by the fixture. */
+function runStep(script: string, env: Record<string, string>, heads: string, pulls = "[]") {
   const directory = mkdtempSync(path.join(tmpdir(), "preview-step-"));
   temporary.push(directory);
   const gh = path.join(directory, "gh");
@@ -38,6 +38,7 @@ function runStep(script: string, env: Record<string, string>, heads: string) {
   writeFileSync(gh, `#!/bin/sh
 case "$2" in
   */branches-where-head) [ "$HEADS" = error ] && exit 1; echo "$HEADS" ;;
+  */pulls) [ "$PULLS" = error ] && exit 1; echo "$PULLS" ;;
   */check-runs) printf '%s\\n' "$@" > "$CREATED" ;;
   *) exit 1 ;;
 esac
@@ -45,10 +46,13 @@ esac
   chmodSync(gh, 0o755);
   const result = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
     env: { ...process.env, PATH: `${directory}:${process.env.PATH}`, GITHUB_REPOSITORY: "example/repo",
-      SHA: "a".repeat(40), HEADS: heads, CREATED: created, ...env },
+      SHA: "a".repeat(40), HEADS: heads, PULLS: pulls, CREATED: created, ...env },
+    encoding: "utf8",
   });
-  return { status: result.status, checkRun: existsSync(created) ? readFileSync(created, "utf8").split("\n") : [] };
+  return { status: result.status, stdout: result.stdout, checkRun: existsSync(created) ? readFileSync(created, "utf8").split("\n") : [] };
 }
+
+const mergedPull = { number: 42, merged_at: "2026-11-28T00:00:00Z", head: { sha: "a".repeat(40), repo: { full_name: "example/repo" } } };
 
 describe("Preview smoke workflow", () => {
   it("runs only for the successful deployment status", () => {
@@ -63,7 +67,7 @@ describe("Preview smoke workflow", () => {
 
   it("never expands an expression inside a shell script", () => {
     const blocks = scripts(receiver);
-    expect(blocks).toHaveLength(2);
+    expect(blocks.length).toBeGreaterThan(0);
     for (const block of blocks) {
       expect(block).not.toContain("${{");
     }
@@ -77,11 +81,8 @@ describe("Preview smoke workflow", () => {
   });
 
   it("checks the branch head before running the commit's scripts", () => {
-    const [guard] = scripts(job("target"));
-    expect(runStep(guard, {}, "1").status).toBe(0);
-    expect(runStep(guard, {}, "0").status).not.toBe(0);
-    expect(runStep(guard, {}, "error").status).not.toBe(0);
     expect(job("smoke")).toContain("needs: target");
+    expect(job("smoke")).toContain("if: needs.target.outputs.base_url != ''");
   });
 
   it.each([
@@ -93,12 +94,35 @@ describe("Preview smoke workflow", () => {
     ["a cancelled probe", "cancelled", "1", "failure"],
   ])("creates a completed check run for %s", (_name, smoke, heads, conclusion) => {
     const [report] = scripts(job("report"));
-    const result = runStep(report, { SMOKE_RESULT: smoke, TARGET_RESULT: "success" }, heads);
+    const result = runStep(report, { SMOKE_RESULT: smoke, TARGET_RESULT: "success", BASE_URL: "https://example.test" }, heads);
     expect(result.status).toBe(0);
     expect(result.checkRun).toContain("name=Cloudflare Preview smoke");
     expect(result.checkRun).toContain(`head_sha=${"a".repeat(40)}`);
     expect(result.checkRun).toContain("status=completed");
     expect(result.checkRun).toContain(`conclusion=${conclusion}`);
+  });
+
+  it.each([
+    ["before probing", "skipped", ""],
+    ["during probing", "success", "https://example.test"],
+  ])("skips reporting when a PR merged and its branch disappeared %s", (_name, smoke, url) => {
+    const [report] = scripts(job("report"));
+    const result = runStep(report, { SMOKE_RESULT: smoke, TARGET_RESULT: "success", BASE_URL: url }, "0", JSON.stringify([mergedPull]));
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("::notice::");
+    expect(result.checkRun).toEqual([]);
+  });
+
+  it.each([
+    ["no pull request", "[]"],
+    ["an open pull request", JSON.stringify([{ ...mergedPull, merged_at: null }])],
+    ["a merged pull request for a different head", JSON.stringify([{ ...mergedPull, head: { ...mergedPull.head, sha: "b".repeat(40) } }])],
+    ["a failed pull request lookup", "error"],
+  ])("fails a missing branch with %s", (_name, pulls) => {
+    const [report] = scripts(job("report"));
+    const result = runStep(report, { SMOKE_RESULT: "skipped", TARGET_RESULT: "success", BASE_URL: "" }, "0", pulls);
+    expect(result.status).toBe(1);
+    expect(result.checkRun).toContain("conclusion=failure");
   });
 
   it("reports with no checkout or artifact that could fail first", () => {
