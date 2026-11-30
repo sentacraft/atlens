@@ -328,7 +328,7 @@ export default function CompareTable({ allLenses, minColumns = 0 }: Props) {
             : "opacity-0 -translate-y-1 pointer-events-none"
         }`}
       >
-      <div className="overflow-hidden border-b border-zinc-200 bg-white/95 backdrop-blur-sm">
+      <div className="overflow-hidden border-b border-zinc-200 bg-white">
       <div className="flex">
         {colWidths[0] != null && (
           <div style={{ width: colWidths[0], flexShrink: 0 }} />
