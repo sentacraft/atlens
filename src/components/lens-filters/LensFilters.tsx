@@ -29,7 +29,7 @@ interface Props {
   activeFilterCount: number;
   onReset: () => void;
   searchSlot?: ReactNode;
-  /** Sits at the end of the more-filters row, or under it when the row has no room. */
+  /** Sits at the end of the more-filters row on desktop, or below the filter groups on mobile. */
   assistSlot: ReactNode;
 }
 
@@ -377,7 +377,7 @@ export default function LensFilters({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <div className="flex flex-col gap-2 sm:gap-3">
+      <div className="flex flex-col gap-3.5 sm:gap-3">
         {brandRow}
         <div className="flex gap-2 sm:flex-col sm:gap-3">
           {typeRow}
@@ -386,7 +386,7 @@ export default function LensFilters({
         {focalRow}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:my-1.5">
           {filtersMetaRow}
-          <div className="w-full sm:ml-auto sm:w-auto">{assistSlot}</div>
+          <div className="hidden sm:ml-auto sm:block">{assistSlot}</div>
         </div>
       </div>
 
@@ -408,6 +408,17 @@ export default function LensFilters({
             {opticalRow}
             {motorRow}
           </div>
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          "grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none sm:hidden",
+          assistSlot ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          {assistSlot ? <div className="pt-3">{assistSlot}</div> : null}
         </div>
       </div>
     </div>

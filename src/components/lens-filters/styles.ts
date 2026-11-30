@@ -2,7 +2,7 @@ export const inlineLabelClass =
   "text-[11px] font-medium capitalize tracking-[0.08em] text-zinc-400";
 
 export const miniLabelClass =
-  "block text-[10px] font-medium uppercase tracking-[0.1em] leading-none text-zinc-400 mb-1.5";
+  "block text-[10px] font-medium uppercase tracking-[0.1em] leading-none text-zinc-400";
 
 export const rowClass =
   "flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-2.5";
