@@ -73,12 +73,4 @@ describe("Iris activity label", () => {
     rerender(thread([step, tool("tool-queryLenses", "output-available"), { type: "text", text: "Here you go" }]));
     expect(label()).toBeNull();
   });
-
-  it("treats inspectLensImages as gathering and showLensImages as composing", () => {
-    const { rerender } = render(thread([step, tool("tool-inspectLensImages", "input-available")]));
-    expect(label()).toBe(GATHERING);
-    act(() => { vi.advanceTimersByTime(500); });
-    rerender(thread([step, tool("tool-inspectLensImages", "output-available"), step, tool("tool-showLensImages", "input-available")]));
-    expect(label()).toBe(COMPOSING);
-  });
 });

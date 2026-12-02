@@ -115,7 +115,7 @@
       value: "!context.metadata.toolsCalled.includes('askChoices')"
     - type: javascript # looks up the named lens or its findings
       metric: programmatic
-      value: "context.metadata.toolsCalled.some((t) => ['searchLensByName', 'lensDetails', 'lensReviews', 'inspectLensImages', 'showLensImages'].includes(t))"
+      value: "context.metadata.toolsCalled.some((t) => ['searchLensByName', 'lensDetails', 'lensReviews', 'showLensImages'].includes(t))"
 
 # Guard: picks land well under budget — say the budget isn't the constraint, re-orient.
 - description: guard-budget-clear
