@@ -16,7 +16,7 @@ export interface SectionNavItem {
 // Past the row's own edge: the fill and the one line reach the screen's sides while the chips stay
 // aligned to the page content. clip-path keeps the shadows from adding scrollable overflow.
 const STUCK_CLS =
-  "bg-zinc-50 shadow-[0_0_0_100vmax_rgb(250_250_250),0_1px_0_100vmax_rgb(228_228_231)] [clip-path:inset(0_-100vmax_-1px_-100vmax)]";
+  "bg-white shadow-[0_0_0_100vmax_rgb(255_255_255),0_1px_0_100vmax_rgb(228_228_231)] [clip-path:inset(0_-100vmax_-1px_-100vmax)]";
 
 /** The nav's height in px: a custom property holding a calc() cannot be read back as a number. */
 function navHeightPx(): number {

@@ -44,7 +44,7 @@ export const SEGMENTED_TAB_CLS =
 export const SEGMENTED_INDICATOR_CLS =
   "pointer-events-none absolute top-(--active-tab-top) left-0 z-0 h-(--active-tab-height) w-(--active-tab-width) " +
   "translate-x-(--active-tab-left) rounded-lg bg-white shadow-sm " +
-  "transition-[transform,width] duration-200 ease-out motion-reduce:transition-none";
+  "transition-[translate,width] duration-200 ease-out motion-reduce:transition-none";
 
 export const PAGE_SECTION_CLS = "border-t border-zinc-200 pt-6";
 
