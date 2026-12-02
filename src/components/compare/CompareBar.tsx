@@ -78,7 +78,7 @@ export default function CompareBar({ allLenses }: { allLenses: Lens[] }) {
           transition={spring.snappy}
           ref={barElRef}
           data-testid="compare-bar"
-          className={`fixed bottom-[var(--tab-bar-height)] left-0 right-[var(--iris-panel-width,0px)] pl-[var(--iris-page-start,0px)] transition-[right,padding] duration-300 ease-out motion-reduce:transition-none ${Z.fixed} border-t border-zinc-200 bg-white/95 backdrop-blur-sm pb-[var(--safe-inset-bottom)] max-sm:pb-0`}
+          className={`fixed bottom-[var(--tab-bar-height)] left-0 right-[var(--iris-panel-width,0px)] pl-[var(--iris-page-start,0px)] transition-[right,padding] duration-300 ease-out motion-reduce:transition-none ${Z.fixed} border-t border-zinc-200 bg-white pb-[var(--safe-inset-bottom)] max-sm:pb-0`}
         >
           <div className={`mx-auto flex max-w-7xl items-center gap-3 py-2.5 sm:gap-4 sm:py-3 ${PAGE_GUTTER_CLS}`}>
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-900 sm:hidden">

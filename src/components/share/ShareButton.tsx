@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Share2, Copy, Check, Download, Loader2, Expand } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CHIP_ACTIVE_CLS, CHIP_BASE_CLS, CHIP_IDLE_CLS, SEGMENTED_LIST_CLS, SEGMENTED_TAB_CLS, UTILITY_BTN_CLS } from "@/config/ui-tokens";
+import { CHIP_ACTIVE_CLS, CHIP_BASE_CLS, CHIP_IDLE_CLS, SEGMENTED_INDICATOR_CLS, SEGMENTED_LIST_CLS, SEGMENTED_TAB_CLS, UTILITY_BTN_CLS } from "@/config/ui-tokens";
 import { rasterizePoster } from "@/lib/share-image";
 import { track } from "@/lib/analytics/analytics";
 import { useShareCapabilities } from "@/hooks/useShareCapabilities";
@@ -359,6 +359,7 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
       {poster ? (
         <Tabs.Root defaultValue="image" className="flex flex-col gap-4">
           <Tabs.List className={SEGMENTED_LIST_CLS}>
+            <Tabs.Indicator className={SEGMENTED_INDICATOR_CLS} />
             <Tabs.Tab value="image" className={SEGMENTED_TAB_CLS}>{t("tabImage")}</Tabs.Tab>
             <Tabs.Tab value="link" className={SEGMENTED_TAB_CLS}>{t("tabLink")}</Tabs.Tab>
           </Tabs.List>

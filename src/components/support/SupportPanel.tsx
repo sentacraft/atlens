@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ArrowUpRight, Download, Share, Star } from "lucide-react";
 import { Tabs } from "@base-ui/react/tabs";
-import { ACTION_OUTLINE_CLS, ACTION_PRIMARY_CLS, SEGMENTED_LIST_CLS, SEGMENTED_TAB_CLS } from "@/config/ui-tokens";
+import { ACTION_OUTLINE_CLS, ACTION_PRIMARY_CLS, SEGMENTED_INDICATOR_CLS, SEGMENTED_LIST_CLS, SEGMENTED_TAB_CLS } from "@/config/ui-tokens";
 import { SITE } from "@/config/site";
 import { useIsMobileDevice, useIsWeChatBrowser } from "@/hooks/useViewport";
 import { track } from "@/lib/analytics/analytics";
@@ -157,6 +157,7 @@ export default function SupportPanel({ className }: { className?: string }) {
         onValueChange={(channel) => track("support_channel", { channel: String(channel), action: "switched", device: mode })}
       >
         <Tabs.List className={SEGMENTED_LIST_CLS}>
+          <Tabs.Indicator className={SEGMENTED_INDICATOR_CLS} />
           {channels.map((channel) => (
             <Tabs.Tab key={channel} value={channel} className={SEGMENTED_TAB_CLS}>
               {channel === "wechat" ? t("wechatTitle") : "Ko-fi"}
