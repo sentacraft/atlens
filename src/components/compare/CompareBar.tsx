@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useCompare } from "@/context/CompareProvider";
@@ -37,25 +37,31 @@ export default function CompareBar({ allLenses }: { allLenses: Lens[] }) {
 
   const chipsRef = useRef<HTMLDivElement>(null);
 
-  const observerRef = useRef<ResizeObserver | null>(null);
+  const isOpen = selectedLenses.length > 0;
+  const barElRef = useRef<HTMLDivElement | null>(null);
 
-  const barRef = useCallback((el: HTMLDivElement | null) => {
-    if (observerRef.current) {
-      observerRef.current.disconnect();
-      observerRef.current = null;
-    }
-    if (el) {
-      observerRef.current = new ResizeObserver(([entry]) => {
-        document.documentElement.style.setProperty(
-          "--compare-bar-height",
-          `${entry.target.getBoundingClientRect().height}px`
-        );
-      });
-      observerRef.current.observe(el, { box: "border-box" });
-    } else {
+  // Zero --compare-bar-height as soon as the bar starts exiting (rather than waiting for
+  // AnimatePresence unmount) so bottom toasts like "Comparison cleared" land at their final offset.
+  useLayoutEffect(() => {
+    const el = barElRef.current;
+    if (!el || !isOpen) {
       document.documentElement.style.setProperty("--compare-bar-height", "0px");
+      return;
     }
-  }, []);
+    const update = () => {
+      document.documentElement.style.setProperty(
+        "--compare-bar-height",
+        `${el.getBoundingClientRect().height}px`,
+      );
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.setProperty("--compare-bar-height", "0px");
+    };
+  }, [isOpen]);
 
   function handleCompare() {
     router.push(buildComparePath(mount, selectedLenses.map((l) => l.id)));
@@ -70,7 +76,7 @@ export default function CompareBar({ allLenses }: { allLenses: Lens[] }) {
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
           transition={spring.snappy}
-          ref={barRef}
+          ref={barElRef}
           data-testid="compare-bar"
           className={`fixed bottom-[var(--tab-bar-height)] left-0 right-[var(--iris-panel-width,0px)] pl-[var(--iris-page-start,0px)] transition-[right,padding] duration-300 ease-out motion-reduce:transition-none ${Z.fixed} border-t border-zinc-200 bg-white/95 backdrop-blur-sm pb-[var(--safe-inset-bottom)] max-sm:pb-0`}
         >
