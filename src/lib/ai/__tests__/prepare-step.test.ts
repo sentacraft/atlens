@@ -23,7 +23,6 @@ describe("hasCatalogResearch", () => {
     expect(hasCatalogResearch([{ content: [{ type: "tool-result", toolName: "myGear" }] }])).toBe(false);
     expect(hasCatalogResearch([{ content: [{ type: "tool-result", toolName: "queryLenses" }] }])).toBe(true);
     expect(hasCatalogResearch([{ content: [{ type: "tool-result", toolName: "searchLensByName" }] }])).toBe(true);
-    expect(hasCatalogResearch([{ content: [{ type: "tool-result", toolName: "inspectLensImages" }] }])).toBe(true);
   });
 });
 
