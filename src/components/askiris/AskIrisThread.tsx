@@ -187,6 +187,7 @@ const TOOL_ACTIVITY: Record<string, ActivityKey> = {
   lensDetails: "gathering",
   queryBodies: "gathering",
   lensReviews: "gathering",
+  inspectLensImages: "gathering",
   recommendLenses: "composing",
   listLenses: "composing",
   showLensImages: "composing",

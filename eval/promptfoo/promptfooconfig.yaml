@@ -39,9 +39,9 @@ defaultTest:
     - type: javascript # no lens repeated within one recommendLenses deck across turns
       metric: programmatic
       value: "context.metadata.allPickGroups.every((g) => new Set(g).size === g.length)"
-    - type: javascript # each recommendLenses deck is capped at 6 ids
+    - type: javascript # each recommendLenses deck is capped at 4 ids
       metric: programmatic
-      value: "context.metadata.allPickGroups.every((g) => g.length <= 6)"
+      value: "context.metadata.allPickGroups.every((g) => g.length <= 4)"
     - type: javascript # picks were recalled in this conversation, not conjured
       metric: programmatic
       value: "context.metadata.allPicks.every((p) => context.metadata.allRecalledRefs.includes(p.ref))"
