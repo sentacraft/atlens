@@ -68,18 +68,24 @@ export default function CompareBar({ allLenses }: { allLenses: Lens[] }) {
   }
 
   return (
-    <AnimatePresence>
-      {selectedLenses.length > 0 && (
-        <motion.div
-          key="compare-bar"
-          initial={{ y: "100%" }}
-          animate={{ y: 0 }}
-          exit={{ y: "100%" }}
-          transition={spring.snappy}
-          ref={barElRef}
-          data-testid="compare-bar"
-          className={`fixed bottom-[var(--tab-bar-height)] left-0 right-[var(--iris-panel-width,0px)] pl-[var(--iris-page-start,0px)] transition-[right,padding] duration-300 ease-out motion-reduce:transition-none ${Z.fixed} border-t border-zinc-200 bg-white pb-[var(--safe-inset-bottom)] max-sm:pb-0`}
-        >
+    <div
+      className={`pointer-events-none fixed bottom-[var(--tab-bar-height)] left-0 right-[var(--iris-panel-width,0px)] overflow-hidden transition-[right] duration-300 ease-out motion-reduce:transition-none ${Z.fixed}`}
+    >
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            key="compare-bar"
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            ref={barElRef}
+            data-testid="compare-bar"
+            className={cn(
+              "border-t border-zinc-200 bg-white pl-[var(--iris-page-start,0px)] pb-[var(--safe-inset-bottom)] transition-[padding] duration-300 ease-out motion-reduce:transition-none max-sm:pb-0",
+              isOpen ? "pointer-events-auto" : "pointer-events-none",
+            )}
+          >
           <div className={`mx-auto flex max-w-7xl items-center gap-3 py-2.5 sm:gap-4 sm:py-3 ${PAGE_GUTTER_CLS}`}>
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-900 sm:hidden">
               {t("compareSelected", { count: selectedLenses.length })}
@@ -172,8 +178,9 @@ export default function CompareBar({ allLenses }: { allLenses: Lens[] }) {
               </button>
             </div>
           </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
