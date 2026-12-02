@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useId, useState, useRef, useEffect, useMemo } from "react";
 import {
   solveAllBlades,
   bladeShapePath,
@@ -17,7 +17,6 @@ import ApertureStrip from "@/components/iris/ApertureStrip";
 interface IrisProps {
   config: IrisConfig;
   size?: number;
-  // Unique per page: prefixes the SVG def ids.
   uid?: string;
   className?: string;
 }
@@ -40,6 +39,9 @@ export default function Iris({
     strokeWidth,
   } = rawConfig;
   const size = sizeProp ?? configSize;
+  // Combine with useId so duplicate uids (e.g. responsive desktop/mobile slots) never collide on SVG clipPath/mask ids.
+  const instanceId = useId().replace(/:/g, "");
+  const defId = `${uid}-${instanceId}`;
 
   const isHover     = interactive?.type === "hover";
   const isTap       = interactive?.type === "tap";
@@ -316,11 +318,11 @@ export default function Iris({
           aria-hidden="true"
         >
           <defs>
-            <clipPath id={`${uid}-clip`}>
+            <clipPath id={`${defId}-clip`}>
               <circle r={R_HOUSING - dc.bladeWidth} />
             </clipPath>
             {Array.from({ length: N }, (_, i) => (
-              <mask id={`${uid}-sm-${i}`} key={i}>
+              <mask id={`${defId}-sm-${i}`} key={i}>
                 <rect x="-120" y="-120" width="240" height="240" fill="white" />
                 {Array.from({ length: maskCount }, (_, k) => {
                   const j = (i + 1 + k) % N;
@@ -336,7 +338,7 @@ export default function Iris({
             ))}
           </defs>
 
-          <g clipPath={`url(#${uid}-clip)`}>
+          <g clipPath={`url(#${defId}-clip)`}>
             {Array.from({ length: N }, (_, i) => (
               <g key={i} transform={`rotate(${(stepDeg * i).toFixed(3)})`}>
                 <g transform={b0Transform}>
@@ -350,7 +352,7 @@ export default function Iris({
               </g>
             ))}
             {Array.from({ length: N }, (_, i) => (
-              <g key={i} mask={`url(#${uid}-sm-${i})`}>
+              <g key={i} mask={`url(#${defId}-sm-${i})`}>
                 <g transform={`rotate(${(stepDeg * i).toFixed(3)})`}>
                   <g transform={b0Transform}>
                     <path

@@ -124,4 +124,21 @@ describe("LensFilters inline coverage", () => {
     expect(current().focalLength).toBeNull();
     expect((openCoverage() as HTMLInputElement).value).toBe("");
   });
+
+  it("mounts assistSlot only once in the DOM across desktop and mobile layouts", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <LensFilters
+          mount="X"
+          filters={defaultFilters}
+          available={available}
+          onFiltersChange={vi.fn()}
+          activeFilterCount={1}
+          onReset={vi.fn()}
+          assistSlot={<button type="button">Pick for my filters</button>}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getAllByRole("button", { name: "Pick for my filters" })).toHaveLength(1);
+  });
 });

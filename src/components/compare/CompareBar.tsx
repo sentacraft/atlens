@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useCompare } from "@/context/CompareProvider";
@@ -37,43 +37,55 @@ export default function CompareBar({ allLenses }: { allLenses: Lens[] }) {
 
   const chipsRef = useRef<HTMLDivElement>(null);
 
-  const observerRef = useRef<ResizeObserver | null>(null);
+  const isOpen = selectedLenses.length > 0;
+  const barElRef = useRef<HTMLDivElement | null>(null);
 
-  const barRef = useCallback((el: HTMLDivElement | null) => {
-    if (observerRef.current) {
-      observerRef.current.disconnect();
-      observerRef.current = null;
-    }
-    if (el) {
-      observerRef.current = new ResizeObserver(([entry]) => {
-        document.documentElement.style.setProperty(
-          "--compare-bar-height",
-          `${entry.target.getBoundingClientRect().height}px`
-        );
-      });
-      observerRef.current.observe(el, { box: "border-box" });
-    } else {
+  // Zero --compare-bar-height as soon as the bar starts exiting (rather than waiting for
+  // AnimatePresence unmount) so bottom toasts like "Comparison cleared" land at their final offset.
+  useLayoutEffect(() => {
+    const el = barElRef.current;
+    if (!el || !isOpen) {
       document.documentElement.style.setProperty("--compare-bar-height", "0px");
+      return;
     }
-  }, []);
+    const update = () => {
+      document.documentElement.style.setProperty(
+        "--compare-bar-height",
+        `${el.getBoundingClientRect().height}px`,
+      );
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.setProperty("--compare-bar-height", "0px");
+    };
+  }, [isOpen]);
 
   function handleCompare() {
     router.push(buildComparePath(mount, selectedLenses.map((l) => l.id)));
   }
 
   return (
-    <AnimatePresence>
-      {selectedLenses.length > 0 && (
-        <motion.div
-          key="compare-bar"
-          initial={{ y: "100%" }}
-          animate={{ y: 0 }}
-          exit={{ y: "100%" }}
-          transition={spring.snappy}
-          ref={barRef}
-          data-testid="compare-bar"
-          className={`fixed bottom-[var(--tab-bar-height)] left-0 right-[var(--iris-panel-width,0px)] pl-[var(--iris-page-start,0px)] transition-[right,padding] duration-300 ease-out motion-reduce:transition-none ${Z.fixed} border-t border-zinc-200 bg-white pb-[var(--safe-inset-bottom)] max-sm:pb-0`}
-        >
+    <div
+      className={`pointer-events-none fixed bottom-[var(--tab-bar-height)] left-0 right-[var(--iris-panel-width,0px)] overflow-hidden transition-[right] duration-300 ease-out motion-reduce:transition-none ${Z.fixed}`}
+    >
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            key="compare-bar"
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            ref={barElRef}
+            data-testid="compare-bar"
+            className={cn(
+              "border-t border-zinc-200 bg-white pl-[var(--iris-page-start,0px)] pb-[var(--safe-inset-bottom)] transition-[padding] duration-300 ease-out motion-reduce:transition-none max-sm:pb-0",
+              isOpen ? "pointer-events-auto" : "pointer-events-none",
+            )}
+          >
           <div className={`mx-auto flex max-w-7xl items-center gap-3 py-2.5 sm:gap-4 sm:py-3 ${PAGE_GUTTER_CLS}`}>
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-900 sm:hidden">
               {t("compareSelected", { count: selectedLenses.length })}
@@ -166,8 +178,9 @@ export default function CompareBar({ allLenses }: { allLenses: Lens[] }) {
               </button>
             </div>
           </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

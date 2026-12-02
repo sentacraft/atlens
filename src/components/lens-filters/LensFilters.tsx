@@ -29,7 +29,7 @@ interface Props {
   activeFilterCount: number;
   onReset: () => void;
   searchSlot?: ReactNode;
-  /** Sits at the end of the more-filters row, or under it when the row has no room. */
+  /** Sits at the end of the more-filters row on desktop, or below the filter groups on mobile. */
   assistSlot: ReactNode;
 }
 
@@ -377,36 +377,47 @@ export default function LensFilters({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <div className="flex flex-col gap-2 sm:gap-3">
+      <div className="flex flex-col gap-3.5 sm:gap-3">
         {brandRow}
         <div className="flex gap-2 sm:flex-col sm:gap-3">
           {typeRow}
           {focusRow}
         </div>
         {focalRow}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:my-1.5">
-          {filtersMetaRow}
-          <div className="w-full sm:ml-auto sm:w-auto">{assistSlot}</div>
-        </div>
       </div>
 
-      <div
-        id={secondaryId}
-        inert={!secondaryOpen}
-        className={cn(
-          "grid overflow-hidden transition-[grid-template-rows] duration-500 ease-in-out",
-          secondaryOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-        )}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="flex flex-col gap-3.5 pt-3 pb-1 sm:gap-3">
-            <div className="grid grid-cols-2 gap-2 max-sm:[&>div>span]:min-h-3.5 sm:flex sm:flex-col sm:gap-3">
-              {apertureRow}
-              {weightRow}
+      <div className="mt-3.5 grid grid-cols-1 sm:mt-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-3">
+        <div className="sm:col-start-1 sm:row-start-1 sm:my-1.5">{filtersMetaRow}</div>
+
+        <div
+          id={secondaryId}
+          inert={!secondaryOpen}
+          className={cn(
+            "grid overflow-hidden transition-[grid-template-rows] duration-500 ease-in-out sm:col-span-2 sm:row-start-2",
+            secondaryOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+          )}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="flex flex-col gap-3.5 pt-3 pb-1 sm:gap-3">
+              <div className="grid grid-cols-2 gap-2 max-sm:[&>div>span]:min-h-3.5 sm:flex sm:flex-col sm:gap-3">
+                {apertureRow}
+                {weightRow}
+              </div>
+              {featuresRow}
+              {opticalRow}
+              {motorRow}
             </div>
-            {featuresRow}
-            {opticalRow}
-            {motorRow}
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            "grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none sm:col-start-2 sm:row-start-1 sm:my-1.5 sm:block sm:overflow-visible sm:transition-none",
+            assistSlot ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+          )}
+        >
+          <div className="min-h-0 overflow-hidden sm:overflow-visible">
+            {assistSlot ? <div className="pt-3 sm:pt-0">{assistSlot}</div> : null}
           </div>
         </div>
       </div>
