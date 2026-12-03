@@ -265,7 +265,7 @@ const QUERY_LENSES_NOTE =
   "`maybe` holds lenses with no data on a constrained or sorted field: surface them, never drop them. " +
   `Each query returns at most ${DEFAULT_RECALL_LIMIT} lenses by default (up to ${MAX_RECALL_LIMIT} via limit); ` +
   "totalMatched counts the matches beyond that, and there is no paging. Primary recommendations go on " +
-  "cards (2–3 picks, max 4) or a full list in a table; secondary alternatives can be linked inline in prose.";
+  "cards (aim for 2–3 picks, max 6) or a full list in a table; secondary alternatives can be linked inline in prose.";
 
 // Returned with every queryBodies result, so the boundary arrives with the data it governs.
 const BODIES_NOTE =

@@ -101,7 +101,7 @@ export function SourceList({ list, catalog = false }: { list: CitedSource[]; cat
     return null;
   }
   return (
-    <div className="mt-1 w-full border-t border-zinc-100 px-1 pt-2">
+    <div className="mt-2.5 w-full border-t border-zinc-100 px-1 pt-2">
       <p className="text-[11px] leading-4 text-zinc-500">{t("title")}</p>
       <ol className="mt-1 flex flex-col gap-0.5 text-[11px] leading-4">
         {catalog ? (
