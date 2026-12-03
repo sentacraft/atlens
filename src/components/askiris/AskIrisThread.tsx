@@ -240,12 +240,14 @@ export default function AskIrisThread({
   messages,
   debug = false,
   busy = false,
+  failed = false,
   cards,
   onExpand,
 }: {
   messages: AskIrisUIMessage[];
   debug?: boolean;
   busy?: boolean;
+  failed?: boolean;
   cards?: ChatCardBinding;
   /** Widens the chat for content that does not fit; absent where the chat cannot widen. */
   onExpand?: () => void;
@@ -263,7 +265,13 @@ export default function AskIrisThread({
         const turnId = isUser ? null : (message.metadata?.turnId ?? null);
         const isLatest = message.id === messages[messages.length - 1]?.id;
         const isStreamingResponse = busy && isLatest;
+        const isFailedResponse = failed && isLatest;
         const awaitingUser = message.parts.some(isAwaitingUserToolPart);
+        const hasCatalog = citations ? usedCatalog(message) : false;
+        const showSources = Boolean(
+          citations && !isStreamingResponse && !isFailedResponse && (citations.list.length > 0 || hasCatalog),
+        );
+        const showFeedback = Boolean(!isUser && turnId && !isStreamingResponse && !isFailedResponse && !awaitingUser);
         const rawActions: ReplyAction[] = [];
         const canResolve = targets
           ? (action: ReplyAction) => canResolveReplyAction(action, targets.lenses)
@@ -324,9 +332,11 @@ export default function AskIrisThread({
             {renderedParts}
             </CitationsProvider>
             {!isUser ? <ReplyActionBar actions={replyActions} /> : null}
-            {citations && !isStreamingResponse ? <SourceList list={citations.list} catalog={usedCatalog(message)} /> : null}
-            {!isUser && turnId && !isStreamingResponse && !awaitingUser ? (
-              <ResponseFeedback responseMessageId={message.id} />
+            {showSources || showFeedback ? (
+              <div className="mt-2.5 flex w-full flex-col gap-2.5 border-t border-zinc-100 px-1 pt-2.5">
+                {showSources && citations ? <SourceList list={citations.list} catalog={hasCatalog} /> : null}
+                {showFeedback ? <ResponseFeedback responseMessageId={message.id} /> : null}
+              </div>
             ) : null}
           </div>
         );

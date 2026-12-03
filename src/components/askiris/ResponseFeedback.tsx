@@ -78,7 +78,7 @@ export default function ResponseFeedback({ responseMessageId }: { responseMessag
   const canSendDetails = reasons.length > 0 || comment.trim().length > 0;
 
   return (
-    <div className="mx-1 mt-1 flex flex-col gap-1.5 self-stretch border-t border-zinc-100 pt-2.5 text-xs">
+    <div className="flex flex-col gap-1.5 self-stretch text-xs">
       <div className="flex min-h-8 items-center justify-between gap-2">
       {rating === null ? (
         <>

@@ -94,14 +94,22 @@ export function SourceMarker({ sourceKey }: { sourceKey: string }) {
  * What a reply rests on: the lens catalog when it showed specs or prices, then the review sources
  * it cited, numbered as its markers are.
  */
-export function SourceList({ list, catalog = false }: { list: CitedSource[]; catalog?: boolean }) {
+export function SourceList({
+  list,
+  catalog = false,
+  className,
+}: {
+  list: CitedSource[];
+  catalog?: boolean;
+  className?: string;
+}) {
   const t = useTranslations("AskIris.sources");
   const facts = useSourceFacts();
   if (list.length === 0 && !catalog) {
     return null;
   }
   return (
-    <div className="mt-2.5 w-full border-t border-zinc-100 px-1 pt-2">
+    <div className={cn("w-full", className)}>
       <p className="text-[11px] leading-4 text-zinc-500">{t("title")}</p>
       <ol className="mt-1 flex flex-col gap-0.5 text-[11px] leading-4">
         {catalog ? (
@@ -109,7 +117,10 @@ export function SourceList({ list, catalog = false }: { list: CitedSource[]; cat
             <Database className="size-3 min-w-3.5 shrink-0 self-center text-zinc-500" aria-hidden />
             <span className="text-zinc-700">{t("catalogName")}</span>
             <span className="text-zinc-500">{t("catalogScope")} ·</span>
-            <Link href={aboutPath("data-accuracy")} className={TEXT_LINK_CLS}>
+            <Link
+              href={aboutPath("data-accuracy")}
+              className="text-zinc-500 underline-offset-2 transition-colors hover:text-zinc-900 hover:underline"
+            >
               {t("catalogLink")}
             </Link>
           </li>
