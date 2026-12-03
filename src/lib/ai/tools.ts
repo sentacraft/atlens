@@ -532,7 +532,7 @@ export function buildLensTools(
     inspectLensImages: tool({
       description:
         "Inspect product photos, MTF charts, or optical diagrams of recalled lenses for yourself without showing them to the user. " +
-        "Renders nothing to the user. Use when checking sharpness/MTF or optical construction of specific lenses before deciding whether any chart or diagram is worth showing. Don't sweep MTF charts across many candidates during broad recommendations.",
+        "Renders nothing to the user. Use only when the user names specific lenses or asks specifically about sharpness, MTF, or optical construction.",
       inputSchema: lensImagesInputSchema,
       execute: ({ lenses }) => {
         const { selectedImages, lensOutputs, notReturned } = collectLensImages(lenses);
@@ -579,7 +579,7 @@ export function buildLensTools(
     showLensImages: tool({
       description:
         "Show product photos, MTF charts, or optical diagrams of recalled lenses to the user (numbered as figures). " +
-        "Call only when showing the image directly helps the user — when they ask for MTF charts, optical diagrams, or product photos, or compare sharpness/edge quality of specific lenses. Use inspectLensImages if you only want to read images yourself without displaying them. Don't pull up many lenses' MTF charts during broad recommendations.",
+        "Use only when the user asks to see images, charts, or diagrams, or compares sharpness or edge quality of named lenses. Use inspectLensImages when you only need to inspect them yourself.",
       inputSchema: lensImagesInputSchema,
       execute: ({ lenses }) => {
         const { selectedImages, lensOutputs, notReturned } = collectLensImages(lenses);
