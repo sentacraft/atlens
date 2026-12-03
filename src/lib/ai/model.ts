@@ -2,7 +2,7 @@ import { deepseek } from "@ai-sdk/deepseek";
 import { google } from "@ai-sdk/google";
 import { openai } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import type { LanguageModel } from "ai";
+import { wrapLanguageModel, type LanguageModel } from "ai";
 import {
   DEFAULT_AGENT_MODEL_PRESET,
   type AgentModelPreset,
@@ -101,7 +101,16 @@ const IMAGE_TOOL_RESULTS = {
 export function getAgentModel({ provider, modelId, reasoning }: AgentModelChoice): LanguageModel {
   switch (provider) {
     case "deepseek":
-      return deepseek(modelId);
+      // DeepSeek's mainland servers fail to download Cloudflare-hosted lens images with 400
+      // "Failed to download image". Clearing supportedUrls makes the SDK fetch each chart on the
+      // Worker and send a base64 data URL instead, without storing image bytes in D1.
+      return wrapLanguageModel({
+        model: deepseek(modelId),
+        middleware: {
+          specificationVersion: "v4",
+          overrideSupportedUrls: () => ({}),
+        },
+      });
     case "openai":
       return openai(modelId);
     case "google":

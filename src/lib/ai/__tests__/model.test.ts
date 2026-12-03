@@ -154,4 +154,67 @@ describe("image tool results on OpenAI-compatible providers", () => {
       expect.objectContaining({ type: "image_url", image_url: expect.objectContaining({ url: IMAGE_URL }) }),
     ]));
   });
+
+  it("fetches lens images on the Worker and sends data URLs to deepseek", async () => {
+    process.env.DEEPSEEK_API_KEY = "set";
+    const webpBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+    const requests: { url: string; body?: string }[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({ url, body: typeof init?.body === "string" ? init.body : undefined });
+      if (url === IMAGE_URL) {
+        return new Response(webpBytes, { headers: { "content-type": "image/webp" } });
+      }
+      return new Response(JSON.stringify({
+        id: "r",
+        created: 0,
+        model: "deepseek-flash",
+        choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }), { headers: { "content-type": "application/json" } });
+    });
+
+    await generateText({
+      model: getAgentModel({ provider: "deepseek", modelId: "deepseek-flash", reasoning: "off" }),
+      messages: [
+        { role: "user", content: "Show the chart." },
+        { role: "assistant", content: [{ type: "tool-call", toolCallId: "c1", toolName: "inspectLensImages", input: {} }] },
+        {
+          role: "tool",
+          content: [{
+            type: "tool-result",
+            toolCallId: "c1",
+            toolName: "inspectLensImages",
+            output: {
+              type: "content",
+              value: [
+                { type: "text", text: "Image a:image-005:" },
+                {
+                  type: "file",
+                  mediaType: "image/webp",
+                  data: { type: "url", url: new URL(IMAGE_URL) },
+                  providerOptions: { deepseek: { imageDetail: "original" } },
+                },
+              ],
+            },
+          }],
+        },
+      ],
+    });
+
+    expect(requests.map(({ url }) => url)).toContain(IMAGE_URL);
+    const chat = requests.find(({ url }) => url.endsWith("/chat/completions"));
+    const body = JSON.parse(chat?.body ?? "{}") as { messages: { role: string; content: unknown }[] };
+    const toolContent = body.messages.find(({ role }) => role === "tool")?.content;
+    expect(toolContent).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        type: "image_url",
+        image_url: expect.objectContaining({
+          url: expect.stringMatching(/^data:image\/webp;base64,/),
+          detail: "original",
+        }),
+      }),
+    ]));
+    expect(JSON.stringify(toolContent)).not.toContain(IMAGE_URL);
+  });
 });
