@@ -709,7 +709,7 @@ export function buildLensTools(
 
     recommendLenses: tool({
       description:
-        "Present the strongest primary picks as a grid of recommendation cards (2–3 recommended, max 4, ordered best-first). Pass each " +
+        "Present the strongest primary picks as a grid of recommendation cards (aim for 2–3, max 6, ordered best-first). Pass each " +
         "lens's ref from a prior queryLenses/searchLensByName/myFavorites/myGear result and its reason, which is " +
         "shown on the lens's card. Mention secondary options inline in prose instead of overcrowding cards.",
       inputSchema: z.object({
@@ -726,7 +726,7 @@ export function buildLensTools(
             }),
           )
           .min(1)
-          .max(4),
+          .max(6),
       }),
       execute: ({ picks }) => {
         const { recommendations } = recommendLenses(mount, locale, picks, tBrand, recalledRefs);

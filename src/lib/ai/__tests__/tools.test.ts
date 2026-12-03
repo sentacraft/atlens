@@ -887,10 +887,10 @@ describe("inspectLensImages and showLensImages split", () => {
 });
 
 describe("recommendLenses deck cap", () => {
-  it("accepts up to four picks and rejects five", () => {
+  it("accepts up to six picks and rejects seven", () => {
     const schema = tools.recommendLenses.inputSchema as z.ZodType;
-    const refs = getLensesByMount("X", "en").slice(0, 5).map((lens) => lensRef(lens.id));
-    expect(schema.safeParse({ picks: refs.slice(0, 4).map((ref) => ({ ref, reason: "solid choice" })) }).success).toBe(true);
+    const refs = getLensesByMount("X", "en").slice(0, 7).map((lens) => lensRef(lens.id));
+    expect(schema.safeParse({ picks: refs.slice(0, 6).map((ref) => ({ ref, reason: "solid choice" })) }).success).toBe(true);
     expect(schema.safeParse({ picks: refs.map((ref) => ({ ref, reason: "too many" })) }).success).toBe(false);
   });
 });
