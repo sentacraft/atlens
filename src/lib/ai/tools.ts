@@ -825,9 +825,28 @@ export function buildLensTools(
 
     siteInfo: tool({
       description:
-        "Facts about Atlens and about you — the site, its story, data and prices, collections, brand pages, charts, what you can do, accounts, privacy — and the only source " +
-        "for answering questions about them. Ask for every topic the question touches in one call.",
-      inputSchema: z.object({ topics: z.array(z.enum(SITE_TOPICS)).min(1) }),
+        "Facts about Atlens and about you — the only source for answering questions about the site or Iris. " +
+        "Ask for every topic the question touches in one call.",
+      inputSchema: z.object({
+        topics: z
+          .array(z.enum(SITE_TOPICS))
+          .min(1)
+          .describe(
+            "Topic guide: " +
+              "usage = site pages & UI features (filters, lens pages, photos/lightbox, per-lens MTF charts & optical diagrams, review summaries, compare page, mount switcher, PWA, sharing — NOT AI quota or analytics); " +
+              "charts = cross-brand catalog overview charts only (timeline, weight ladder, brand lineups — NOT per-lens MTF charts); " +
+              "collections = curated thematic lens lists (NOT user favorites); " +
+              "brands = per-brand showcase pages on the current mount (for brand/mount coverage & plans, also ask data/project); " +
+              "askIris = Iris capabilities, feedback drafts, AI model policy, chat retention/training, daily turn limits/quota; " +
+              "account = sign-in, favorites, saved gear, conversation sync, account deletion; " +
+              "data = spec sources, pipeline, update cadence, accuracy, brand/mount coverage; " +
+              "prices = price sampling & store links; " +
+              "privacy = cookies, analytics, storage; " +
+              "project = author, former name, launch, license, contact, roadmap; " +
+              "story = origin, built-with-AI, Iris mascot/kinematics; " +
+              "business = free/no-ads, costs, donations, affiliate independence.",
+          ),
+      }),
       execute: ({ topics }) => ({ topics: siteFacts(topics, locale, mount) }),
     }),
 
