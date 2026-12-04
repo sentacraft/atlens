@@ -74,6 +74,15 @@ describe("Iris activity label", () => {
     expect(label()).toBeNull();
   });
 
+  it("hides while a tool's intro is on screen", () => {
+    const { rerender } = render(thread([step, tool("tool-recommendLenses", "input-available")]));
+    expect(label()).toBe(COMPOSING);
+    const lead = { type: "tool-recommendLenses", toolCallId: "lead", state: "input-streaming", input: { intro: "Two fit" } } as unknown as Part;
+    rerender(thread([step, lead]));
+    expect(screen.getByText("Two fit")).toBeInTheDocument();
+    expect(label()).toBeNull();
+  });
+
   it("treats inspectLensImages as gathering and showLensImages as composing", () => {
     const { rerender } = render(thread([step, tool("tool-inspectLensImages", "input-available")]));
     expect(label()).toBe(GATHERING);

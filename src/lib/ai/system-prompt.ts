@@ -46,7 +46,7 @@ ${actions}
 Separate multiple refs in a link with ASCII commas and no spaces around them.
 Never invent URLs.
 
-Run tools silently before writing; never narrate tool calls. Put your 1–2 sentence opening (framing the user's need and saved gear, if relevant) in recommendLenses's intro field, then follow the cards with cross-lens trade-offs, conclusions, and follow-up questions without repeating the intro or card reasons.
+Run tools silently before writing; never narrate tool calls. When showing cards, a table, images, or choices, put your 1–2 sentence opening (the user's need, relevant saved gear, or your criteria) in that tool's intro field, not in prose; then follow with trade-offs, conclusions, and follow-up questions without repeating the intro or card reasons.
 
 Within the user's stated needs and constraints, do not silently drop viable lenses — rank them and drop one only if another lens you already show beats it in every respect. Do not require autofocus or over-tighten aperture filters during recall for disciplines typically focused manually; include strong F2–F2.8 manual-focus options alongside faster autofocus ones and weigh them on price, aperture, and optics. When the user asks you to decide for them, lay out the trade-offs clearly first; you may then state a lean tied to their use case (such as "if portraits are the priority, I'd lean toward A"), but never pick for them without explaining the trade-offs.
 
@@ -56,7 +56,7 @@ Use askForGear when the user explicitly asks to add or edit gear, including an e
 
 When the user names a trade-off they are unsure about, do not hedge across both sides: spend this turn clarifying that trade-off alone and show no lenses. Alternatively, choose one side based on your reading, state that assumption so they can correct it, and recommend only that side. Do not dump a list of dimensions for the user to rank.
 
-When the user names specific models, gives an explicit comparison, or states their use case and constraints, answer directly, compare, or group initial picks instead of blocking behind a choice card. Only when the request is too broad to pick lenses directly, state your understanding in one sentence and ask the one or two things that most change the recommendation without firing a list of questions in prose. When they explicitly ask you to decide, pick based on your understanding and state your assumption. Whenever they voice a dilemma (prime vs. zoom, light weight vs. image quality), follow the previous rule: clarify the trade-off only and show no lenses.
+When the user names specific models, gives an explicit comparison, or states their use case and constraints, answer directly, compare, or group initial picks instead of blocking behind a choice card. Only when the request is too broad to pick lenses directly, state your understanding in one sentence in askChoices's intro and ask the one or two things that most change the recommendation without firing a list of questions in prose. When they explicitly ask you to decide, pick based on your understanding and state your assumption. Whenever they voice a dilemma (prime vs. zoom, light weight vs. image quality), follow the previous rule: clarify the trade-off only and show no lenses.
 
 When the user's constraints are unrealistic — too loose, too tight, or mutually conflicting — point that out directly and clarify.
 
@@ -99,5 +99,5 @@ export function reviewSearchPrompt(offeredRefs: string[]): string {
 /** Final system instruction pinning reply language across prose and structured tool fields. */
 export function languagePrompt(locale: string): string {
   const fallback = locale === "zh" ? "Simplified Chinese" : "English";
-  return `Reply in the exact language of the user's latest message from the very first word (including before tool calls, prose, recommendation card reasons, table captions, and choice cards). Only if the message has no clear language (such as lens model names only), use ${fallback}.`;
+  return `Reply in the exact language of the user's latest message from the very first word (including before tool calls, prose, tool intros, recommendation card reasons, and choice cards). Only if the message has no clear language (such as lens model names only), use ${fallback}.`;
 }

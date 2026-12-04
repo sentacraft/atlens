@@ -108,6 +108,27 @@ describe("messageCitations", () => {
   });
 });
 
+describe("citations in a tool's lead", () => {
+  const lead = (type: string, state: string, input: unknown, output?: unknown) =>
+    ({ type, toolCallId: "c2", state, input, output }) as never;
+  const numbered = (part: UIMessage["parts"][number]) => {
+    const message: UIMessage = { id: "a1", role: "assistant", parts: [reviews("c1", [{ sources: [source("aa")] }]), part] };
+    return messageCitations([message], 0).list.map((entry) => entry.key);
+  };
+
+  it.each([
+    ["a streaming recommendation", lead("tool-recommendLenses", "input-streaming", { intro: "Noted[^](source:aa)." })],
+    ["a question card", lead("tool-askChoices", "input-available", { intro: "Noted[^](source:aa)." })],
+    ["a stored table caption", lead("tool-listLenses", "output-available", {}, { caption: "Noted[^](source:aa)." })],
+  ])("numbers those of %s", (_name, part) => {
+    expect(numbered(part)).toEqual(["aa"]);
+  });
+
+  it("numbers nothing for a failed call, whose lead is not shown", () => {
+    expect(numbered(lead("tool-recommendLenses", "output-error", { intro: "Noted[^](source:aa)." }))).toEqual([]);
+  });
+});
+
 describe("sourceHref", () => {
   it("keeps http(s) links and refuses any other scheme", () => {
     expect(sourceHref(source("a"))).toBe("https://example.com/a");

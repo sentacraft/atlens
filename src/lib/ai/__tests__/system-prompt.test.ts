@@ -19,7 +19,7 @@ describe("languagePrompt", () => {
     const enPrompt = languagePrompt("en");
     const zhPrompt = languagePrompt("zh");
     expect(enPrompt).toContain("recommendation card reasons");
-    expect(enPrompt).toContain("table captions");
+    expect(enPrompt).toContain("tool intros");
     expect(enPrompt).toContain("choice cards");
     expect(enPrompt).not.toContain("Chinese");
     expect(enPrompt).toContain("English");

@@ -23,6 +23,7 @@ import { lensDetailImages, lensImageRequestsSchema, MAX_IMAGES_PER_CALL, type Le
 import { OPTICAL_TRAITS, type ApertureValue, type Mount } from "@/lib/types";
 import { ASK_FOR_GEAR, gearRequestInputSchema, gearRequestOutputSchema } from "@/lib/ai/gear-request";
 import { ASK_CHOICES, choiceRequestInputSchema, choiceRequestOutputSchema } from "@/lib/ai/choice-request";
+import { introField, leadModelNote } from "@/lib/ai/presentation-lead";
 import { SITE_TOPICS, siteFacts } from "@/lib/site-facts";
 import { SPEC_GUIDE } from "@/lib/ai/spec-guide";
 import { fillUiStrings } from "@/lib/ui-strings";
@@ -322,6 +323,7 @@ export function buildLensTools(
       images: lensImageRequestsSchema.describe("Images for this lens. Lens search constraints are not chart test conditions."),
     })).min(1).describe(`At most ${MAX_DETAIL_REFS} lenses are returned per call.`),
   });
+  const showLensImagesInputSchema = z.object({ intro: introField(false), ...lensImagesInputSchema.shape });
   const recalledLenses = (refs: string[]) => {
     const byRef = contextRefs;
     return refs.map((ref) => {
@@ -582,8 +584,9 @@ export function buildLensTools(
       description:
         "Show product photos, MTF charts, or optical diagrams of recalled lenses to the user (numbered as figures). " +
         "Use only when the user asks to see images, charts, or diagrams, or compares sharpness or edge quality of named lenses. Use inspectLensImages when you only need to inspect them yourself.",
-      inputSchema: lensImagesInputSchema,
-      execute: ({ lenses }) => {
+      inputSchema: showLensImagesInputSchema,
+      execute: ({ intro, lenses }) => {
+        const lead = intro?.trim();
         const { selectedImages, lensOutputs, notReturned } = collectLensImages(lenses);
         const alreadyReadRefs = selectedImages
           .filter(({ imageRef }) => inspectedRefs.has(imageRef))
@@ -597,6 +600,7 @@ export function buildLensTools(
         });
         const grouping = recordAndGroupMtf(labelled, lensOutputs, ({ figureLabel: name }) => name);
         return {
+          ...(lead ? { intro: lead } : {}),
           lenses: lensOutputs,
           displayImages: labelled,
           ...grouping,
@@ -605,7 +609,7 @@ export function buildLensTools(
         };
       },
       toModelOutput: ({ output }) => {
-        const { displayImages, alreadyReadRefs, ...details } = output;
+        const { intro, displayImages, alreadyReadRefs, ...details } = output;
         const alreadyReadSet = new Set(alreadyReadRefs ?? []);
         const unreadImages = displayImages.filter(({ imageRef }) => !alreadyReadSet.has(imageRef));
         const hasMtf = displayImages.some(({ image }) => image.role === "mtf");
@@ -618,6 +622,7 @@ export function buildLensTools(
           })),
         };
         const metadata = {
+          ...(intro ? { introNote: leadModelNote(intro, "the images", "The user already read it; do not repeat it.") } : {}),
           ...details,
           presentation,
           imagesForReading: unreadImages.map(({ imageRef }) => imageRef),
@@ -715,13 +720,7 @@ export function buildLensTools(
         "intro framing the recommendation above the cards, plus each lens's ref from a prior queryLenses/searchLensByName/myFavorites/myGear " +
         "result and its reason, which is shown on the lens's card. Mention secondary options inline in prose instead of overcrowding cards.",
       inputSchema: z.object({
-        intro: z
-          .string()
-          .min(1)
-          .describe(
-            "1–2 concise opening sentences shown above the cards, in the user's language: frame the user's need, " +
-              "relevant saved gear, and selection criteria. Use [Lens Name](lens:ref) for any lens named here.",
-          ),
+        intro: introField(true),
         picks: z
           .array(
             z.object({
@@ -745,13 +744,15 @@ export function buildLensTools(
       // Requires passing this same ToolSet to convertToModelMessages.
       toModelOutput: ({ output }) => {
         const intro = (output as { intro?: string }).intro;
-        const introLine = intro ? `Intro shown above cards: "${intro}"\n` : "";
         return {
           type: "text",
-          value:
-            `${introLine}Rendered ${output.recommendations.length} recommendation card(s) to the user, for: ` +
-            output.recommendations.map((rec) => lensRef(rec.id) + (rec.owned ? " (already owned)" : "")).join(", ") +
-            ". The user already read the intro and each card's reason; follow directly with cross-lens trade-offs and a conclusion without repeating the intro or restating each card as a bullet list. Link every lens you name in prose as [Lens Name](lens:ref).",
+          value: leadModelNote(
+            intro,
+            "cards",
+            `Rendered ${output.recommendations.length} recommendation card(s) to the user, for: ` +
+              output.recommendations.map((rec) => lensRef(rec.id) + (rec.owned ? " (already owned)" : "")).join(", ") +
+              ". The user already read the intro and each card's reason; follow directly with cross-lens trade-offs and a conclusion without repeating the intro or restating each card as a bullet list. Link every lens you name in prose as [Lens Name](lens:ref).",
+          ),
         };
       },
     }),
@@ -761,6 +762,7 @@ export function buildLensTools(
         "Lay out already-recalled lenses as a spec table; their names link to each lens's " +
         "page. Use lensConfiguration for element and group counts or special glass. Pass recalled refs.",
       inputSchema: z.object({
+        intro: introField(false),
         refs: z
           .array(z.string())
           .min(1)
@@ -772,21 +774,20 @@ export function buildLensTools(
             "Spec columns to place beside the name, in order — the ones that answer the " +
               "user's question. Defaults to equivalent focal length, weight, and price.",
           ),
-        caption: z
-          .string()
-          .optional()
-          .describe("An optional short caption above the table, in the user's language."),
       }),
-      execute: ({ refs, columns, caption }) => {
-        const table = listLenses(mount, locale, refs, columns, caption, tBrand, recalledRefs);
+      execute: ({ intro, refs, columns }) => {
+        const table = listLenses(mount, locale, refs, columns, intro, tBrand, recalledRefs);
         return markOwned(table.lenses).then((lenses) => ({ ...table, lenses }));
       },
       toModelOutput: ({ output }) => {
         const labels = tableLabelsForLocale(locale);
+        // Compatibility: stored tables hold the intro as `caption` (see leadOf).
+        const stored = output as { intro?: string; caption?: string | null };
+        const intro = stored.intro ?? stored.caption;
         return {
         type: "text",
         value: JSON.stringify({ presentation: {
-          ...(output.caption ? { caption: output.caption } : {}),
+          ...(intro ? { introNote: leadModelNote(intro, "the table", "The user already read it; do not repeat it.") } : {}),
           table: {
             lensRefs: output.lenses.map((lens) => lensRef(lens.id)),
             columns: output.columns,

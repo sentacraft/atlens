@@ -3,6 +3,7 @@ import { DefaultChatTransport, readUIMessageStream } from "ai";
 // The real implementation: a copy of the hash would drift silently.
 import { lensRef, LENS_LINK_PREFIX, normalizeRefListLinks } from "../../src/lib/ai/lens-ref.ts";
 import { MODEL_PRESET_HEADER } from "../../src/lib/ai/model-presets.ts";
+import { leadOf } from "../../src/lib/ai/presentation-lead.ts";
 import { askIrisChatRequestBody } from "../../src/lib/askiris/chat-request.ts";
 
 const ORIGIN = "http://localhost:3000";
@@ -223,6 +224,11 @@ function digest(msg) {
       continue;
     }
     toolsCalled.push(name);
+    // Ahead of the cards, table, images or question card, as the thread shows it.
+    const lead = leadOf(part);
+    if (lead) {
+      transcript.push(lead.trim());
+    }
     if (name === "prepareFeedback") {
       feedbackDrafts.push({ input: part.input, output: part.output });
       transcript.push(`[feedback draft, not submitted]\n${part.output?.description ?? ""}`);
@@ -331,9 +337,6 @@ function digest(msg) {
         group.push(rec.id);
       }
       pickGroups.push(group);
-      if (typeof part.output.intro === "string" && part.output.intro.trim()) {
-        transcript.push(part.output.intro.trim());
-      }
       transcript.push(`[cards]\n${part.output.recommendations.map(formatCard).join("\n")}`);
     }
     if (name === "askChoices" && Array.isArray(part.input?.questions)) {
@@ -357,10 +360,9 @@ function digest(msg) {
           af: l.af ?? null,
         })),
       });
-      // Mirrors LensTable.tsx: the caption is prose the rubrics grade; cell values are not.
-      const caption = part.output.caption?.trim() ? `\n${part.output.caption.trim()}` : "";
+      // Cell values are left out: no rubric grades them.
       transcript.push(
-        `[table: ${columns.join(", ")}]${caption}\n${part.output.lenses
+        `[table: ${columns.join(", ")}]\n${part.output.lenses
           .map((l) => `- ${l.name}`)
           .join("\n")}`,
       );
