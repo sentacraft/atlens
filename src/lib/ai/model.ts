@@ -101,9 +101,6 @@ const IMAGE_TOOL_RESULTS = {
 export function getAgentModel({ provider, modelId, reasoning }: AgentModelChoice): LanguageModel {
   switch (provider) {
     case "deepseek":
-      // DeepSeek's mainland servers fail to download Cloudflare-hosted lens images with 400
-      // "Failed to download image". Clearing supportedUrls makes the SDK fetch each chart on the
-      // Worker and send a base64 data URL instead, without storing image bytes in D1.
       return wrapLanguageModel({
         model: deepseek(modelId),
         middleware: {
