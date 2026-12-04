@@ -9,9 +9,6 @@ import {
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
-import Iris from "@/components/iris/Iris";
-import AiTag from "@/components/iris/AiTag";
-import { IRIS_NAV } from "@/config/iris-config";
 import Markdown from "@/components/askiris/Markdown";
 import ReplyActionBar from "@/components/askiris/ReplyActionBar";
 import { CitationsProvider, SourceList } from "@/components/askiris/ReviewSources";
@@ -333,6 +330,7 @@ export default function AskIrisThread({
           citations && !isStreamingResponse && !isFailedResponse && (citations.list.length > 0 || hasCatalog),
         );
         const showFeedback = Boolean(!isUser && turnId && !isStreamingResponse && !isFailedResponse && !awaitingUser);
+        const modelLabel = !isUser && !isStreamingResponse && !isFailedResponse ? (message.metadata?.model ?? null) : null;
         const rawActions: ReplyAction[] = [];
         const canResolve = targets
           ? (action: ReplyAction) => canResolveReplyAction(action, targets.lenses)
@@ -383,28 +381,18 @@ export default function AskIrisThread({
         return (
           <div
             key={message.id}
-            className={`flex flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}
+            // empty:hidden avoids a 16px space-y-4 gap while an assistant message holds only hidden tool calls.
+            className={`flex flex-col gap-1 empty:hidden ${isUser ? "items-end" : "items-start"}`}
           >
             <CitationsProvider citations={citations ?? NO_CITATIONS}>
-            {isUser ? null : (
-              <div className="flex items-center gap-1.5 px-1">
-                <span className="border-border bg-background inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border">
-                  <Iris config={IRIS_NAV} uid={`iris-${message.id}`} size={14} />
-                </span>
-                <span className="text-xs font-medium">Iris</span>
-                <AiTag />
-                {message.metadata?.model ? (
-                  <span className="font-mono text-[10px] text-zinc-400">{message.metadata.model}</span>
-                ) : null}
-              </div>
-            )}
             {renderedParts}
             </CitationsProvider>
             {!isUser ? <ReplyActionBar actions={replyActions} /> : null}
-            {showSources || showFeedback ? (
+            {showSources || showFeedback || modelLabel ? (
               <div className="mt-2.5 flex w-full flex-col gap-2.5 border-t border-zinc-100 px-1 pt-2.5">
                 {showSources && citations ? <SourceList list={citations.list} catalog={hasCatalog} /> : null}
                 {showFeedback ? <ResponseFeedback responseMessageId={message.id} /> : null}
+                {modelLabel ? <span className="font-mono text-[10px] text-zinc-400">{modelLabel}</span> : null}
               </div>
             ) : null}
           </div>
