@@ -57,11 +57,13 @@ function DialogPortal({ children }: { children: React.ReactNode }) {
   return <Primitive>{children}</Primitive>;
 }
 
-function DialogBackdrop({ className }: { className?: string }) {
+/** `forceRender` keeps the backdrop on a dialog nested in another one, where Base UI leaves it out. */
+function DialogBackdrop({ className, forceRender }: { className?: string; forceRender?: boolean }) {
   const mode = useDialogMode();
 
   return mode === "drawer" ? (
     <DrawerPrimitive.Backdrop
+      forceRender={forceRender}
       data-slot="dialog-backdrop"
       className={cn(
         `fixed inset-0 bg-zinc-950/55 backdrop-blur-sm transition-colors duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0`,
@@ -70,6 +72,7 @@ function DialogBackdrop({ className }: { className?: string }) {
     />
   ) : (
     <DialogPrimitive.Backdrop
+      forceRender={forceRender}
       data-slot="dialog-backdrop"
       className={cn(`fixed inset-0 bg-zinc-950/55 backdrop-blur-sm`, className)}
     />

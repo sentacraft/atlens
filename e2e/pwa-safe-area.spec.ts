@@ -38,10 +38,13 @@ test.describe("Lens viewer safe area", () => {
     await expect(dialog).toBeVisible();
     await expect.poll(async () => {
       const close = (await dialog.getByRole("button", { name: "Close image viewer" }).boundingBox())!;
-      const footer = (await dialog.locator(".gallery-footer").boundingBox())!;
+      // A single image without a caption has no footer, so the stage is the lowest row.
+      const stage = (await dialog.locator('[data-slot="gallery-stage"]').boundingBox())!;
+      const footer = dialog.locator('[data-slot="gallery-footer"]');
+      const last = await footer.count() ? (await footer.boundingBox())! : stage;
       const image = (await dialog.getByRole("img", { name: /.+/ }).boundingBox())!;
-      return close.y >= NOTCH_TOP && footer.y + footer.height <= 812 - HOME_BAR
-        && image.y >= close.y + close.height && image.y + image.height <= footer.y;
+      return close.y >= NOTCH_TOP && last.y + last.height <= 812 - HOME_BAR
+        && image.y >= close.y + close.height && image.y + image.height <= stage.y + stage.height;
     }).toBe(true);
   });
 });

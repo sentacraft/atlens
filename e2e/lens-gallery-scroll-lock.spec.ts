@@ -20,11 +20,12 @@ test("keeps the page and section rail in place while the gallery locks scrolling
 
   await trigger.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toHaveClass(/gallery-settled/);
-  await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
+  await expect(dialog).toBeVisible();
+  // Base UI locks whichever of <html> or <body> scrolls the viewport, one tick after opening.
+  await expect.poll(() => page.evaluate(() => [document.documentElement, document.body].some((element) => getComputedStyle(element).overflowY === "hidden"))).toBe(true);
   expect(await position()).toEqual(before);
 
   await dialog.getByRole("button", { name: "Close image viewer" }).click();
   await expect(dialog).toHaveCount(0);
-  expect(await position()).toEqual(before);
+  await expect.poll(position).toEqual(before);
 });

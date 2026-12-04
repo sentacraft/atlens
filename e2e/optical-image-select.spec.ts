@@ -29,7 +29,6 @@ for (const width of [375, 1280]) {
     await trigger.click();
     const gallery = page.getByRole("dialog", { name: /MTF charts · GF 35-70mm/ });
     const caption = gallery.locator('[data-slot="gallery-caption"]');
-    await expect(gallery).toHaveClass(/gallery-settled/);
     await expect(caption).toContainText("35mm · 40 lines/mm");
     await expect(gallery.getByRole("img", { name: /35mm · 40 lines\/mm/ })).toHaveCSS("filter", "saturate(0.6)");
     await gallery.getByRole("button", { name: "Next image", exact: true }).click();

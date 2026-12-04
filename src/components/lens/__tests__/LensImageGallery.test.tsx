@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import PhotoSwipe from "photoswipe";
 import LensImageGallery from "../LensImageGallery";
-import { loadGalleryImage } from "@/lib/lens/gallery-image";
+// Loads the lazy viewer chunk up front, so `findByRole` does not time out on the first import.
+import "../LensImageViewer";
 
 type MockApi = {
   selectedScrollSnap: () => number;
@@ -14,8 +14,6 @@ type MockApi = {
 };
 
 const mocks = vi.hoisted(() => ({ instances: [] as MockApi[] }));
-
-vi.mock("@/lib/lens/gallery-image", () => ({ loadGalleryImage: vi.fn(async () => ({ width: 800, height: 800 })) }));
 
 vi.mock("@/data/lens-images.generated", () => ({ LENS_IMAGE_HASHES: {} }));
 vi.mock("@/data/public-assets.generated", () => ({
@@ -90,45 +88,54 @@ it("starts on the primary image and opens the selected supplemental image", asyn
   fireEvent.click(screen.getAllByRole("button", { name: "Image 2" })[0]);
   fireEvent.click(trigger);
   const dialog = await screen.findByRole("dialog", { name: "Example" });
-  expect(within(dialog).getByRole("img", { name: "Example" }).getAttribute("src"))
-    .toContain("/r2-assets/example/003.webp");
+  expect(trigger.getAttribute("aria-busy")).toBe("false");
+  const source = () => within(dialog).getByRole("img", { name: "Example" }).getAttribute("src");
+  const allDisabled = (name: string) => within(dialog).getAllByRole("button", { name }).every(button => (button as HTMLButtonElement).disabled);
+  expect(source()).toContain("/r2-assets/example/003.webp");
   fireEvent.keyDown(document, { key: "ArrowRight" });
-  expect(within(dialog).getByRole("img", { name: "Example" }).getAttribute("src"))
-    .toContain("/r2-assets/example/001.webp");
-  expect(within(dialog).getAllByRole("button", { name: labels.next }).every(button => (button as HTMLButtonElement).disabled)).toBe(true);
+  expect(source()).toContain("/r2-assets/example/001.webp");
+  expect(allDisabled(labels.next)).toBe(true);
+  fireEvent.keyDown(within(dialog).getByRole("button", { name: labels.close }), { key: "ArrowLeft" });
+  expect(source()).toContain("/r2-assets/example/003.webp");
+  fireEvent.keyDown(document, { key: "ArrowLeft" });
+  expect(allDisabled(labels.previous)).toBe(true);
+  fireEvent.keyDown(document, { key: "ArrowRight" });
+  fireEvent.keyDown(document, { key: "ArrowRight" });
   fireEvent.click(within(dialog).getByRole("button", { name: labels.close }));
   expect(within(trigger).getByRole("img").getAttribute("src")).toContain(encodeURIComponent("/r2-assets/example/001.webp"));
 });
 
-it("does not use the opening image as a placeholder for the next slide", async () => {
-  vi.spyOn(HTMLImageElement.prototype, "currentSrc", "get").mockImplementation(function (this: HTMLImageElement) {return this.src;});
-  render(<LensImageGallery lens={{ id: "example", model: "Example", images: [{ id: "003", role: "product" }] }} labels={labels} />);
-  const trigger = screen.getByRole("button", { name: labels.open });
-  const thumbnail = (within(trigger).getByRole("img") as HTMLImageElement).currentSrc;
-  fireEvent.click(trigger);
-  const dialog = await screen.findByRole("dialog");
-  await waitFor(() => expect(dialog.querySelector('.pswp__item[aria-hidden="false"] img.pswp__img--placeholder')).toHaveAttribute("src", thumbnail));
-  expect(dialog.querySelector('.pswp__item[aria-hidden="true"] img.pswp__img--placeholder')).toBeNull();
-});
-
-it("uses native side arrows and disables them at the gallery boundaries", async () => {
+it("pages with the side arrows and disables them at the gallery boundaries", async () => {
   render(<LensImageGallery lens={{ id: "example", model: "Example", images: [{ id: "003", role: "product" }] }} labels={labels} />);
   fireEvent.click(screen.getByRole("button", { name: labels.open }));
   const dialog = await screen.findByRole("dialog", { name: "Example" });
-  const previous = dialog.querySelector<HTMLButtonElement>(".gallery-side-arrow-prev");
-  const next = dialog.querySelector<HTMLButtonElement>(".gallery-side-arrow-next");
-  expect(previous).toBeTruthy();
-  expect(next).toBeTruthy();
-  expect(next!.parentElement).toBe(dialog);
-  expect(previous!.disabled).toBe(true);
-  expect(next!.disabled).toBe(false);
-  fireEvent.click(next!);
-  await waitFor(() => expect(next!.disabled).toBe(true));
-  expect(previous!.disabled).toBe(false);
+  const [previous, next] = dialog.querySelectorAll<HTMLButtonElement>('[data-slot="gallery-side-arrow"]');
+  expect(previous.getAttribute("aria-label")).toBe(labels.previous);
+  expect(next.getAttribute("aria-label")).toBe(labels.next);
+  expect(previous.disabled).toBe(true);
+  expect(next.disabled).toBe(false);
+  fireEvent.click(next);
+  expect(next.disabled).toBe(true);
+  expect(previous.disabled).toBe(false);
   expect(within(dialog).getByText("2 / 2")).toBeTruthy();
-  fireEvent.click(previous!);
-  await waitFor(() => expect(previous!.disabled).toBe(true));
+  fireEvent.click(previous);
+  expect(previous.disabled).toBe(true);
   expect(within(dialog).getByText("1 / 2")).toBeTruthy();
+});
+
+it("zooms on a mouse click but not a drag, and shows the next slide unzoomed", async () => {
+  render(<LensImageGallery lens={{ id: "example", model: "Example", images: [{ id: "003", role: "product" }] }} labels={labels} />);
+  fireEvent.click(screen.getByRole("button", { name: labels.open }));
+  const dialog = await screen.findByRole("dialog", { name: "Example" });
+  const image = within(dialog).getByRole("img", { name: "Example" });
+  fireEvent.pointerDown(image, { pointerType: "mouse", clientX: 0, clientY: 0 });
+  fireEvent.click(image, { clientX: 20, clientY: 0 });
+  expect(dialog.getAttribute("data-zoomed")).toBe("false");
+  fireEvent.pointerDown(image, { pointerType: "mouse", clientX: 0, clientY: 0 });
+  fireEvent.click(image, { clientX: 0, clientY: 0 });
+  await waitFor(() => expect(dialog.getAttribute("data-zoomed")).toBe("true"));
+  fireEvent.keyDown(document, { key: "ArrowRight" });
+  expect(dialog.getAttribute("data-zoomed")).toBe("false");
 });
 
 it("switches images from the page arrows without opening the viewer", () => {
@@ -166,7 +173,7 @@ it("keeps the main carousel synchronized with the viewer and restores selection"
   await waitFor(() => expect(main.selectedScrollSnap()).toBe(2));
   fireEvent.click(within(dialog).getByRole("button", { name: labels.close }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(trigger).toBe(document.activeElement);
+  await waitFor(() => expect(trigger).toBe(document.activeElement));
   fireEvent.click(trigger);
   const reopened = await screen.findByRole("dialog", { name: "Example" });
   expect(within(reopened).getByRole("button", { name: "Image 3" }).getAttribute("aria-pressed")).toBe("true");
@@ -203,38 +210,25 @@ it("uses classified product assets without mixing technical figures into the pro
   expect(within(trigger).getByRole("img").getAttribute("src")).toContain(encodeURIComponent("/r2-assets/example/003.webp"));
 });
 
-it("uses native mouse click zoom and keeps controls active on mouse input", async () => {
-  const init = vi.spyOn(PhotoSwipe.prototype, "init");
+it("shows a localized load error, clears it on the next slide, and still allows closing", async () => {
   render(<LensImageGallery lens={{ id: "example", model: "Example", images: [{ id: "003", role: "product" }] }} labels={labels} />);
   fireEvent.click(screen.getByRole("button", { name: labels.open }));
   const dialog = await screen.findByRole("dialog", { name: "Example" });
-  const viewer = init.mock.contexts[0] as PhotoSwipe;
-  expect(viewer.options.imageClickAction).toBe("zoom");
-  expect(viewer.options.doubleTapAction).toBe("zoom");
-  act(() => viewer.dispatch("pointerDown", { originalEvent: { pointerType: "mouse" } as PointerEvent }));
-  expect(dialog.querySelector('[data-slot="gallery-controls"]')?.hasAttribute("inert")).toBe(false);
-});
-
-it("shows a localized load error and still allows closing", async () => {
-  vi.mocked(loadGalleryImage).mockResolvedValueOnce({ width: 0, height: 0 });
-  render(<LensImageGallery lens={{ id: "example", model: "Example" }} labels={labels} />);
-  fireEvent.click(screen.getByRole("button", { name: labels.open }));
-  const dialog = await screen.findByRole("dialog", { name: "Example" });
   fireEvent.error(within(dialog).getByRole("img", { name: "Example" }));
-  expect(dialog.querySelector<HTMLElement>(".pswp__error-msg")?.innerText).toBe(labels.error);
+  expect(within(dialog).getByRole("alert").textContent).toBe(labels.error);
+  fireEvent.keyDown(document, { key: "ArrowRight" });
+  expect(within(dialog).queryByRole("alert")).toBeNull();
+  expect(within(dialog).getByRole("img", { name: "Example" })).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: labels.close }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
-it("restores scrolling and removes the viewer on unmount", async () => {
+it("removes the viewer on unmount", async () => {
   const { unmount } = render(<LensImageGallery lens={{ id: "example", model: "Example" }} labels={labels} />);
-  const previousOverflow = document.documentElement.style.overflow;
   fireEvent.click(screen.getByRole("button", { name: labels.open }));
   await screen.findByRole("dialog", { name: "Example" });
-  expect(document.documentElement.style.overflow).toBe("hidden");
   unmount();
-  expect(document.body.querySelector(".pswp")).toBeNull();
-  expect(document.documentElement.style.overflow).toBe(previousOverflow);
+  expect(document.body.querySelector('[role="dialog"]')).toBeNull();
 });
 
 it("opens a single primary image without paging controls", async () => {

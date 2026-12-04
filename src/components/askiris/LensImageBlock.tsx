@@ -74,7 +74,7 @@ export default function LensImageBlock({ images }: { images: LensDetailDisplayIm
                       }}
                       className="relative block h-24 w-full cursor-zoom-in overflow-hidden rounded-lg border border-zinc-200 bg-white hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 @lg:h-27"
                     >
-                      <LensImagePreview src={entry.src} alt={label} preview preset={entry.image.displayPreset} sizes="(max-width: 639px) 50vw, 152px" className="p-2" />
+                      <LensImagePreview src={entry.src} alt={label} preset={entry.image.displayPreset} sizes="(max-width: 639px) 50vw, 152px" className="p-2" />
                       {entry.figureLabel ? (
                         <span aria-hidden="true" className={`${FROSTED_OVERLAY_CHROME_CLS} absolute top-1.5 left-1.5 inline-flex h-4.5 items-center rounded-[5px] px-1.5 text-[11px] leading-4 font-semibold tabular-nums`}>
                           {entry.figureLabel}

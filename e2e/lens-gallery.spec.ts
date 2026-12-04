@@ -24,7 +24,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function expectSlide(viewport: Locator, source: RegExp) {
-  if (await viewport.getAttribute("role") === "dialog") {await expect(viewport).toHaveClass(/gallery-settled/);}
   const image = viewport.getByRole("img", { name: /.+/ });
   await expect(image).toHaveAttribute("src", source);
   await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
@@ -32,6 +31,12 @@ async function expectSlide(viewport: Locator, source: RegExp) {
     const slide = viewport.locator('[data-slot="gallery-slide"][aria-hidden="false"]');
     await expect.poll(() => slide.evaluate(element => Math.abs(element.getBoundingClientRect().left - element.closest('[data-slot="gallery-viewport"]')!.getBoundingClientRect().left))).toBeLessThan(2);
   }
+}
+
+// Boxes are only meaningful once the dialog's opening scale has finished.
+async function waitForOpen(dialog: Locator) {
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => dialog.evaluate(element => element.getAnimations().length)).toBe(0);
 }
 
 async function mouseDrag(page: Page, viewport: Locator, reverse = false) {
@@ -46,13 +51,12 @@ async function mouseDrag(page: Page, viewport: Locator, reverse = false) {
   await page.mouse.up();
 }
 
-async function touchSwipe(session: CDPSession, viewport: Locator, reverse = false, vertical = false) {
+async function touchSwipe(session: CDPSession, viewport: Locator, reverse = false) {
   const box = (await viewport.boundingBox())!;
-  const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
-  const start = vertical ? y - 100 : box.x + box.width * (reverse ? 0.2 : 0.8);
-  const end = vertical ? y + 190 : box.x + box.width * (reverse ? 0.8 : 0.2);
-  const point = (value: number) => ({ x: vertical ? x : value, y: vertical ? value : y, id: 1 });
+  const start = box.x + box.width * (reverse ? 0.2 : 0.8);
+  const end = box.x + box.width * (reverse ? 0.8 : 0.2);
+  const point = (x: number) => ({ x, y, id: 1 });
   await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point(start)] });
   for (let step = 1; step <= 12; step++) {
     await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point(start + (end - start) * step / 12)] });
@@ -63,7 +67,7 @@ async function touchSwipe(session: CDPSession, viewport: Locator, reverse = fals
 test.describe("lens gallery native touch input", () => {
   test.use({ viewport: { width: 375, height: 900 }, isMobile: true, hasTouch: true });
 
-  test("swipes both views and drags down to close", async ({ page, browserName }) => {
+  test("swipes both views", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Native touch injection uses Chromium's input protocol");
     await page.goto(LENS_PATH);
     const session = await page.context().newCDPSession(page);
@@ -73,18 +77,14 @@ test.describe("lens gallery native touch input", () => {
     await expectSlide(trigger, SECOND_IMAGE);
     await trigger.tap();
     const dialog = page.getByRole("dialog");
+    await waitForOpen(dialog);
     await expectSlide(dialog, SECOND_IMAGE);
-    const image = dialog.getByRole("img", { name: /.+/ });
-    await image.tap();
-    await expect(dialog.locator('[data-slot="gallery-controls"]')).toHaveAttribute("inert", "");
-    await expect(dialog).toBeVisible();
-    await image.tap();
-    await expect(dialog.locator('[data-slot="gallery-controls"]')).not.toHaveAttribute("inert", "");
-    await touchSwipe(session, image, true);
+    await touchSwipe(session, dialog.getByRole("img", { name: /.+/ }), true);
     await expectSlide(dialog, PRIMARY);
-    await touchSwipe(session, image, false, true);
+    await dialog.getByRole("button", { name: "Close image viewer" }).tap();
     await expect(dialog).toHaveCount(0);
     await expectSlide(trigger, PRIMARY);
+    await expect(trigger).toBeFocused();
     await session.detach();
   });
 });
@@ -101,9 +101,9 @@ for (const width of [375, 1280]) {
       const scrollY = await page.evaluate(() => window.scrollY);
       await trigger.click();
       const dialog = page.getByRole("dialog");
+      await waitForOpen(dialog);
       await expectSlide(dialog, SECOND_IMAGE);
-      await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
-      await dialog.getByRole("button", { name: "Previous image" }).click();
+      await page.keyboard.press("ArrowLeft");
       await expectSlide(dialog, PRIMARY);
       await dialog.getByRole("button", { name: "Close image viewer" }).click();
       await expect(dialog).toHaveCount(0);
@@ -114,6 +114,7 @@ for (const width of [375, 1280]) {
       await expectSlide(dialog, PRIMARY);
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
+      await expect(trigger).toBeFocused();
     });
 
     test("only the desktop backdrop closes the gallery on a mouse click", async ({ page }) => {
@@ -121,90 +122,113 @@ for (const width of [375, 1280]) {
       const trigger = page.getByRole("button", { name: "Enlarge product image" });
       await trigger.click();
       const dialog = page.getByRole("dialog");
-      await expectSlide(dialog, PRIMARY);
+      await waitForOpen(dialog);
 
-      await page.mouse.click(width / 2, 140);
-      await expect(dialog).toHaveClass(/gallery-settled/);
+      const stage = (await dialog.locator('[data-slot="gallery-stage"]').boundingBox())!;
+      await page.mouse.click(stage.x + 4, stage.y + 4);
+      await expect(dialog).toBeVisible();
       await page.mouse.click(8, 450);
       if (width >= 640) {
         await expect(dialog).toHaveCount(0);
         await expect(trigger).toBeFocused();
       } else {
-        await expect(dialog).toHaveClass(/gallery-settled/);
+        await expect(dialog).toBeVisible();
       }
     });
 
-    test("mouse clicks toggle image zoom without hiding controls", async ({ page }) => {
+    test("clicking the image toggles zoom, and switching or closing resets it", async ({ page }) => {
+      await page.goto(LENS_PATH);
+      const trigger = page.getByRole("button", { name: "Enlarge product image" });
+      await trigger.click();
+      const dialog = page.getByRole("dialog");
+      await waitForOpen(dialog);
+      await expectSlide(dialog, PRIMARY);
+      const image = dialog.getByRole("img", { name: /.+/ });
+      // Phones zoom on double tap. The pause keeps one pair of taps from joining the next.
+      async function toggle() {
+        if (width >= 640) {return image.click();}
+        await page.waitForTimeout(300);
+        await image.tap();
+        await image.tap();
+      }
+
+      await toggle();
+      await expect(dialog).toHaveAttribute("data-zoomed", "true");
+      await toggle();
+      await expect(dialog).toHaveAttribute("data-zoomed", "false");
+      await toggle();
+      await expect(dialog).toHaveAttribute("data-zoomed", "true");
+      await page.keyboard.press("ArrowRight");
+      await expectSlide(dialog, SECOND_IMAGE);
+      await expect(dialog).toHaveAttribute("data-zoomed", "false");
+      await toggle();
+      await expect(dialog).toHaveAttribute("data-zoomed", "true");
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await trigger.click();
+      await expect(dialog).toHaveAttribute("data-zoomed", "false");
+    });
+
+    test("side arrows stay clear of the image", async ({ page }) => {
+      test.skip(width < 640, "Phones page with the arrows beside the counter");
       await page.goto(LENS_PATH);
       await page.getByRole("button", { name: "Enlarge product image" }).click();
       const dialog = page.getByRole("dialog");
+      await waitForOpen(dialog);
       await expectSlide(dialog, PRIMARY);
-      await expect(dialog.getByRole("button", { name: "Zoom image" })).toHaveCount(0);
-      await expect(dialog.getByRole("button", { name: "Close image viewer" })).toBeVisible();
       const image = dialog.getByRole("img", { name: /.+/ });
-      const previous = dialog.locator(".gallery-side-arrow-prev");
-      const next = dialog.locator(".gallery-side-arrow-next");
-      if (width >= 640) {
-        await expect(previous).toBeVisible();
-        await expect(previous).toBeDisabled();
-        await expect(next).toBeVisible();
+      const [previous, next] = [0, 1].map(i => dialog.locator('[data-slot="gallery-side-arrow"]').nth(i));
+      await expect(previous).toBeDisabled();
+      const previousBox = (await previous.boundingBox())!;
+      const nextBox = (await next.boundingBox())!;
+      expect(previousBox.width).toBe(44);
+      expect(previousBox.height).toBe(44);
+
+      for (const [position, source] of GALLERY_IMAGES.entries()) {
+        if (position > 0) {await next.click();}
+        await expectSlide(dialog, source);
         const imageBox = (await image.boundingBox())!;
-        const previousBox = (await previous.boundingBox())!;
-        const nextBox = (await next.boundingBox())!;
-        expect(previousBox.width).toBe(44);
-        expect(previousBox.height).toBe(44);
         expect(previousBox.x + previousBox.width).toBeLessThanOrEqual(imageBox.x);
         expect(nextBox.x).toBeGreaterThanOrEqual(imageBox.x + imageBox.width);
-        await next.click();
-        await expectSlide(dialog, SECOND_IMAGE);
-        await expect.poll(async () => (await previous.boundingBox())!.x).toBe(previousBox.x);
-        await expect.poll(async () => (await next.boundingBox())!.x).toBe(nextBox.x);
-        await expect(previous).toBeEnabled();
-        for (const source of GALLERY_IMAGES.slice(2)) {
-          await expect(next).toBeEnabled();
-          await next.click();
-          await expectSlide(dialog, source);
-        }
-        await expect(next).toBeDisabled();
-        for (const source of GALLERY_IMAGES.slice(0, -1).reverse()) {
-          await previous.click();
-          await expectSlide(dialog, source);
-        }
-        await expect(previous).toBeDisabled();
-        await expect(next).toBeEnabled();
-      } else {
-        await expect(previous).toBeHidden();
-        await expect(next).toBeHidden();
+        expect((await previous.boundingBox())!.x).toBe(previousBox.x);
+        expect((await next.boundingBox())!.x).toBe(nextBox.x);
       }
-      await image.click();
-      await expect(dialog).toHaveClass(/pswp--zoomed-in/);
-      await expect(dialog.locator('[data-slot="gallery-controls"]')).not.toHaveAttribute("inert", "");
-      await expect(dialog.getByText("← → to browse · Click to zoom in/out · Esc to close", { exact: true })).toBeVisible();
-      await image.click();
-      await expect(dialog).not.toHaveClass(/pswp--zoomed-in/);
-      await expect(dialog.locator('[data-slot="gallery-controls"]')).not.toHaveAttribute("inert", "");
+      await expect(next).toBeDisabled();
+      await expect(previous).toBeEnabled();
     });
 
     for (const id of ["sgimage-mf-18mm-f63-aps-c-ultra-slim-pancake-lens-x", "fujifilm-xf-33mmf14-r-lm-wr-x", "fujifilm-xf-150-600mmf56-8-r-lm-ois-wr-x"]) {
-      test(`${id}: image fits the viewer and controls`, async ({ page }) => {
+      test(`${id}: image is centred between the header and footer`, async ({ page }) => {
         await page.goto(`/en/lenses/x/${id}`);
         await page.getByRole("button", { name: "Enlarge product image" }).click();
-        const dialog = page.getByRole("dialog");
-        const image = dialog.getByRole("img", { name: /.+/ });
-        await expect(image).toBeVisible();
-        await expect(image).toHaveCSS("object-fit", "contain");
-        await expect.poll(async () => {
-          const box = (await image.boundingBox())!;
-          const header = (await dialog.locator(".gallery-header").boundingBox())!;
-          const footer = (await dialog.locator(".gallery-footer").boundingBox())!;
-          return box.y >= header.y + header.height && box.y + box.height <= footer.y + 1;
-        }).toBe(true);
-        if (width < 640) {
-          await expect(dialog).toHaveCSS("--pswp-bg", "white");
-        }
+        await expectCentred(page.getByRole("dialog"));
       });
     }
+
+    test("an MTF chart is centred between the header and footer", async ({ page }) => {
+      await page.goto("/en/lenses/x/sgimage-mf-7p5mm-f28-aps-c-fisheye-lens-x");
+      await page.getByRole("button", { name: /^Open image:/ }).first().click();
+      await expectCentred(page.getByRole("dialog"));
+    });
   });
+}
+
+async function expectCentred(dialog: Locator) {
+  await waitForOpen(dialog);
+  const image = dialog.getByRole("img", { name: /.+/ });
+  await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(image).toHaveCSS("object-fit", "contain");
+  const box = (await image.boundingBox())!;
+  const header = (await dialog.locator('[data-slot="gallery-header"]').boundingBox())!;
+  const stage = (await dialog.locator('[data-slot="gallery-stage"]').boundingBox())!;
+  const footer = dialog.locator('[data-slot="gallery-footer"]');
+  // A single image without a caption has no footer; the stage then ends the card.
+  const bottom = await footer.count() ? (await footer.boundingBox())!.y : stage.y + stage.height;
+  const topGap = box.y - (header.y + header.height);
+  const bottomGap = bottom - (box.y + box.height);
+  expect(topGap).toBeGreaterThanOrEqual(0);
+  expect(bottomGap).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(topGap - bottomGap)).toBeLessThanOrEqual(4);
 }
 
 test("eight-image phone gallery stays in bounds and scrolls to the selected thumbnail", { tag: "@local-only" }, async ({ page }) => {
@@ -216,7 +240,7 @@ test("eight-image phone gallery stays in bounds and scrolls to the selected thum
   await trigger.click();
   const dialog = page.getByRole("dialog");
   const last = dialog.getByRole("button", { name: "Product image 8", exact: true });
-  await expect(dialog).toHaveClass(/gallery-settled/);
+  await waitForOpen(dialog);
   for (let i = 2; i <= 8; i++) {
     await dialog.getByRole("button", { name: "Next image", exact: true }).click();
     await expect(dialog.getByText(`${i} / 8`, { exact: true })).toBeVisible();
@@ -228,16 +252,4 @@ test("eight-image phone gallery stays in bounds and scrolls to the selected thum
     return box.left >= rail.left && box.right <= rail.right;
   })).toBe(true);
   await expect(dialog.getByText("8 / 8", { exact: true })).toBeVisible();
-});
-
-test("reduced motion uses a short fade instead of thumbnail zoom", { tag: "@local-only" }, async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(LENS_PATH);
-  await page.getByRole("button", { name: "Enlarge product image" }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveClass(/gallery-settled/);
-  await expect(dialog).toHaveCSS("--gallery-duration", "80ms");
-  await dialog.getByRole("button", { name: "Close image viewer" }).click();
-  await expect(dialog).toHaveCount(0);
 });

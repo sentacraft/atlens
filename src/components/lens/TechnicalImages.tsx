@@ -40,7 +40,6 @@ function TechnicalImage({ set, image, preview = false }: {
       src={getLensImageUrl(set.id, image.id)}
       alt={technicalImageAlt(t, set.model, image)}
       preset={image.displayPreset}
-      preview={preview}
       sizes={preview ? "144px" : "(max-width: 639px) 100vw, 600px"}
       className="p-2"
     />
