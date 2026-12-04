@@ -251,12 +251,6 @@ export default async function LensDetailPage({ params }: { params: Params }) {
               next: t("galleryNext"),
               loading: t("galleryLoading"),
               error: t("galleryError"),
-              hint: {
-                mouse: t("galleryHint.mouse"),
-                touch: t("galleryHint.touch"),
-                mouseSingle: t("galleryHint.mouseSingle"),
-                touchSingle: t("galleryHint.touchSingle"),
-              },
             }}
           />
         </div>
@@ -375,7 +369,7 @@ export default async function LensDetailPage({ params }: { params: Params }) {
                             </div>
                             {role && images.length > 0 && (
                               <div className={hasText ? "mt-2" : undefined}>
-                                <InlineTechnicalImages set={{ id: lens.id, model: lens.model, images }} role={role} />
+                                <InlineTechnicalImages set={{ id: lens.id, model: lens.model, mount: lens.mount, images }} role={role} />
                               </div>
                             )}
                           </td>

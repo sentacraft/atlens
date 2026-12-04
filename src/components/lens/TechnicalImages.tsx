@@ -10,13 +10,14 @@ import { Dialog, DialogClose, DialogHeader, DialogPopup, DialogTitle } from "@/c
 import { track } from "@/lib/analytics/analytics";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getLensImageUrl } from "@/lib/lens/image";
-import { getTechnicalImageConditions, getTechnicalImageReadingNote, TECHNICAL_IMAGE_PREVIEW_LIMIT, technicalImageFilter, technicalImageShortLabel, type TechnicalImageRole } from "@/lib/lens/technical-images";
-import type { LensImageAsset } from "@/lib/types";
+import { buildTechnicalImageCaption, TECHNICAL_IMAGE_PREVIEW_LIMIT, technicalImageFilter, technicalImageShortLabel, type TechnicalImageRole } from "@/lib/lens/technical-images";
+import type { LensImageAsset, Mount } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export interface TechnicalImageSet {
   id: string;
   model: string;
+  mount: Mount;
   images: LensImageAsset[];
 }
 
@@ -39,7 +40,6 @@ function TechnicalImage({ set, image, preview = false }: {
       src={getLensImageUrl(set.id, image.id)}
       alt={technicalImageAlt(t, set.model, image)}
       preset={image.displayPreset}
-      preview={preview}
       sizes={preview ? "144px" : "(max-width: 639px) 100vw, 600px"}
       className="p-2"
     />
@@ -118,14 +118,19 @@ function TechnicalGallery({ set, role, index, viewer }: {
   const t = useTranslations("LensDetail");
   const images = set.images.map((image, position) => {
     const short = technicalImageShortLabel(image);
-    const details = imageNotes(image, t);
     const label = short || t("opticalImages.imageNumber", { number: String(position + 1) });
     return {
       src: getLensImageUrl(set.id, image.id),
       label,
       alt: technicalImageAlt(t, set.model, image),
       filter: technicalImageFilter(image.displayPreset),
-      caption: { primary: short, details },
+      caption: buildTechnicalImageCaption({
+        image,
+        lensMount: set.mount,
+        role,
+        multiple: set.images.length > 1,
+        t,
+      }),
     };
   });
   return (
@@ -137,13 +142,6 @@ function TechnicalGallery({ set, role, index, viewer }: {
       onClose={viewer.close}
     />
   );
-}
-
-function imageNotes(image: LensImageAsset, t: ReturnType<typeof useTranslations<"LensDetail">>) {
-  return [
-    ...getTechnicalImageConditions(image, t),
-    getTechnicalImageReadingNote(image.conditionsNote),
-  ].filter((line): line is string => !!line);
 }
 
 function CompareViewer({ open, role, sets, activeId, close, trigger }: {
@@ -213,10 +211,15 @@ function ImagePanel({ set }: { set: TechnicalImageSet }) {
   const [index, setIndex] = useState(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const image = set.images[index];
-  const label = technicalImageShortLabel(image);
-  const notes = imageNotes(image, t);
   const count = set.images.length;
   const multiple = count > 1;
+  const caption = buildTechnicalImageCaption({
+    image,
+    lensMount: set.mount,
+    role: image.role === "mtf" ? "mtf" : "optical-construction",
+    multiple,
+    t,
+  });
   const optionLabels = multiple ? set.images.map(technicalImageShortLabel) : [];
   function move(offset: number) {
     setIndex((current) => Math.max(0, Math.min(count - 1, current + offset)));
@@ -255,10 +258,19 @@ function ImagePanel({ set }: { set: TechnicalImageSet }) {
         <TechnicalImage set={set} image={image} />
       </div>
       <figcaption className="flex items-start gap-2 text-xs leading-relaxed text-zinc-600">
-        <div className="min-w-0 flex-1" aria-live="polite">
+        <div className="min-w-0 flex-1 space-y-1" aria-live="polite">
           {multiple && <p className="tabular-nums">{index + 1} / {count}</p>}
-          {label && <p className="text-sm font-medium text-zinc-900">{label}</p>}
-          {notes.map((line, i) => <p key={i}>{line}</p>)}
+          {(caption?.badge || caption?.primary) && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {caption.badge && (
+                <span className="inline-flex shrink-0 items-center rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] leading-4 font-medium text-zinc-700">
+                  {caption.badge}
+                </span>
+              )}
+              {caption.primary && <p className="text-sm font-medium text-zinc-900">{caption.primary}</p>}
+            </div>
+          )}
+          {caption?.note && <p>{caption.note}</p>}
         </div>
         {multiple && <div className="flex shrink-0 gap-1">
           <button type="button" onClick={() => move(-1)} disabled={index === 0} aria-label={t("opticalImages.previous")} className={IMAGE_CONTROL_CLS}><ChevronLeft className="size-4" /></button>

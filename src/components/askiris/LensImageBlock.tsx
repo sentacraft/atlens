@@ -9,7 +9,7 @@ import { FROSTED_OVERLAY_CHROME_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { Link } from "@/i18n/navigation";
 import type { LensDetailDisplayImage } from "@/lib/ai/lens-detail-images";
 import { groupLensImages } from "@/lib/askiris/lens-image-galleries";
-import { getTechnicalImageConditions, technicalImageFilter, technicalImageShortLabel } from "@/lib/lens/technical-images";
+import { getTechnicalImageMountBadge, technicalImageFilter, technicalImageShortLabel } from "@/lib/lens/technical-images";
 import { lensPath } from "@/lib/url/routes";
 
 /** The images one showLensImages call displayed, in place: a tile per image, grouped by lens and role. */
@@ -23,9 +23,13 @@ export default function LensImageBlock({ images }: { images: LensDetailDisplayIm
   const groups = groupLensImages(images);
   const mtfOnly = images.every(({ image }) => image.role === "mtf");
   const typeOf = (entry: LensDetailDisplayImage) => t("type", { role: entry.image.role === "optical-construction" ? "structure" : entry.image.role });
-  const conditionsOf = (entry: LensDetailDisplayImage) => [
+  const specsOf = (entry: LensDetailDisplayImage) => [
     technicalImageShortLabel(entry.image),
-    ...getTechnicalImageConditions(entry.image, detail),
+    entry.image.mtfMethod ? detail(`opticalImages.${entry.image.mtfMethod}`) : undefined,
+  ].filter(Boolean).join(" · ");
+  const conditionsOf = (entry: LensDetailDisplayImage) => [
+    specsOf(entry),
+    getTechnicalImageMountBadge(entry.image, entry.mount, detail),
   ].filter(Boolean).join(" · ");
   const labelOf = (entry: LensDetailDisplayImage) => {
     const description = t("imageLabel", { type: typeOf(entry), lens: entry.lensName });
@@ -33,8 +37,15 @@ export default function LensImageBlock({ images }: { images: LensDetailDisplayIm
   };
   const viewerImages = images.map((entry): GalleryImage => {
     const label = labelOf(entry);
-    const conditions = conditionsOf(entry);
-    return { src: entry.src, label, alt: label, filter: technicalImageFilter(entry.image.displayPreset), caption: { primary: label, details: conditions ? [conditions] : [] } };
+    const badge = getTechnicalImageMountBadge(entry.image, entry.mount, detail);
+    const specs = specsOf(entry);
+    return {
+      src: entry.src,
+      label,
+      alt: label,
+      filter: technicalImageFilter(entry.image.displayPreset),
+      caption: { badge, primary: label, note: specs || undefined },
+    };
   });
 
   return (
@@ -63,7 +74,7 @@ export default function LensImageBlock({ images }: { images: LensDetailDisplayIm
                       }}
                       className="relative block h-24 w-full cursor-zoom-in overflow-hidden rounded-lg border border-zinc-200 bg-white hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 @lg:h-27"
                     >
-                      <LensImagePreview src={entry.src} alt={label} preview preset={entry.image.displayPreset} sizes="(max-width: 639px) 50vw, 152px" className="p-2" />
+                      <LensImagePreview src={entry.src} alt={label} preset={entry.image.displayPreset} sizes="(max-width: 639px) 50vw, 152px" className="p-2" />
                       {entry.figureLabel ? (
                         <span aria-hidden="true" className={`${FROSTED_OVERLAY_CHROME_CLS} absolute top-1.5 left-1.5 inline-flex h-4.5 items-center rounded-[5px] px-1.5 text-[11px] leading-4 font-semibold tabular-nums`}>
                           {entry.figureLabel}
