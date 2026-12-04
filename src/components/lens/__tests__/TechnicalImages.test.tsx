@@ -28,8 +28,9 @@ vi.mock("../LensImageViewer", () => ({
     return <div role="dialog" aria-label={title}>
       <Image src={image.src} alt={image.alt ?? title} width={100} height={100} unoptimized style={{ filter: image.filter }} />
       <p>{index + 1} / {images.length}</p>
+      <p>{image.caption?.badge}</p>
       <p>{image.caption?.primary}</p>
-      <p>{image.caption?.details.join(" ")}</p>
+      <p>{image.caption?.note}</p>
       <button onClick={() => setIndex(index - 1)}>{labels.previous}</button>
     </div>;
   },
@@ -40,6 +41,7 @@ afterEach(cleanup);
 const set: TechnicalImageSet = {
   id: "example-x",
   model: "Example",
+  mount: "X",
   images: [
     { id: "001", role: "mtf", focalLengthMm: 35, displayPreset: "invert-on-white" },
     { id: "002", role: "mtf", focalLengthMm: 50, displayPreset: "white-background" },

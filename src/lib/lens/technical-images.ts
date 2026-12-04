@@ -1,6 +1,6 @@
 import type { NamespaceTranslator } from "@/i18n/translator";
 import missingNoteClauses from "@/data/technical-image-missing-notes.json";
-import type { Lens, LensImageAsset } from "@/lib/types";
+import type { Lens, LensImageAsset, Mount } from "@/lib/types";
 
 const missingOnly = new Set(missingNoteClauses);
 const clauseBoundary = /(?<=[\u3002\uff01\uff1f\uff1b])\s*|(?<=[.!?;])\s+/u;
@@ -37,9 +37,40 @@ export function technicalImageShortLabel(image: LensImageAsset) {
   ].filter(Boolean).join(" · ");
 }
 
-export function getTechnicalImageConditions(image: LensImageAsset, t: NamespaceTranslator<"LensDetail">): string[] {
-  return [
-    image.mtfMethod && t(`opticalImages.${image.mtfMethod}`),
-    image.depictedMount && t("opticalImages.mount", { mount: image.depictedMount }),
-  ].filter((line): line is string => Boolean(line));
+export interface TechnicalImageCaption {
+  badge?: string;
+  primary?: string;
+  note?: string;
+}
+
+export function getTechnicalImageMountBadge(
+  image: LensImageAsset,
+  lensMount: Mount,
+  t: NamespaceTranslator<"LensDetail">,
+): string | undefined {
+  return image.depictedMount && image.depictedMount !== lensMount
+    ? t("opticalImages.mountBadge", { mount: image.depictedMount })
+    : undefined;
+}
+
+export function buildTechnicalImageCaption({
+  image,
+  lensMount,
+  role,
+  multiple,
+  t,
+}: {
+  image: LensImageAsset;
+  lensMount: Mount;
+  role: TechnicalImageRole;
+  multiple: boolean;
+  t: NamespaceTranslator<"LensDetail">;
+}): TechnicalImageCaption | undefined {
+  const badge = getTechnicalImageMountBadge(image, lensMount, t);
+  // Single optical diagrams already carry the lens focal length in the dialog header.
+  const spec = role === "optical-construction" && !multiple ? undefined : technicalImageShortLabel(image);
+  const method = image.mtfMethod ? t(`opticalImages.${image.mtfMethod}`) : undefined;
+  const primary = [spec, method].filter(Boolean).join(" · ") || undefined;
+  const note = getTechnicalImageReadingNote(image.conditionsNote);
+  return badge || primary || note ? { badge, primary, note } : undefined;
 }

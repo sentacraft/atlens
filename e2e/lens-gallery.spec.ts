@@ -80,7 +80,6 @@ test.describe("lens gallery native touch input", () => {
     await expect(dialog).toBeVisible();
     await image.tap();
     await expect(dialog.locator('[data-slot="gallery-controls"]')).not.toHaveAttribute("inert", "");
-    await expect(dialog.getByText("Swipe to browse · Drag down to close · Double-tap to zoom", { exact: true })).toBeVisible();
     await touchSwipe(session, image, true);
     await expectSlide(dialog, PRIMARY);
     await touchSwipe(session, image, false, true);

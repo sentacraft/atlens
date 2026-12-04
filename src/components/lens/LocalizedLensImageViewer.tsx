@@ -14,12 +14,6 @@ export default function LocalizedLensImageViewer(props: Omit<ComponentProps<type
         next: t("galleryNext"),
         loading: t("galleryLoading"),
         error: t("galleryError"),
-        hint: {
-          mouse: t("galleryHint.mouse"),
-          touch: t("galleryHint.touch"),
-          mouseSingle: t("galleryHint.mouseSingle"),
-          touchSingle: t("galleryHint.touchSingle"),
-        },
       }} />
     </Suspense>
   );

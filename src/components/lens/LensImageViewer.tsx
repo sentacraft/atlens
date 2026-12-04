@@ -21,7 +21,6 @@ export type GalleryLabels = {
   next: string;
   loading: string;
   error: string;
-  hint: { mouse: string; touch: string; mouseSingle: string; touchSingle: string };
 };
 
 type Props = {
@@ -40,10 +39,15 @@ export default function LensImageViewer(props: Props) {
   const [chrome, setChrome] = useState<HTMLElement | null>(null);
   const [index, setIndex] = useState(initial.initialIndex);
   const [controls, setControls] = useState(true);
-  const [touch, setTouch] = useState(false);
   const pswpRef = useRef<PhotoSwipe | null>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const chromeRef = useRef({ top: 56, bottom: 16, viewportKey: "" });
   const titleId = useId();
-  const captionHeight = initial.images.some(image => image.caption?.primary || image.caption?.details.length) ? 80 : 0;
+  const multiple = initial.images.length > 1;
+  const caption = initial.images[index]?.caption;
+  const hasCaption = Boolean(caption?.badge || caption?.primary || caption?.note);
+  const hasFooter = hasCaption || multiple;
 
   useEffect(() => {
     for (const arrow of pswpRef.current?.element?.querySelectorAll<HTMLElement>(".gallery-side-arrow") ?? []) {
@@ -73,7 +77,6 @@ export default function LensImageViewer(props: Props) {
     void loads[initial.initialIndex].then(size => {
       if (cancelled) {return;}
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setTouch(window.matchMedia("(pointer: coarse)").matches);
       const toggleControls = () => setControls(visible => !visible);
       const pswp = new PhotoSwipe({
         dataSource: data,
@@ -119,7 +122,12 @@ export default function LensImageViewer(props: Props) {
           probe.remove();
           const x = mobile ? 16 : Math.max(24, (viewport.x - 748) / 2) + 52;
           const y = mobile ? 0 : Math.max(24, (viewport.y - 668) / 2);
-          return { left: x, right: x, top: y + 76 + topInset, bottom: y + 148 + captionHeight + bottomInset };
+          return {
+            left: x,
+            right: x,
+            top: y + chromeRef.current.top + topInset,
+            bottom: y + chromeRef.current.bottom + bottomInset,
+          };
         },
       });
       pswpRef.current = pswp;
@@ -175,11 +183,9 @@ export default function LensImageViewer(props: Props) {
         pswp.element?.classList.add("gallery-closing");
       });
       pswp.on("pointerDown", ({ originalEvent }) => {
-        const isTouch = originalEvent.pointerType !== "mouse";
-        setTouch(isTouch);
-        if (!isTouch) {setControls(true);}
+        if (originalEvent.pointerType === "mouse") {setControls(true);}
       });
-      pswp.on("keydown", () => {setTouch(false);setControls(true);});
+      pswp.on("keydown", () => setControls(true));
       pswp.on("destroy", () => {
         pswpRef.current = null;
         unlock?.();
@@ -216,7 +222,8 @@ export default function LensImageViewer(props: Props) {
           pressedBackdrop = false;
         });
       }
-      pswp.element?.style.setProperty("--gallery-caption-height", `${captionHeight}px`);
+      pswp.element?.style.setProperty("--gallery-top", `${chromeRef.current.top}px`);
+      pswp.element?.style.setProperty("--gallery-bottom", `${chromeRef.current.bottom}px`);
       const background = [...body.children].filter((element): element is HTMLElement => element instanceof HTMLElement && element !== pswp.element && !element.inert);
       for (const element of background) {element.inert = true;}
       const restoreScroll = unlock;
@@ -238,37 +245,98 @@ export default function LensImageViewer(props: Props) {
       pswpRef.current = null;
       unlock?.();
     };
-  }, [captionHeight, initial, titleId]);
+  }, [initial, titleId]);
+
+  useEffect(() => {
+    if (!chrome) {return;}
+    const measure = () => {
+      const top = Math.ceil(headerRef.current?.getBoundingClientRect().height ?? 56) + 12;
+      const rawBottom = footerRef.current ? Math.ceil(footerRef.current.getBoundingClientRect().height) + 12 : 16;
+      const viewportKey = `${window.innerWidth}x${window.innerHeight}`;
+      // Keep the tallest footer reserved during one open viewport so switching slides does not shift the image.
+      const bottom =
+        chromeRef.current.viewportKey === viewportKey
+          ? Math.max(chromeRef.current.bottom, rawBottom)
+          : rawBottom;
+      if (
+        top === chromeRef.current.top &&
+        bottom === chromeRef.current.bottom &&
+        viewportKey === chromeRef.current.viewportKey
+      ) {
+        return;
+      }
+      chromeRef.current = { top, bottom, viewportKey };
+      pswpRef.current?.element?.style.setProperty("--gallery-top", `${top}px`);
+      pswpRef.current?.element?.style.setProperty("--gallery-bottom", `${bottom}px`);
+      pswpRef.current?.updateSize(true);
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (headerRef.current) {observer?.observe(headerRef.current);}
+    if (footerRef.current) {observer?.observe(footerRef.current);}
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [chrome, hasFooter]);
 
   if (!chrome) {return <span role="status" className="sr-only">{initial.labels.loading}</span>;}
-  const multiple = initial.images.length > 1;
-  const caption = initial.images[index].caption;
-  const hint = touch
-    ? initial.labels.hint[multiple ? "touch" : "touchSingle"]
-    : initial.labels.hint[multiple ? "mouse" : "mouseSingle"];
   return createPortal(
     <div data-slot="gallery-controls" className={cn("gallery-controls", !controls && "gallery-controls-hidden")} inert={!controls}>
-      <div className="gallery-header">
-        <h2 id={titleId} className="min-w-0 truncate text-sm font-medium text-zinc-700 max-sm:text-xs">{initial.title}</h2>
+      <div ref={headerRef} className="gallery-header border-b border-zinc-100 px-5 py-2.5 max-sm:px-4 max-sm:py-2">
+        <h2 id={titleId} className="min-w-0 truncate text-sm font-medium text-zinc-900 max-sm:text-xs">{initial.title}</h2>
         <button type="button" aria-label={initial.labels.close} onClick={() => pswpRef.current?.close()} className={cn(ICON_CLOSE_BTN_CLS, "size-11 shrink-0 cursor-pointer")}><X className="size-5" /></button>
       </div>
-      <div className="gallery-footer">
-        {captionHeight > 0 && (
-          <div data-slot="gallery-caption" aria-live="polite" className="w-full max-w-xl overflow-y-auto overscroll-contain whitespace-pre-line text-center text-xs leading-relaxed text-zinc-700" style={{ maxHeight: captionHeight - 8 }}>
-            {caption?.primary && <p className="text-sm font-medium text-zinc-900">{caption.primary}</p>}
-            {caption?.details.map((line, i) => <p key={i}>{line}</p>)}
-          </div>
-        )}
-        {multiple && <>
-          <div className="flex items-center gap-3">
-            <button type="button" aria-label={initial.labels.previous} disabled={index === 0} onClick={() => pswpRef.current?.prev()} className={cn(IMAGE_CONTROL_CLS, "sm:hidden")}><ChevronLeft className="size-4" /></button>
-            <span aria-live="polite" className="text-xs tabular-nums text-zinc-500">{index + 1} / {initial.images.length}</span>
-            <button type="button" aria-label={initial.labels.next} disabled={index === initial.images.length - 1} onClick={() => pswpRef.current?.next()} className={cn(IMAGE_CONTROL_CLS, "sm:hidden")}><ChevronRight className="size-4" /></button>
-          </div>
-          <GalleryThumbnails images={initial.images} index={index} onSelect={i => pswpRef.current?.goTo(i)} />
-        </>}
-        <p className="text-center text-[11px] leading-4 text-zinc-500">{hint}</p>
-      </div>
+      {hasFooter && (
+        <div ref={footerRef} className="gallery-footer">
+          {hasCaption && (
+            <div
+              data-slot="gallery-caption"
+              aria-live="polite"
+              className={cn(
+                "flex max-h-24 w-full flex-col items-center gap-1 overflow-y-auto overscroll-contain px-5 pt-2 text-center max-sm:px-4",
+                multiple ? "pb-3" : "pb-4",
+              )}
+            >
+              {caption?.badge && !caption?.primary ? (
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                  <span className="inline-flex shrink-0 items-center rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] leading-4 font-medium text-zinc-700">
+                    {caption.badge}
+                  </span>
+                  {caption.note && <p className="text-xs leading-4 text-zinc-500">{caption.note}</p>}
+                </div>
+              ) : (
+                <>
+                  {(caption?.badge || caption?.primary) && (
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                      {caption.badge && (
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] leading-4 font-medium text-zinc-700">
+                          {caption.badge}
+                        </span>
+                      )}
+                      {caption.primary && (
+                        <p className="text-xs leading-4 font-medium text-zinc-800 tabular-nums">{caption.primary}</p>
+                      )}
+                    </div>
+                  )}
+                  {caption?.note && <p className="max-w-xl text-xs leading-relaxed text-zinc-500">{caption.note}</p>}
+                </>
+              )}
+            </div>
+          )}
+          {multiple && (
+            <div className="flex w-full flex-col items-center gap-1.5 border-t border-zinc-100 px-5 pt-3 pb-4 max-sm:px-4">
+              <div className="flex items-center justify-center gap-3">
+                <button type="button" aria-label={initial.labels.previous} disabled={index === 0} onClick={() => pswpRef.current?.prev()} className={cn(IMAGE_CONTROL_CLS, "sm:hidden")}><ChevronLeft className="size-4" /></button>
+                <span aria-live="polite" className="text-xs tabular-nums text-zinc-500">{index + 1} / {initial.images.length}</span>
+                <button type="button" aria-label={initial.labels.next} disabled={index === initial.images.length - 1} onClick={() => pswpRef.current?.next()} className={cn(IMAGE_CONTROL_CLS, "sm:hidden")}><ChevronRight className="size-4" /></button>
+              </div>
+              <GalleryThumbnails images={initial.images} index={index} onSelect={i => pswpRef.current?.goTo(i)} />
+            </div>
+          )}
+        </div>
+      )}
     </div>, chrome,
   );
 }

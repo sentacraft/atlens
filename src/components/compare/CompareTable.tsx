@@ -246,8 +246,8 @@ export default function CompareTable({ allLenses, minColumns = 0 }: Props) {
   );
 
   const imageSets = {
-    mtf: orderedLenses.map((lens) => ({ id: lens.id, model: lens.model, images: getTechnicalImages(lens, "mtf") })).filter((set) => set.images.length > 0),
-    "optical-construction": orderedLenses.map((lens) => ({ id: lens.id, model: lens.model, images: getTechnicalImages(lens, "optical-construction") })).filter((set) => set.images.length > 0),
+    mtf: orderedLenses.map((lens) => ({ id: lens.id, model: lens.model, mount: lens.mount, images: getTechnicalImages(lens, "mtf") })).filter((set) => set.images.length > 0),
+    "optical-construction": orderedLenses.map((lens) => ({ id: lens.id, model: lens.model, mount: lens.mount, images: getTechnicalImages(lens, "optical-construction") })).filter((set) => set.images.length > 0),
   };
   const totalColSpan = orderedLenses.length + 1 + emptySlotCount;
   const { lockNav } = useNav();
