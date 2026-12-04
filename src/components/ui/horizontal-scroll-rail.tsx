@@ -1,8 +1,17 @@
 "use client";
 
-import { useEffect, useRef, type DependencyList, type RefObject } from "react";
+import { useEffect, useRef, useState, type DependencyList, type DragEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { useScrollAffordance } from "@/hooks/useScrollAffordance";
+
+const DRAG_THRESHOLD_PX = 4;
+
+interface DragState {
+  pointerId: number;
+  startX: number;
+  startScrollLeft: number;
+  dragging: boolean;
+}
 
 interface HorizontalScrollRailProps {
   children: React.ReactNode;
@@ -31,32 +40,110 @@ export function HorizontalScrollRail({
   const internalRef = useRef<HTMLDivElement>(null);
   const ref = scrollRef ?? internalRef;
   const { canScrollLeft, canScrollRight } = useScrollAffordance(ref, deps);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = useRef<DragState | null>(null);
+  const suppressClickRef = useRef(false);
+  const suppressResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    return () => {
+      if (suppressResetRef.current !== null) {
+        clearTimeout(suppressResetRef.current);
+      }
+    };
+  }, []);
+
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     const el = ref.current;
-    if (!el) {
+    if (!el || e.pointerType !== "mouse" || e.button !== 0 || el.scrollWidth <= el.clientWidth) {
       return;
     }
-    function onWheel(e: WheelEvent) {
-      if (!el || el.scrollWidth <= el.clientWidth) {
-        return;
-      }
-      if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) {
-        return;
-      }
-      e.preventDefault();
-      el.scrollBy({ left: e.deltaY });
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      dragging: false,
+    };
+  }
+
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+    const el = ref.current;
+    const drag = dragRef.current;
+    if (!el || !drag || e.pointerId !== drag.pointerId) {
+      return;
     }
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [ref]);
+    const dx = e.clientX - drag.startX;
+    if (!drag.dragging) {
+      if (Math.abs(dx) < DRAG_THRESHOLD_PX) {
+        return;
+      }
+      drag.dragging = true;
+      setIsDragging(true);
+      try {
+        el.setPointerCapture?.(e.pointerId);
+      } catch {
+      }
+    }
+    el.scrollLeft = drag.startScrollLeft - dx;
+  }
+
+  function finishDrag(e: PointerEvent<HTMLDivElement>) {
+    const el = ref.current;
+    const drag = dragRef.current;
+    if (!drag || e.pointerId !== drag.pointerId) {
+      return;
+    }
+    dragRef.current = null;
+    if (!drag.dragging) {
+      return;
+    }
+    try {
+      if (el?.hasPointerCapture?.(e.pointerId)) {
+        el.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+    }
+    setIsDragging(false);
+    suppressClickRef.current = true;
+    if (suppressResetRef.current !== null) {
+      clearTimeout(suppressResetRef.current);
+    }
+    suppressResetRef.current = setTimeout(() => {
+      suppressClickRef.current = false;
+      suppressResetRef.current = null;
+    }, 0);
+  }
+
+  function onClickCapture(e: MouseEvent<HTMLDivElement>) {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+
+  function onDragStart(e: DragEvent<HTMLDivElement>) {
+    const el = ref.current;
+    if (el && el.scrollWidth > el.clientWidth) {
+      // Native link/image drag would cancel pointer drag on child anchors and thumbnails.
+      e.preventDefault();
+    }
+  }
 
   return (
     <div className={cn("relative", wrapperClassName)} style={wrapperStyle}>
       <div
         ref={ref}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onClickCapture={onClickCapture}
+        onDragStart={onDragStart}
         className={cn(
           "isolate flex overflow-x-auto overflow-y-clip overscroll-x-contain [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden",
+          (canScrollLeft || canScrollRight) && !isDragging && "cursor-grab",
+          isDragging && "cursor-grabbing select-none snap-none [&_*]:cursor-grabbing",
           className,
         )}
       >
