@@ -18,12 +18,24 @@ describe("collection promo pages", () => {
 
   it("gives each pancake focal band its own page without dropping or duplicating a lens", () => {
     const pages = buildPromoGroupPages(pancake, toRow, PROMO_THEMES.pancake);
-    expect(pages.map(({ range }) => range)).toEqual(["15–21mm", "27mm", "35–38mm", "41–53mm"]);
+    const byId = new Map(pancake.map((lens) => [lens.id, lens]));
+    const bandOf = (lens: Lens) => PROMO_THEMES.pancake.starts.filter((start) => lens.focalLengthMin >= start).length;
+    const pageBands = pages.map((page) => {
+      const pageRows = page.groups.flatMap((group) => group.lenses);
+      expect(pageRows.length).toBeGreaterThanOrEqual(1);
+      expect(pageRows.length).toBeLessThanOrEqual(6);
+      const bands = new Set(pageRows.map((row) => bandOf(byId.get(row.id)!)));
+      expect(bands.size).toBe(1);
+      return [...bands][0];
+    });
+    expect(pageBands).toEqual([...pageBands].sort((a, b) => a - b));
+    expect(new Set(pageBands)).toEqual(new Set(pancake.map(bandOf)));
     const rows = pages.flatMap((page) => page.groups.flatMap((group) => group.lenses));
     expect(rows.map((row) => row.id).sort()).toEqual(pancake.map((lens) => lens.id).sort());
-    expect(pages[1].groups[0].lenses.map((lens) => Number(lens.length))).toEqual(
-      pages[1].groups[0].lenses.map((lens) => Number(lens.length)).sort((a, b) => a - b),
-    );
+    for (const group of pages.flatMap((page) => page.groups)) {
+      const lengths = group.lenses.map((lens) => Number(lens.length));
+      expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
+    }
   });
 
   it("sorts same-focal-length lenses by the theme's primary spec", () => {

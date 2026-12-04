@@ -118,5 +118,15 @@
       "en": "Autofocus primes built around F1.2",
       "zh": "以 F1.2 大光圈为主打的自动头"
     }
+  },
+  "thypoch": {
+    "description": {
+      "en": "Thypoch pairs classic mechanical craft with modern optics, aiming for cinematic character rather than clinical sharpness. On X-mount its lineup spans the Simera fast manual primes with physical depth-of-field scales and click/de-click aperture rings, the compact vintage-styled Eureka series inspired by 1950s glass, and the newer Sculptor autofocus primes built for dimensional rendering.",
+      "zh": "叙（Thypoch）源自「Thy + Epoch」，主打把机械时代的精巧结构与现代高解析力光学结合起来，比起纯数码锐利，更在意带电影感与复古韵味的成像表达。在 X 卡口上，它的产品线涵盖配景深标与有级/无级光圈切换的 Simera「瞬」大光圈手动定焦、致敬上世纪五十年代便携风格的 Eureka「觅」系列，以及兼顾立体层次与自动对焦效率的 Sculptor「雕刻家」定焦。"
+    },
+    "shortDescription": {
+      "en": "Modern optics with vintage mechanics and cinematic character",
+      "zh": "古典机械结构遇上电影感现代光学"
+    }
   }
 }
