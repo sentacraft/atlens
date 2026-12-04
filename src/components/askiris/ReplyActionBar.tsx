@@ -78,5 +78,5 @@ export default function ReplyActionBar({ actions }: { actions: ReplyAction[] }) 
     );
   });
 
-  return <div className="mt-1.5 flex flex-wrap gap-2 px-1">{items}</div>;
+  return <div className="flex flex-wrap gap-2 px-1">{items}</div>;
 }

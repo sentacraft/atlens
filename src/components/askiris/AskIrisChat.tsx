@@ -487,6 +487,7 @@ export default function AskIrisChat({
               messages={renderMessages}
               debug={debug}
               busy={isBusy}
+              failed={status === "error"}
               onExpand={
                 shell.variant === "panel" && shell.layout === "side" && !shell.expanded
                   ? () => shell.onExpandedChange(true)

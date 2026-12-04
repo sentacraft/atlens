@@ -131,6 +131,30 @@ describe("extractReplyActions", () => {
     });
   });
 
+  it("extracts standalone empty-label action paragraphs emitted between prose paragraphs", () => {
+    const input = [
+      "Recommendation summary.",
+      "",
+      "[](compare:abc12,def34)",
+      "",
+      "Check third-party samples before deciding.",
+      "",
+      "[](reviews:abc12,def34)",
+    ].join("\n");
+
+    expect(extractReplyActions(input)).toEqual({
+      markdown: [
+        "Recommendation summary.",
+        "",
+        "Check third-party samples before deciding.",
+      ].join("\n"),
+      actions: [
+        { kind: "compare", refs: ["abc12", "def34"] },
+        { kind: "reviews", refs: ["abc12", "def34"] },
+      ],
+    });
+  });
+
   it("leaves unresolvable or invalid action links in prose when canResolve is provided", () => {
     const canResolve = (action: Parameters<typeof canResolveReplyAction>[0]) => canResolveReplyAction(action, LENSES);
     const input = [

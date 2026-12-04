@@ -56,7 +56,18 @@ export function messageCitations(messages: UIMessage[], index: number): Citation
     }
   }
   const message = messages[index];
-  const text = message.parts.map((part) => (part.type === "text" ? part.text : "")).join("\n");
+  const text = message.parts
+    .map((part) => {
+      if (part.type === "text") {
+        return part.text;
+      }
+      if (isToolUIPart(part) && getToolName(part) === "recommendLenses" && part.state === "output-available") {
+        const intro = (part.output as { intro?: unknown } | undefined)?.intro;
+        return typeof intro === "string" ? intro : "";
+      }
+      return "";
+    })
+    .join("\n");
   const cited = [...text.matchAll(SOURCE_LINK_RE)].map((match) => match[1]);
   return numberSources([...new Set(cited)], [...known.values()]);
 }

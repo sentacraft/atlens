@@ -309,7 +309,7 @@ describe("refs recalled earlier in the conversation", () => {
 
     const details = await run(tools.lensDetails, { lenses: recalled.map((ref) => ({ ref })) });
     expect(details.lenses.map((lens: { ref: string }) => lens.ref)).toEqual(recalled);
-    const cards = await run(tools.recommendLenses, { picks: [{ ref: recalled[0], reason: "r" }] });
+    const cards = await run(tools.recommendLenses, { intro: "Top picks for this frame.", picks: [{ ref: recalled[0], reason: "r" }] });
     expect(cards.recommendations).toHaveLength(1);
     const table = await run(tools.listLenses, { refs: recalled });
     expect(table.lenses).toHaveLength(recalled.length);
@@ -325,7 +325,7 @@ describe("refs recalled earlier in the conversation", () => {
 
     for (const ref of [slug, unrecalled!]) {
       expect(() => run(tools.lensDetails, { lenses: [{ ref }] })).toThrow(/was not returned/);
-      expect(() => run(tools.recommendLenses, { picks: [{ ref, reason: "r" }] })).toThrow(/was not returned/);
+      expect(() => run(tools.recommendLenses, { intro: "Top picks.", picks: [{ ref, reason: "r" }] })).toThrow(/was not returned/);
       expect(() => run(tools.listLenses, { refs: [ref] })).toThrow(/was not returned/);
     }
   });
@@ -631,11 +631,21 @@ describe("owned lenses", () => {
 
   it("flags a lens the signed-in user owns in the card, table and model output, and no other", async () => {
     const lookup = build(owner);
-    const cards = await run(lookup.recommendLenses, { picks: [{ ref, reason: "r" }, { ref: other, reason: "r" }] });
+    const cards = await run(lookup.recommendLenses, { intro: "  Fast primes for low light.  ", picks: [{ ref, reason: "r" }, { ref: other, reason: "r" }] });
+    expect(cards.intro).toBe("Fast primes for low light.");
     expect(cards.recommendations.map((rec: { owned?: boolean }) => rec.owned)).toEqual([true, undefined]);
-    const cardText = await lookup.recommendLenses.toModelOutput!({ toolCallId: "c", input: { picks: [] }, output: cards });
+    const cardText = await lookup.recommendLenses.toModelOutput!({ toolCallId: "c", input: { intro: "Fast primes.", picks: [] }, output: cards });
+    expect(JSON.stringify(cardText)).toMatch(/Intro shown above cards: \\"Fast primes for low light\.\\"/);
     expect(JSON.stringify(cardText)).toMatch(new RegExp(`${ref}[^,]*already owned`));
     expect(JSON.stringify(cardText)).not.toMatch(new RegExp(`${other}[^,]*already owned`));
+
+    // Stored historical tool outputs without intro still format cleanly.
+    const legacyText = await lookup.recommendLenses.toModelOutput!({
+      toolCallId: "legacy",
+      input: { intro: "", picks: [] },
+      output: { recommendations: cards.recommendations } as typeof cards,
+    });
+    expect(JSON.stringify(legacyText)).not.toContain("Intro shown above cards");
 
     const input = { refs: [ref, other], columns: ["weight" as const] };
     const table = await run(lookup.listLenses, input);
@@ -651,7 +661,7 @@ describe("owned lenses", () => {
     ["an unavailable profile", ownerData(async () => ({ known: false, reason: "unavailable" }))],
   ])("marks nothing, without an error, for %s", async (_name, data) => {
     const lookup = build(data);
-    const cards = await run(lookup.recommendLenses, { picks: [{ ref, reason: "r" }] });
+    const cards = await run(lookup.recommendLenses, { intro: "Solid options.", picks: [{ ref, reason: "r" }] });
     expect(cards.recommendations[0]).not.toHaveProperty("owned");
     const table = await run(lookup.listLenses, { refs: [ref] });
     expect(table.lenses[0]).not.toHaveProperty("owned");
@@ -839,6 +849,61 @@ describe("MTF grouping across calls and replies", () => {
     expect(reading.mtfGroups).toEqual(out.mtfGroups);
     expect(reading.mtfNote).toContain("mtfGroups");
     expect(reading).not.toHaveProperty("mtfComparison");
+  });
+
+  it("includes MTF charts from earlier inspectLensImages calls", async () => {
+    const inspected = await run(build().tools.inspectLensImages, { lenses: [{ ref: refs.a, images: [{ role: "mtf" as const }] }] });
+    const history = [{
+      id: "a",
+      role: "assistant",
+      parts: [{ type: "tool-inspectLensImages", toolCallId: "i0", state: "output-available", input: {}, output: inspected }],
+    }] as UIMessage[];
+    const { tools: t, figures } = build();
+    figures.mtfShown = earlierMtfCharts(history);
+    const out = await show(t.showLensImages, refs.b);
+    expect(lensesIn(out)).toEqual([refs.a, refs.b]);
+    expect(JSON.stringify(out.mtfGroups)).toContain("inspected earlier");
+  });
+});
+
+describe("inspectLensImages and showLensImages split", () => {
+  const a = lensRef("fujifilm-xf-16-55mmf28-r-lm-wr-x");
+  const b = lensRef("fujifilm-xf-35mmf14-r-x");
+
+  it("reads images without creating displayImages or advancing figure numbers, then skips duplicate vision parts in showLensImages", async () => {
+    const figures = { next: 1 };
+    const t = buildLensTools("X", "en", (brand) => brand, GUEST, new Set([a, b]), figures);
+    const inspectInput = { lenses: [{ ref: a, images: [{ role: "mtf" as const }] }] };
+    const inspectOut = await run(t.inspectLensImages, inspectInput);
+    expect(inspectOut).not.toHaveProperty("displayImages");
+    expect(inspectOut.inspectedImages.length).toBeGreaterThan(0);
+    expect(figures.next).toBe(1);
+
+    const inspectProjected = await t.inspectLensImages.toModelOutput!({ toolCallId: "i1", input: inspectInput, output: inspectOut });
+    if (inspectProjected.type !== "content" || inspectProjected.value[0].type !== "text") {throw new Error("Expected vision content");}
+    expect(JSON.parse(inspectProjected.value[0].text).visibilityNote).toContain("NOT shown to the user");
+    expect(inspectProjected.value.some((part) => part.type === "file")).toBe(true);
+
+    const showOut = await run(t.showLensImages, inspectInput);
+    expect(showOut.displayImages[0]).toMatchObject({ figure: 1, figureLabel: "Fig. 1" });
+    expect(figures.next).toBe(showOut.displayImages.length + 1);
+    const showProjected = await t.showLensImages.toModelOutput!({ toolCallId: "s1", input: inspectInput, output: showOut });
+    expect(showProjected.type).toBe("text");
+    if (showProjected.type !== "text") {throw new Error("Expected text-only deduplicated output");}
+    const summary = JSON.parse(showProjected.value);
+    expect(summary.imagesForReading).toEqual([]);
+    expect(summary.shownImages[0]).toMatchObject({ figure: "Fig. 1", imageRef: showOut.displayImages[0].imageRef });
+  });
+});
+
+describe("recommendLenses deck cap", () => {
+  it("accepts up to six picks, requires a non-empty intro, and rejects seven", () => {
+    const schema = tools.recommendLenses.inputSchema as z.ZodType;
+    const refs = getLensesByMount("X", "en").slice(0, 7).map((lens) => lensRef(lens.id));
+    expect(schema.safeParse({ intro: "Here are the top fits.", picks: refs.slice(0, 6).map((ref) => ({ ref, reason: "solid choice" })) }).success).toBe(true);
+    expect(schema.safeParse({ picks: refs.slice(0, 2).map((ref) => ({ ref, reason: "missing intro" })) }).success).toBe(false);
+    expect(schema.safeParse({ intro: "", picks: refs.slice(0, 2).map((ref) => ({ ref, reason: "empty intro" })) }).success).toBe(false);
+    expect(schema.safeParse({ intro: "Too many picks.", picks: refs.map((ref) => ({ ref, reason: "too many" })) }).success).toBe(false);
   });
 });
 

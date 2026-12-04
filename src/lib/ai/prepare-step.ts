@@ -11,6 +11,7 @@ const CATALOG_RESEARCH_TOOLS = new Set([
   "searchLensByName",
   "lensDetails",
   "lensReviews",
+  "inspectLensImages",
   "showLensImages",
 ]);
 

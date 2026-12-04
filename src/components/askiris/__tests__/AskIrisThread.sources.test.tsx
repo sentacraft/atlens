@@ -7,7 +7,9 @@ import type { AskIrisUIMessage } from "@/lib/askiris/message-metadata";
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key, useFormatter: () => ({ dateTime: (date: Date) => date.toISOString() }) }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 vi.mock("@/components/iris/Iris", () => ({ default: () => null }));
-vi.mock("@/components/askiris/ResponseFeedback", () => ({ default: () => null }));
+vi.mock("@/components/askiris/ResponseFeedback", () => ({
+  default: () => <div data-testid="response-feedback" />,
+}));
 vi.mock("@/components/askiris/Markdown", () => ({ default: ({ children }: { children: string }) => <p>{children}</p> }));
 vi.mock("@/components/askiris/RecommendationDeck", () => ({ default: () => null }));
 vi.mock("@/components/askiris/LensTable", () => ({ default: () => null }));
@@ -152,5 +154,38 @@ describe("the source list under a reply", () => {
     render(<AskIrisThread messages={other} />);
 
     expect(screen.queryByText("title")).toBeNull();
+  });
+
+  it("hides sources and feedback on the latest reply when failed while keeping earlier replies intact", () => {
+    const thread: AskIrisUIMessage[] = [
+      { id: "u1", role: "user", parts: [{ type: "text", text: "First" }] },
+      {
+        id: "a1",
+        role: "assistant",
+        metadata: { turnId: "t0", traceId: "tr0" },
+        parts: [
+          { type: "tool-queryLenses", toolCallId: "c1", state: "output-available", input: {}, output: {} } as never,
+          { type: "text", text: "Done." },
+        ],
+      },
+      { id: "u2", role: "user", parts: [{ type: "text", text: "Second" }] },
+      {
+        id: "a2",
+        role: "assistant",
+        metadata: { turnId: "t1", traceId: "tr1" },
+        parts: [
+          { type: "tool-queryLenses", toolCallId: "c2", state: "output-available", input: {}, output: {} } as never,
+          { type: "text", text: "Partial." },
+        ],
+      },
+    ];
+
+    const { rerender } = render(<AskIrisThread messages={thread} />);
+    expect(screen.getAllByText("title")).toHaveLength(2);
+    expect(screen.getAllByTestId("response-feedback")).toHaveLength(2);
+
+    rerender(<AskIrisThread messages={thread} failed />);
+    expect(screen.getAllByText("title")).toHaveLength(1);
+    expect(screen.getAllByTestId("response-feedback")).toHaveLength(1);
   });
 });

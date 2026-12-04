@@ -413,7 +413,7 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
                 </ul>
               </div>
             ))}
-            <SourceList list={citations.list} />
+            <SourceList list={citations.list} className="mt-1 border-t border-zinc-100 px-1 pt-2" />
           </>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 sm:gap-8">
