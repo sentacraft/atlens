@@ -15,6 +15,7 @@ const AGENT_KEYS = [
   "OPENAI_API_KEY",
   "GOOGLE_GENERATIVE_AI_API_KEY",
   "OPENROUTER_API_KEY",
+  "ZHIPU_API_KEY",
 ] as const;
 
 const saved: Record<string, string | undefined> = {};
@@ -101,13 +102,32 @@ describe("agentModelLabel", () => {
   });
 });
 
-describe("image tool results on OpenAI-compatible providers", () => {
+describe("image tool results", () => {
   const IMAGE_URL = "https://images.atlens.app/lens-images/x/005.webp";
+  const WEBP_BYTES = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
 
-  async function sentToolContent(provider: string) {
+  async function sentToolCall(provider: string, providerOptions?: { deepseek: { imageDetail: string } }) {
+    process.env.DEEPSEEK_API_KEY = "set";
+    process.env.DASHSCOPE_API_KEY = "set";
+    process.env.ZHIPU_API_KEY = "set";
+    process.env.OPENROUTER_API_KEY = "set";
+    process.env.OPENAI_API_KEY = "set";
     const requests: { url: string; body?: string }[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-      requests.push({ url: String(input), body: typeof init?.body === "string" ? init.body : undefined });
+      const url = String(input);
+      requests.push({ url, body: typeof init?.body === "string" ? init.body : undefined });
+      if (url === IMAGE_URL) {
+        return new Response(WEBP_BYTES, { headers: { "content-type": "image/webp" } });
+      }
+      if (url.endsWith("/responses")) {
+        return new Response(JSON.stringify({
+          id: "resp_1",
+          created_at: 0,
+          model: "m",
+          output: [{ type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "ok", annotations: [] }] }],
+          usage: { input_tokens: 1, output_tokens: 1 },
+        }), { headers: { "content-type": "application/json" } });
+      }
       return new Response(JSON.stringify({
         id: "r",
         created: 0,
@@ -116,66 +136,9 @@ describe("image tool results on OpenAI-compatible providers", () => {
         usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
       }), { headers: { "content-type": "application/json" } });
     });
+
     await generateText({
       model: getAgentModel({ provider, modelId: "m", reasoning: "off" }),
-      messages: [
-        { role: "user", content: "Show the chart." },
-        { role: "assistant", content: [{ type: "tool-call", toolCallId: "c1", toolName: "lensDetails", input: {} }] },
-        {
-          role: "tool",
-          content: [{
-            type: "tool-result",
-            toolCallId: "c1",
-            toolName: "lensDetails",
-            output: {
-              type: "content",
-              value: [
-                { type: "text", text: "Image a:image-005:" },
-                { type: "file", mediaType: "image/webp", data: { type: "url", url: new URL(IMAGE_URL) } },
-              ],
-            },
-          }],
-        },
-      ],
-    });
-    const chat = requests.find(({ url }) => url.endsWith("/chat/completions"));
-    const body = JSON.parse(chat?.body ?? "{}") as { messages: { role: string; content: unknown }[] };
-    return { requests, content: body.messages.find(({ role }) => role === "tool")?.content };
-  }
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it.each(["dashscope", "zhipu", "openrouter"])("%s receives the chart as an image URL, not as serialized bytes", async (provider) => {
-    const { requests, content } = await sentToolContent(provider);
-    expect(requests.map(({ url }) => url)).not.toContain(IMAGE_URL);
-    expect(content).toEqual(expect.arrayContaining([
-      expect.objectContaining({ type: "image_url", image_url: expect.objectContaining({ url: IMAGE_URL }) }),
-    ]));
-  });
-
-  it("fetches lens images on the Worker and sends data URLs to deepseek", async () => {
-    process.env.DEEPSEEK_API_KEY = "set";
-    const webpBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
-    const requests: { url: string; body?: string }[] = [];
-    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      requests.push({ url, body: typeof init?.body === "string" ? init.body : undefined });
-      if (url === IMAGE_URL) {
-        return new Response(webpBytes, { headers: { "content-type": "image/webp" } });
-      }
-      return new Response(JSON.stringify({
-        id: "r",
-        created: 0,
-        model: "deepseek-flash",
-        choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
-        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
-      }), { headers: { "content-type": "application/json" } });
-    });
-
-    await generateText({
-      model: getAgentModel({ provider: "deepseek", modelId: "deepseek-flash", reasoning: "off" }),
       messages: [
         { role: "user", content: "Show the chart." },
         { role: "assistant", content: [{ type: "tool-call", toolCallId: "c1", toolName: "inspectLensImages", input: {} }] },
@@ -189,19 +152,22 @@ describe("image tool results on OpenAI-compatible providers", () => {
               type: "content",
               value: [
                 { type: "text", text: "Image a:image-005:" },
-                {
-                  type: "file",
-                  mediaType: "image/webp",
-                  data: { type: "url", url: new URL(IMAGE_URL) },
-                  providerOptions: { deepseek: { imageDetail: "original" } },
-                },
+                { type: "file", mediaType: "image/webp", data: { type: "url", url: new URL(IMAGE_URL) }, providerOptions },
               ],
             },
           }],
         },
       ],
     });
+    return requests;
+  }
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each(["deepseek", "dashscope", "zhipu", "openrouter"])("fetches lens images on the Worker and sends data URLs to %s", async (provider) => {
+    const requests = await sentToolCall(provider, provider === "deepseek" ? { deepseek: { imageDetail: "original" } } : undefined);
     expect(requests.map(({ url }) => url)).toContain(IMAGE_URL);
     const chat = requests.find(({ url }) => url.endsWith("/chat/completions"));
     const body = JSON.parse(chat?.body ?? "{}") as { messages: { role: string; content: unknown }[] };
@@ -211,10 +177,18 @@ describe("image tool results on OpenAI-compatible providers", () => {
         type: "image_url",
         image_url: expect.objectContaining({
           url: expect.stringMatching(/^data:image\/webp;base64,/),
-          detail: "original",
+          ...(provider === "deepseek" ? { detail: "original" } : {}),
         }),
       }),
     ]));
     expect(JSON.stringify(toolContent)).not.toContain(IMAGE_URL);
+  });
+
+  it("fetches lens images on the Worker and sends inline data URLs to openai", async () => {
+    const requests = await sentToolCall("openai");
+    expect(requests.map(({ url }) => url)).toContain(IMAGE_URL);
+    const responseReq = requests.find(({ url }) => url.endsWith("/responses"));
+    expect(responseReq?.body).toContain("data:image/webp;base64,");
+    expect(responseReq?.body).not.toContain(IMAGE_URL);
   });
 });
