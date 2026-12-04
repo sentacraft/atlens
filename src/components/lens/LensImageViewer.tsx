@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent, type RefObject, type TouchEvent } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
+import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { TransformComponent, TransformWrapper, type ReactZoomPanPinchContentRef } from "react-zoom-pan-pinch";
 import GalleryThumbnails, { type GalleryImage } from "./GalleryThumbnails";
@@ -38,19 +39,59 @@ export default function LensImageViewer({ images, initialIndex, title, labels, t
   const [failed, setFailed] = useState(false);
   const [touch, setTouch] = useState(false);
   const zoom = useRef<ReactZoomPanPinchContentRef>(null);
+  const zoomedRef = useRef(false);
   const press = useRef<{ x: number; y: number; mouse: boolean } | null>(null);
-  const swipe = useRef<{ x: number; y: number } | null>(null);
   const multiple = images.length > 1;
   const image = images[index];
   const caption = image.caption;
   const hasCaption = Boolean(caption?.badge || caption?.primary || caption?.note);
 
-  function goTo(next: number) {
-    if (next === index || next < 0 || next >= images.length) {return;}
+  const emblaOptions = useMemo<Parameters<typeof useEmblaCarousel>[0]>(() => ({
+    align: "start",
+    loop: false,
+    startIndex: initialIndex,
+    watchDrag: multiple
+      ? (_api, event) => {
+          if (zoomedRef.current) {return false;}
+          if ("touches" in event && event.touches.length > 1) {return false;}
+          return true;
+        }
+      : false,
+    breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } },
+  }), [initialIndex, multiple]);
+  const [emblaRef, emblaApi] = useEmblaCarousel(emblaOptions);
+
+  const syncSelection = useEffectEvent((next: number) => {
+    if (next === index) {return;}
+    zoomedRef.current = false;
     setIndex(next);
     setZoomed(false);
     setFailed(false);
     onChange?.(next);
+  });
+
+  useEffect(() => {
+    if (!emblaApi) {return;}
+    const onSelect = () => syncSelection(emblaApi.selectedScrollSnap());
+    emblaApi.on("select", onSelect);
+    emblaApi.on("reInit", onSelect);
+    return () => {
+      emblaApi.off("select", onSelect);
+      emblaApi.off("reInit", onSelect);
+    };
+  }, [emblaApi]);
+
+  function goTo(next: number) {
+    if (next === index || next < 0 || next >= images.length) {return;}
+    zoomedRef.current = false;
+    setZoomed(false);
+    setFailed(false);
+    if (emblaApi) {
+      emblaApi.scrollTo(next);
+    } else {
+      setIndex(next);
+      onChange?.(next);
+    }
   }
 
   const ready = useEffectEvent(() => onReady?.());
@@ -88,21 +129,6 @@ export default function LensImageViewer({ images, initialIndex, title, labels, t
     }
   }
 
-  function startSwipe(event: TouchEvent) {
-    const point = event.touches[0];
-    swipe.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
-  }
-
-  function endSwipe(event: TouchEvent) {
-    const start = swipe.current;
-    swipe.current = null;
-    const point = event.changedTouches[0];
-    if (!start || !point || zoomed) {return;}
-    const dx = point.clientX - start.x;
-    const dy = point.clientY - start.y;
-    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {goTo(dx > 0 ? index - 1 : index + 1);}
-  }
-
   return (
     <Dialog open responsive={false} dismissOnOutsidePress onOpenChange={(open) => {if (!open) {onClose();}}}>
       <DialogPortal>
@@ -125,49 +151,77 @@ export default function LensImageViewer({ images, initialIndex, title, labels, t
           <div
             data-slot="gallery-stage"
             onPointerDown={startPress}
-            onTouchStart={multiple ? startSwipe : undefined}
-            onTouchEnd={multiple ? endSwipe : undefined}
-            onTouchCancel={() => {swipe.current = null;}}
-            className={cn("relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden py-3 max-sm:px-4", multiple ? "px-14" : "px-6")}
+            className="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-clip"
           >
-            <TransformWrapper
-              key={image.src}
-              ref={zoom}
-              minScale={1}
-              maxScale={4}
-              centerOnInit
-              centerZoomedOut
-              limitToBounds
-              // Disable mouse left-click panning on touch so compatibility mousedown does not cancel double-tap reset.
-              panning={{ disabled: !zoomed, allowLeftClickPan: !touch }}
-              // The library multiplies this by the wheel delta: 0.2 per 100px notch.
-              wheel={{ step: 0.002 }}
-              pinch={{ disabled: false }}
-              // `step` is added to the scale, so 1 toggles 1x and 2x. Mouse zooms on single click instead.
-              doubleClick={{ disabled: !touch, mode: "toggle", step: 1 }}
-              onTransform={(_ref, state) => setZoomed(state.scale > ZOOMED_SCALE)}
-            >
-              <TransformComponent
-                wrapperStyle={{ width: "100%", height: "100%" }}
-                contentStyle={{ width: "100%", height: "100%", flexWrap: "nowrap", alignItems: "center", justifyContent: "center" }}
-              >
-                {failed ? (
-                  <p role="alert" className="max-w-sm text-center text-sm text-zinc-600">{labels.error}</p>
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element -- the original asset, sized by the stage
-                  <img
-                    src={image.src}
-                    alt={image.alt ?? title}
-                    draggable={false}
-                    style={{ filter: image.filter }}
-                    onClick={toggleZoom}
-                    onError={() => setFailed(true)}
-                    // The library stylesheet sets `pointer-events: none` on images, which blocks click zoom.
-                    className={cn("pointer-events-auto! max-h-full min-h-0 max-w-full min-w-0 select-none object-contain", zoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in")}
-                  />
-                )}
-              </TransformComponent>
-            </TransformWrapper>
+            <div ref={multiple ? emblaRef : undefined} data-slot="gallery-track" className="h-full w-full overflow-clip">
+              <div className="flex h-full">
+                {images.map((item, i) => (
+                  <div
+                    key={`${i}-${item.src}`}
+                    data-slot="gallery-slide"
+                    aria-hidden={i !== index}
+                    className={cn(
+                      "flex h-full min-w-0 shrink-0 basis-full items-center justify-center py-3 max-sm:px-4",
+                      multiple ? "px-14" : "px-6",
+                    )}
+                  >
+                    {i === index ? (
+                      <TransformWrapper
+                        key={item.src}
+                        ref={zoom}
+                        minScale={1}
+                        maxScale={4}
+                        centerOnInit
+                        centerZoomedOut
+                        limitToBounds
+                        // Disable mouse left-click panning on touch so compatibility mousedown does not cancel double-tap reset.
+                        panning={{ disabled: !zoomed, allowLeftClickPan: !touch }}
+                        // The library multiplies this by the wheel delta: 0.2 per 100px notch.
+                        wheel={{ step: 0.002 }}
+                        pinch={{ disabled: false }}
+                        // `step` is added to the scale, so 1 toggles 1x and 2x. Mouse zooms on single click instead.
+                        doubleClick={{ disabled: !touch, mode: "toggle", step: 1 }}
+                        onTransform={(_ref, state) => {
+                          const nextZoomed = state.scale > ZOOMED_SCALE;
+                          zoomedRef.current = nextZoomed;
+                          setZoomed(nextZoomed);
+                        }}
+                      >
+                        <TransformComponent
+                          wrapperStyle={{ width: "100%", height: "100%" }}
+                          contentStyle={{ width: "100%", height: "100%", flexWrap: "nowrap", alignItems: "center", justifyContent: "center" }}
+                        >
+                          {failed ? (
+                            <p role="alert" className="max-w-sm text-center text-sm text-zinc-600">{labels.error}</p>
+                          ) : (
+                            // eslint-disable-next-line @next/next/no-img-element -- the original asset, sized by the stage
+                            <img
+                              src={item.src}
+                              alt={item.alt ?? title}
+                              draggable={false}
+                              style={{ filter: item.filter }}
+                              onClick={toggleZoom}
+                              onError={() => setFailed(true)}
+                              // The library stylesheet sets `pointer-events: none` on images, which blocks click zoom.
+                              className={cn("pointer-events-auto! max-h-full min-h-0 max-w-full min-w-0 select-none object-contain", zoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in")}
+                            />
+                          )}
+                        </TransformComponent>
+                      </TransformWrapper>
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element -- sibling slide kept lightweight until active
+                      <img
+                        src={item.src}
+                        alt={item.alt ?? title}
+                        draggable={false}
+                        style={{ filter: item.filter }}
+                        className="max-h-full min-h-0 max-w-full min-w-0 select-none object-contain"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
             {multiple && (
               <>
                 <button type="button" data-slot="gallery-side-arrow" aria-label={labels.previous} disabled={index === 0} onClick={() => goTo(index - 1)} className={cn(IMAGE_CONTROL_CLS, SIDE_ARROW_CLS, "left-2")}><ChevronLeft className="size-4" /></button>

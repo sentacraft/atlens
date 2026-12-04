@@ -24,16 +24,18 @@ vi.mock("@/data/public-assets.generated", () => ({
 }));
 
 vi.mock("embla-carousel-react", async () => {
-  const { useCallback, useState } = await import("react");
+  const { useCallback, useRef, useState } = await import("react");
   return {
-    default: function useMockEmblaCarousel() {
+    default: function useMockEmblaCarousel(options?: { startIndex?: number }) {
+      const startIndex = useRef(options?.startIndex ?? 0);
+      startIndex.current = options?.startIndex ?? 0;
       const [api, setApi] = useState<MockApi>();
       const ref = useCallback((node: HTMLElement | null) => {
         if (!node) {
           setApi(undefined);
           return;
         }
-        let selected = 0;
+        let selected = startIndex.current;
         const last = node.querySelectorAll('[data-slot="gallery-slide"]').length - 1;
         const listeners = new Map<string, Set<(api: MockApi) => void>>();
         const instance: MockApi = {

@@ -31,6 +31,10 @@ async function expectSlide(viewport: Locator, source: RegExp) {
     const slide = viewport.locator('[data-slot="gallery-slide"][aria-hidden="false"]');
     await expect.poll(() => slide.evaluate(element => Math.abs(element.getBoundingClientRect().left - element.closest('[data-slot="gallery-viewport"]')!.getBoundingClientRect().left))).toBeLessThan(2);
   }
+  if (await viewport.getAttribute("role") === "dialog") {
+    const slide = viewport.locator('[data-slot="gallery-slide"][aria-hidden="false"]');
+    await expect.poll(() => slide.evaluate(element => Math.abs(element.getBoundingClientRect().left - element.closest('[data-slot="gallery-track"]')!.getBoundingClientRect().left))).toBeLessThan(2);
+  }
 }
 
 // Boxes are only meaningful once the dialog's opening scale has finished.
@@ -143,6 +147,14 @@ for (const width of [375, 1280]) {
       const dialog = page.getByRole("dialog");
       await waitForOpen(dialog);
       await expectSlide(dialog, PRIMARY);
+      if (width >= 640) {
+        const stage = dialog.locator('[data-slot="gallery-stage"]');
+        await mouseDrag(page, stage);
+        await expectSlide(dialog, SECOND_IMAGE);
+        await expect(dialog).toHaveAttribute("data-zoomed", "false");
+        await mouseDrag(page, stage, true);
+        await expectSlide(dialog, PRIMARY);
+      }
       const image = dialog.getByRole("img", { name: /.+/ });
       // Phones zoom on double tap. The pause keeps one pair of taps from joining the next.
       async function toggle() {
@@ -176,6 +188,14 @@ for (const width of [375, 1280]) {
       const dialog = page.getByRole("dialog");
       await waitForOpen(dialog);
       await expectSlide(dialog, PRIMARY);
+      if (width >= 640) {
+        const stage = dialog.locator('[data-slot="gallery-stage"]');
+        await mouseDrag(page, stage);
+        await expectSlide(dialog, SECOND_IMAGE);
+        await expect(dialog).toHaveAttribute("data-zoomed", "false");
+        await mouseDrag(page, stage, true);
+        await expectSlide(dialog, PRIMARY);
+      }
       const image = dialog.getByRole("img", { name: /.+/ });
       const [previous, next] = [0, 1].map(i => dialog.locator('[data-slot="gallery-side-arrow"]').nth(i));
       await expect(previous).toBeDisabled();
