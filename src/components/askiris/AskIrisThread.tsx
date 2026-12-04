@@ -150,11 +150,19 @@ function ToolPart({
       case "prepareFeedback":
         return <div className="w-full px-1"><FeedbackCard draft={part.output as FeedbackDraft} /></div>;
       case "recommendLenses": {
-        const { recommendations } = part.output as { recommendations: Recommendation[] };
+        const { intro, recommendations } = part.output as { intro?: string; recommendations: Recommendation[] };
+        const trimmedIntro = intro?.trim();
         return (
-          <div className="mb-4 w-full">
-            <RecommendationDeck recommendations={recommendations} />
-          </div>
+          <>
+            {trimmedIntro ? (
+              <div className="text-foreground w-full px-1 text-sm">
+                <Markdown>{trimmedIntro}</Markdown>
+              </div>
+            ) : null}
+            <div className="mb-4 w-full">
+              <RecommendationDeck recommendations={recommendations} />
+            </div>
+          </>
         );
       }
       case "showLensImages": {

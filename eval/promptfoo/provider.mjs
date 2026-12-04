@@ -331,6 +331,9 @@ function digest(msg) {
         group.push(rec.id);
       }
       pickGroups.push(group);
+      if (typeof part.output.intro === "string" && part.output.intro.trim()) {
+        transcript.push(part.output.intro.trim());
+      }
       transcript.push(`[cards]\n${part.output.recommendations.map(formatCard).join("\n")}`);
     }
     if (name === "askChoices" && Array.isArray(part.input?.questions)) {

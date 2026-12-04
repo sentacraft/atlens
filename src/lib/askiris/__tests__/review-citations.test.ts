@@ -83,6 +83,29 @@ describe("messageCitations", () => {
     };
     expect(messageCitations([message], 0).list).toEqual([]);
   });
+
+  it("numbers citations inside recommendLenses intro ahead of later text parts", () => {
+    const rec: UIMessage["parts"][number] = {
+      type: "tool-recommendLenses",
+      toolCallId: "c2",
+      state: "output-available",
+      input: { intro: "", picks: [] },
+      output: { intro: "Lead pick noted here[^](source:aa).", recommendations: [] },
+    } as never;
+    const message: UIMessage = {
+      id: "a1",
+      role: "assistant",
+      parts: [
+        reviews("c1", [{ sources: [source("aa"), source("bb")] }]),
+        rec,
+        text("Follow-up note[^](source:bb)."),
+      ],
+    };
+    expect(messageCitations([message], 0).list.map((entry) => [entry.number, entry.key])).toEqual([
+      [1, "aa"],
+      [2, "bb"],
+    ]);
+  });
 });
 
 describe("sourceHref", () => {

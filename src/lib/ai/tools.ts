@@ -711,10 +711,17 @@ export function buildLensTools(
 
     recommendLenses: tool({
       description:
-        "Present the strongest primary picks as a grid of recommendation cards (aim for 2–3, max 6, ordered best-first). Pass each " +
-        "lens's ref from a prior queryLenses/searchLensByName/myFavorites/myGear result and its reason, which is " +
-        "shown on the lens's card. Mention secondary options inline in prose instead of overcrowding cards.",
+        "Present the strongest primary picks as a grid of recommendation cards (aim for 2–3, max 6, ordered best-first). Pass an " +
+        "intro framing the recommendation above the cards, plus each lens's ref from a prior queryLenses/searchLensByName/myFavorites/myGear " +
+        "result and its reason, which is shown on the lens's card. Mention secondary options inline in prose instead of overcrowding cards.",
       inputSchema: z.object({
+        intro: z
+          .string()
+          .min(1)
+          .describe(
+            "1–2 concise opening sentences shown above the cards, in the user's language: frame the user's need, " +
+              "relevant saved gear, and selection criteria. Use [Lens Name](lens:ref) for any lens named here.",
+          ),
         picks: z
           .array(
             z.object({
@@ -730,19 +737,23 @@ export function buildLensTools(
           .min(1)
           .max(6),
       }),
-      execute: ({ picks }) => {
+      execute: ({ intro, picks }) => {
         const { recommendations } = recommendLenses(mount, locale, picks, tBrand, recalledRefs);
-        return markOwned(recommendations).then((marked) => ({ recommendations: marked }));
+        return markOwned(recommendations).then((marked) => ({ intro: intro.trim(), recommendations: marked }));
       },
       // The model already has these specs; it gets the refs back so its prose can link them.
       // Requires passing this same ToolSet to convertToModelMessages.
-      toModelOutput: ({ output }) => ({
-        type: "text",
-        value:
-          `Rendered ${output.recommendations.length} recommendation card(s) to the user, for: ` +
-          output.recommendations.map((rec) => lensRef(rec.id) + (rec.owned ? " (already owned)" : "")).join(", ") +
-          ". The user reads each card's reason there; follow with cross-lens trade-offs and a conclusion without restating each card as a bullet list. Link every lens you name in prose as [Lens Name](lens:ref).",
-      }),
+      toModelOutput: ({ output }) => {
+        const intro = (output as { intro?: string }).intro;
+        const introLine = intro ? `Intro shown above cards: "${intro}"\n` : "";
+        return {
+          type: "text",
+          value:
+            `${introLine}Rendered ${output.recommendations.length} recommendation card(s) to the user, for: ` +
+            output.recommendations.map((rec) => lensRef(rec.id) + (rec.owned ? " (already owned)" : "")).join(", ") +
+            ". The user already read the intro and each card's reason; follow directly with cross-lens trade-offs and a conclusion without repeating the intro or restating each card as a bullet list. Link every lens you name in prose as [Lens Name](lens:ref).",
+        };
+      },
     }),
 
     listLenses: tool({

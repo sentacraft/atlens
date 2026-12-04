@@ -309,7 +309,7 @@ describe("refs recalled earlier in the conversation", () => {
 
     const details = await run(tools.lensDetails, { lenses: recalled.map((ref) => ({ ref })) });
     expect(details.lenses.map((lens: { ref: string }) => lens.ref)).toEqual(recalled);
-    const cards = await run(tools.recommendLenses, { picks: [{ ref: recalled[0], reason: "r" }] });
+    const cards = await run(tools.recommendLenses, { intro: "Top picks for this frame.", picks: [{ ref: recalled[0], reason: "r" }] });
     expect(cards.recommendations).toHaveLength(1);
     const table = await run(tools.listLenses, { refs: recalled });
     expect(table.lenses).toHaveLength(recalled.length);
@@ -325,7 +325,7 @@ describe("refs recalled earlier in the conversation", () => {
 
     for (const ref of [slug, unrecalled!]) {
       expect(() => run(tools.lensDetails, { lenses: [{ ref }] })).toThrow(/was not returned/);
-      expect(() => run(tools.recommendLenses, { picks: [{ ref, reason: "r" }] })).toThrow(/was not returned/);
+      expect(() => run(tools.recommendLenses, { intro: "Top picks.", picks: [{ ref, reason: "r" }] })).toThrow(/was not returned/);
       expect(() => run(tools.listLenses, { refs: [ref] })).toThrow(/was not returned/);
     }
   });
@@ -631,11 +631,21 @@ describe("owned lenses", () => {
 
   it("flags a lens the signed-in user owns in the card, table and model output, and no other", async () => {
     const lookup = build(owner);
-    const cards = await run(lookup.recommendLenses, { picks: [{ ref, reason: "r" }, { ref: other, reason: "r" }] });
+    const cards = await run(lookup.recommendLenses, { intro: "  Fast primes for low light.  ", picks: [{ ref, reason: "r" }, { ref: other, reason: "r" }] });
+    expect(cards.intro).toBe("Fast primes for low light.");
     expect(cards.recommendations.map((rec: { owned?: boolean }) => rec.owned)).toEqual([true, undefined]);
-    const cardText = await lookup.recommendLenses.toModelOutput!({ toolCallId: "c", input: { picks: [] }, output: cards });
+    const cardText = await lookup.recommendLenses.toModelOutput!({ toolCallId: "c", input: { intro: "Fast primes.", picks: [] }, output: cards });
+    expect(JSON.stringify(cardText)).toMatch(/Intro shown above cards: \\"Fast primes for low light\.\\"/);
     expect(JSON.stringify(cardText)).toMatch(new RegExp(`${ref}[^,]*already owned`));
     expect(JSON.stringify(cardText)).not.toMatch(new RegExp(`${other}[^,]*already owned`));
+
+    // Stored historical tool outputs without intro still format cleanly.
+    const legacyText = await lookup.recommendLenses.toModelOutput!({
+      toolCallId: "legacy",
+      input: { intro: "", picks: [] },
+      output: { recommendations: cards.recommendations } as typeof cards,
+    });
+    expect(JSON.stringify(legacyText)).not.toContain("Intro shown above cards");
 
     const input = { refs: [ref, other], columns: ["weight" as const] };
     const table = await run(lookup.listLenses, input);
@@ -651,7 +661,7 @@ describe("owned lenses", () => {
     ["an unavailable profile", ownerData(async () => ({ known: false, reason: "unavailable" }))],
   ])("marks nothing, without an error, for %s", async (_name, data) => {
     const lookup = build(data);
-    const cards = await run(lookup.recommendLenses, { picks: [{ ref, reason: "r" }] });
+    const cards = await run(lookup.recommendLenses, { intro: "Solid options.", picks: [{ ref, reason: "r" }] });
     expect(cards.recommendations[0]).not.toHaveProperty("owned");
     const table = await run(lookup.listLenses, { refs: [ref] });
     expect(table.lenses[0]).not.toHaveProperty("owned");
@@ -887,11 +897,13 @@ describe("inspectLensImages and showLensImages split", () => {
 });
 
 describe("recommendLenses deck cap", () => {
-  it("accepts up to six picks and rejects seven", () => {
+  it("accepts up to six picks, requires a non-empty intro, and rejects seven", () => {
     const schema = tools.recommendLenses.inputSchema as z.ZodType;
     const refs = getLensesByMount("X", "en").slice(0, 7).map((lens) => lensRef(lens.id));
-    expect(schema.safeParse({ picks: refs.slice(0, 6).map((ref) => ({ ref, reason: "solid choice" })) }).success).toBe(true);
-    expect(schema.safeParse({ picks: refs.map((ref) => ({ ref, reason: "too many" })) }).success).toBe(false);
+    expect(schema.safeParse({ intro: "Here are the top fits.", picks: refs.slice(0, 6).map((ref) => ({ ref, reason: "solid choice" })) }).success).toBe(true);
+    expect(schema.safeParse({ picks: refs.slice(0, 2).map((ref) => ({ ref, reason: "missing intro" })) }).success).toBe(false);
+    expect(schema.safeParse({ intro: "", picks: refs.slice(0, 2).map((ref) => ({ ref, reason: "empty intro" })) }).success).toBe(false);
+    expect(schema.safeParse({ intro: "Too many picks.", picks: refs.map((ref) => ({ ref, reason: "too many" })) }).success).toBe(false);
   });
 });
 
