@@ -89,6 +89,7 @@ function computeFenceFlags(lines: string[]): boolean[] {
 function parseStandaloneActionLine(
   line: string,
   canResolve: (action: ReplyAction) => boolean,
+  emptyLabelOnly = false,
 ): ReplyAction[] | null {
   const prefixMatch = line.match(LIST_PREFIX_RE);
   const rest = prefixMatch ? line.slice(prefixMatch[0].length) : line;
@@ -110,7 +111,7 @@ function parseStandaloneActionLine(
       return null;
     }
     const innerLabel = rest.slice(pos + 1, closeBracket);
-    if (innerLabel.includes("[") || innerLabel.includes("\n")) {
+    if ((emptyLabelOnly && innerLabel !== "") || innerLabel.includes("[") || innerLabel.includes("\n")) {
       return null;
     }
     const closeParen = rest.indexOf(")", closeBracket + 2);
@@ -241,6 +242,64 @@ export function extractReplyActions(
     }
   }
 
+  // Extract standalone empty-label action paragraphs emitted between prose paragraphs outside code fences.
+  const midDocActions: ReplyAction[] = [];
+  let prevKeptLineBlankOrStart = true;
+  let idx = 0;
+  while (idx < lastProseIdx) {
+    if (removedLineIndices.has(idx)) {
+      idx++;
+      continue;
+    }
+    if (lines[idx].trim() === "") {
+      prevKeptLineBlankOrStart = true;
+      idx++;
+      continue;
+    }
+
+    const blockStart = idx;
+    let blockEnd = idx;
+    while (blockEnd + 1 < lastProseIdx && lines[blockEnd + 1].trim() !== "") {
+      blockEnd++;
+    }
+
+    const blockActions: ReplyAction[] = [];
+    let isStandaloneEmptyActionBlock = prevKeptLineBlankOrStart && blockEnd + 1 < lastProseIdx && lines[blockEnd + 1].trim() === "";
+    if (isStandaloneEmptyActionBlock) {
+      for (let k = blockStart; k <= blockEnd; k++) {
+        if (fenceFlags[k]) {
+          isStandaloneEmptyActionBlock = false;
+          break;
+        }
+        const parsed = parseStandaloneActionLine(lines[k], canResolve, true);
+        if (!parsed) {
+          isStandaloneEmptyActionBlock = false;
+          break;
+        }
+        blockActions.push(...parsed);
+      }
+    }
+
+    if (isStandaloneEmptyActionBlock && blockActions.length > 0) {
+      midDocActions.push(...blockActions);
+      for (let k = blockStart; k <= blockEnd; k++) {
+        removedLineIndices.add(k);
+      }
+      // Collapse blank separator lines right after the removed paragraph so no gap remains.
+      let sep = blockEnd + 1;
+      while (sep < lastProseIdx && lines[sep].trim() === "") {
+        removedLineIndices.add(sep);
+        sep++;
+      }
+      mutated = true;
+      idx = sep;
+      continue;
+    }
+
+    prevKeptLineBlankOrStart = false;
+    idx = blockEnd + 1;
+  }
+
   if (!mutated) {
     return { markdown, actions: [] };
   }
@@ -251,6 +310,7 @@ export function extractReplyActions(
   }
 
   const orderedActions = dedupeReplyActions([
+    ...midDocActions,
     ...inlineTrailingActions,
     ...trailingLineBlocks.reverse().flat(),
   ]);

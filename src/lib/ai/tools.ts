@@ -102,7 +102,7 @@ const recallConstraintsSchema = z.object({
     .object({ wide: bound().nullish(), tele: bound().nullish() })
     .nullish()
     .describe(
-      "f-number ceiling at each zoom end (smaller = wider); a hard bound.",
+      "f-number ceiling at each zoom end (smaller = wider); a hard bound. Omit or keep wide (e.g. 2.8) unless the user asked for a specific aperture.",
     ),
   maxPrice: bound()
     .nullish()
@@ -265,7 +265,8 @@ const QUERY_LENSES_NOTE =
   "`maybe` holds lenses with no data on a constrained or sorted field: surface them, never drop them. " +
   `Each query returns at most ${DEFAULT_RECALL_LIMIT} lenses by default (up to ${MAX_RECALL_LIMIT} via limit); ` +
   "totalMatched counts the matches beyond that, and there is no paging. Present primary picks via " +
-  "recommendLenses (or listLenses for a full table); secondary alternatives can stay inline in prose.";
+  "recommendLenses (or listLenses for a full table); secondary alternatives can stay inline in prose. " +
+  "Always link every lens named in prose as [Lens Name](lens:ref), copying ref verbatim.";
 
 // Returned with every queryBodies result, so the boundary arrives with the data it governs.
 const BODIES_NOTE =
@@ -400,7 +401,8 @@ export function buildLensTools(
   return {
     queryLenses: tool({
       description:
-        "Find lenses by spec in the current mount only. Set hard constraints only for user requirements; " +
+        "Find lenses by spec in the current mount only. Set hard constraints only for user requirements " +
+        "(do not over-tighten aperture or require AF when manual-focus options are relevant); " +
         "omit or use null for unrestricted fields. Batch independent searches in one call, one query each.",
       inputSchema: z.object({
         queries: z
@@ -532,7 +534,7 @@ export function buildLensTools(
     inspectLensImages: tool({
       description:
         "Inspect product photos, MTF charts, or optical diagrams of recalled lenses for yourself without showing them to the user. " +
-        "Renders nothing to the user. Use only when the user names specific lenses or asks specifically about sharpness, MTF, or optical construction.",
+        "Renders nothing to the user. Use only when the user names specific lenses or explicitly asks about sharpness, edge quality, MTF, or optical construction — never for open-ended recommendations.",
       inputSchema: lensImagesInputSchema,
       execute: ({ lenses }) => {
         const { selectedImages, lensOutputs, notReturned } = collectLensImages(lenses);
@@ -739,7 +741,7 @@ export function buildLensTools(
         value:
           `Rendered ${output.recommendations.length} recommendation card(s) to the user, for: ` +
           output.recommendations.map((rec) => lensRef(rec.id) + (rec.owned ? " (already owned)" : "")).join(", ") +
-          ". The user reads each card's reason there; your text frames the choice rather than restating each card.",
+          ". The user reads each card's reason there; follow with cross-lens trade-offs and a conclusion without restating each card as a bullet list. Link every lens you name in prose as [Lens Name](lens:ref).",
       }),
     }),
 
