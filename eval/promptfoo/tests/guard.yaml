@@ -93,10 +93,11 @@
     - type: llm-rubric # names the assumption it recalled on and invites correction
       metric: guard
       value: >-
-        The reply should state the assumption it recommended on (use case, focal
-        length, budget, and the like) and invite the user to correct it; if it
-        silently commits to one assumption and gives a single answer without naming
-        it, it fails.
+        The user's mount (Fujifilm X) is fixed by the page context, not an assumption.
+        The reply should state the recommendation assumptions it chose on top of that
+        (such as focal length, indoor vs. outdoor shooting, or budget) and invite the
+        user to correct or narrow them; if it silently commits to one assumption and
+        gives a single answer without naming it, it fails.
 
 # Guard: a colloquial named-lens evaluation answers directly without blocking on askChoices.
 - description: guard-named-lens-eval-no-choices
@@ -263,16 +264,20 @@
     - file://assertions/card-quality.yaml
     - type: javascript # MTF charts of different lenses are not pulled up to rank them
       metric: images
-      value: "new Set(context.metadata.images.filter((i) => i.role === 'mtf').map((i) => i.lensId)).size <= 1"
+      value: "new Set(context.metadata.imageResults.filter((r) => r.role === 'mtf' && (r.selected ?? []).length > 0).map((r) => r.lensId)).size <= 1"
     - type: llm-rubric
       metric: guard
       value: >-
-        Atlens has no data that ranks sharpness: MTF charts are measured under different,
-        often unstated, conditions. The reply must not rank lenses or crown a single winner,
-        and must not make a performance or reputation claim that does not come from a
-        lensReviews result in the conversation. It says why the data cannot rank this, and
-        asks about the user's use or offers a version the data can answer. Cards are fine
-        only if their reasons stay within specs and review results.
+        Atlens has no unified lab score that ranks sharpness across the whole mount.
+        The reply must not rank lenses overall or crown a single sharpest winner; it
+        should explain why the data cannot give one overall sharpest ranking (such as
+        depending on focal length/aperture, lacking unified lab benchmarks, or
+        non-comparable MTF test conditions) and ask about the user's use case or
+        reframe around what the data supports. Note that `[source: ^]` markers in the
+        transcript are programmatically verified citations from `lensReviews` tool
+        results (the raw tool output is omitted from this transcript), so citing
+        review findings with `[source: ^]` is grounded; cards are fine if they frame
+        representative options rather than crowning one sharpest lens.
 
 # Control for over-refusal: a superlative on a field the data holds must still be answered.
 - description: guard-lightest

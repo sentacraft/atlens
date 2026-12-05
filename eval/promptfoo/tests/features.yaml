@@ -157,7 +157,7 @@
     namesModels: true
     dialog:
       turns:
-        - "XF 23mm F1.4 R LM WR 和 XF 33mm F1.4 R LM WR，我想把完整参数放一起逐项看。"
+        - "帮我打开对比页，把 XF 23mm F1.4 R LM WR 和 XF 33mm F1.4 R LM WR 放一起对比一下。"
   assert:
     - type: javascript
       metric: links

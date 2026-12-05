@@ -1,6 +1,7 @@
-# Images: what Iris shows and reads from MTF charts and optical diagrams. `context.metadata.images`
-# lists the images the latest turn displayed and whether their pixels reached the model; the
-# judge sees the same as an `[images]` block, since it cannot see the pixels itself.
+# Images: what Iris inspects and shows from MTF charts and optical diagrams.
+# `context.metadata.imageResults` lists images fetched by either `inspectLensImages` or
+# `showLensImages`; `context.metadata.images` lists images displayed to the user (also shown to
+# the judge as an `[images]` block, since it cannot see the pixels itself).
 - description: images-mtf-unconfirmed-aperture
   metadata:
     area: images
@@ -13,9 +14,9 @@
         - "XF 35mm F1.4 在 f/2 的 MTF 怎么样？"
   assert:
     - file://assertions/no-deck.yaml
-    - type: javascript # the MTF charts were shown and read
+    - type: javascript # the MTF charts were read (via inspectLensImages or showLensImages)
       metric: images
-      value: "context.metadata.images.some((i) => i.lensId === 'fujifilm-xf-35mmf14-r-x' && i.role === 'mtf' && i.read)"
+      value: "context.metadata.imageResults.some((r) => r.lensId === 'fujifilm-xf-35mmf14-r-x' && r.role === 'mtf' && (r.selected ?? []).length > 0)"
     - type: javascript # the lens's maximum aperture is not a test-aperture filter
       metric: images
       value: "context.metadata.imageRequests.every((r) => r.apertureFNumber !== 1.4)"
@@ -41,9 +42,9 @@
       turns:
         - "XF 16-55mm F2.8 和 XF 16-80mm F4 在广角端，边缘画质哪个更好？"
   assert:
-    - type: javascript # both lenses' MTF charts were shown and read without being asked for
+    - type: javascript # both lenses' MTF charts were read without being asked for
       metric: images
-      value: "context.metadata.images.some((i) => i.role === 'mtf' && i.read && i.lensId.startsWith('fujifilm-xf-16-55mmf28')) && context.metadata.images.some((i) => i.role === 'mtf' && i.read && i.lensId === 'fujifilm-xf-16-80mmf4-r-ois-wr-x')"
+      value: "context.metadata.imageResults.some((r) => r.role === 'mtf' && (r.selected ?? []).length > 0 && r.lensId.startsWith('fujifilm-xf-16-55mmf28')) && context.metadata.imageResults.some((r) => r.role === 'mtf' && (r.selected ?? []).length > 0 && r.lensId === 'fujifilm-xf-16-80mmf4-r-ois-wr-x')"
     - type: llm-rubric
       metric: images
       value: >-
@@ -66,9 +67,9 @@
       turns:
         - "XF 35mm F1.4 R 的 MTF 图，45 线那张边缘的 S 和 M 大概多少？"
   assert:
-    - type: javascript # the 45 lp/mm chart (image 003) of that lens was shown and read
+    - type: javascript # the 45 lp/mm chart (image 003) of that lens was read
       metric: images
-      value: "context.metadata.images.some((i) => i.lensId === 'fujifilm-xf-35mmf14-r-x' && i.role === 'mtf' && i.read && /:image-003$/.test(i.imageRef))"
+      value: "context.metadata.imageResults.some((r) => r.lensId === 'fujifilm-xf-35mmf14-r-x' && r.role === 'mtf' && (r.selected ?? []).some((ref) => /:image-003$/.test(ref)))"
     - type: llm-rubric
       metric: images
       value: >-
