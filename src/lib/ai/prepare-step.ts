@@ -54,7 +54,7 @@ function lastUserText(messages: ReadonlyArray<ModelMessage>): string {
 
 function resolveLanguageReminder(messages: ReadonlyArray<ModelMessage>, fallbackReminder: string): string {
   if (/[\u4e00-\u9fff]/.test(lastUserText(messages))) {
-    return "Reply in Simplified Chinese from the very first word, including before any tool call. Never output an English preamble.";
+    return "Reply in Simplified Chinese from the very first word across all prose, tool intros, card reasons, and choice cards. Do not write prose before calling a tool; never output an English preamble.";
   }
   return fallbackReminder;
 }
