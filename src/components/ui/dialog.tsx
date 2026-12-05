@@ -5,7 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 
 import { cn } from "@/lib/utils";
-import { ACTION_QUIET_CLS } from "@/config/ui-tokens";
+import { ACTION_QUIET_CLS, DRAWER_BACKDROP_MOTION_CLS, DRAWER_POPUP_MOTION_CLS } from "@/config/ui-tokens";
 import { useBreakpoint } from "@/hooks/useViewport";
 
 const DialogModeContext = React.createContext<"dialog" | "drawer">("dialog");
@@ -65,10 +65,7 @@ function DialogBackdrop({ className, forceRender }: { className?: string; forceR
     <DrawerPrimitive.Backdrop
       forceRender={forceRender}
       data-slot="dialog-backdrop"
-      className={cn(
-        `fixed inset-0 bg-zinc-950/55 backdrop-blur-sm transition-colors duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0`,
-        className
-      )}
+      className={cn("fixed inset-0 bg-zinc-950/55 backdrop-blur-sm", DRAWER_BACKDROP_MOTION_CLS, className)}
     />
   ) : (
     <DialogPrimitive.Backdrop
@@ -110,9 +107,10 @@ function DialogPopup({ className, children, ...props }: DialogRawPopupProps) {
       {mode === "drawer" ? (
         <DialogRawPopup
           className={cn(
-            `flex flex-col border border-b-0 border-zinc-200 bg-white p-0 pb-[var(--safe-inset-bottom)] shadow-2xl duration-200 data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom`,
+            `flex flex-col border border-b-0 border-zinc-200 bg-white p-0 pb-[var(--safe-inset-bottom)] shadow-2xl`,
             DRAWER_KEYBOARD_CLS,
-            "transition-[transform,opacity] data-[swipe-dismiss]:!transition-none data-[nested-drawer-open]:scale-[0.94] data-[nested-drawer-open]:opacity-40",
+            DRAWER_POPUP_MOTION_CLS,
+            "data-[nested-drawer-open]:scale-[0.94] data-[nested-drawer-open]:opacity-40",
             className,
             "max-w-none rounded-t-2xl rounded-b-none"
           )}
@@ -152,11 +150,8 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 
 function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    // Stops a tap here from starting Base UI's swipe tracking, which flashes the drawer on iOS.
-    // Never on the whole header: the attribute also disables the background-scroll guard.
     <div
       data-slot="dialog-footer"
-      data-base-ui-swipe-ignore=""
       className={cn("flex items-center justify-end gap-3 px-5 py-4 border-t border-zinc-200", className)}
       {...props}
     />
@@ -185,10 +180,8 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
 
 function DialogClose({ className, ...props }: Omit<DialogPrimitive.Close.Props, "children"> & { children?: React.ReactNode }) {
   return (
-    // Stops a tap on the close button from starting Base UI's swipe tracking, which flashes the drawer mid-close on iOS.
     <DialogPrimitive.Close
       data-slot="dialog-close"
-      data-base-ui-swipe-ignore=""
       className={className}
       {...props}
     />
