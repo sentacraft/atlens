@@ -185,8 +185,10 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
 
 function DialogClose({ className, ...props }: Omit<DialogPrimitive.Close.Props, "children"> & { children?: React.ReactNode }) {
   return (
+    // Stops a tap on the close button from starting Base UI's swipe tracking, which flashes the drawer mid-close on iOS.
     <DialogPrimitive.Close
       data-slot="dialog-close"
+      data-base-ui-swipe-ignore=""
       className={className}
       {...props}
     />

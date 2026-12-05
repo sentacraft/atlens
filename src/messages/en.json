@@ -408,7 +408,7 @@
       "readOriginal": "Read the original",
       "catalogName": "Atlens lens catalog",
       "catalogScope": "specs and prices",
-      "catalogLink": "How the data is made",
+      "catalogLink": "About the data",
       "marker": "Source {number}: {site}",
       "bodiesSeparator": ", ",
       "testedOn": "Shot on {bodies}"

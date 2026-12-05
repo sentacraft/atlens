@@ -179,6 +179,7 @@ export default function ReviewSearchChip({
             </div>
             <Drawer.Close
               aria-label={t("close")}
+              data-base-ui-swipe-ignore=""
               className="absolute top-2 right-2 grid size-11 place-items-center rounded-full text-zinc-600 hover:bg-zinc-100"
             >
               <X className="size-[18px]" aria-hidden />

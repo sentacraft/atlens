@@ -408,10 +408,10 @@
       "readOriginal": "阅读原文",
       "catalogName": "Atlens 镜头库",
       "catalogScope": "规格和价格",
-      "catalogLink": "数据是怎么来的",
+      "catalogLink": "数据说明",
       "marker": "来源 {number}：{site}",
       "bodiesSeparator": "、",
-      "testedOn": "用 {bodies} 测试"
+      "testedOn": "{bodies} 实测"
     },
     "responseFeedback": {
       "prompt": "这个回答有帮助吗？",
