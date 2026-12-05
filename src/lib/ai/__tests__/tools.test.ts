@@ -5,6 +5,7 @@ import zh from "@/messages/zh.json";
 import { systemPrompt } from "../system-prompt";
 import { convertToModelMessages, type UIMessage } from "ai";
 import { buildLensTools, countShownFigures, earlierMtfCharts, type ToolData, seedRecalledRefs } from "../tools";
+import { LEAD_TOOLS } from "../presentation-lead";
 import { getLensesByMount } from "@/lib/lens/data";
 import { lensRef, sourceRef } from "../lens-ref";
 
@@ -544,16 +545,59 @@ describe("queryBodies", () => {
   });
 });
 
-it("sends the model the cell values a table shows, with the caption", async () => {
+it("sends the model the cell values a table shows, with the intro", async () => {
   const ref = lensRef("fujifilm-xf-35mmf14-r-x");
   const lookup = buildLensTools("X", "en", (brand) => brand, GUEST, new Set([ref]));
-  const input = { refs: [ref], columns: ["lensConfiguration" as const], caption: "Construction" };
+  const input = { intro: "  Construction.  ", refs: [ref], columns: ["lensConfiguration" as const] };
   const output = await run(lookup.listLenses, input);
   const projected = await lookup.listLenses.toModelOutput!({ toolCallId: "table", input, output });
   if (projected.type !== "text") { throw new Error("Expected table summary"); }
   const { presentation } = JSON.parse(projected.value);
-  expect(presentation).toMatchObject({ caption: "Construction", table: { lensRefs: [ref], columns: ["lensConfiguration"] } });
+  expect(output.intro).toBe("Construction.");
+  expect(presentation.introNote).toContain('Intro shown above the table: "Construction."');
+  expect(presentation.table).toMatchObject({ lensRefs: [ref], columns: ["lensConfiguration"] });
   expect(presentation.table.lenses).toEqual([{ ref, name: expect.any(String), values: { lensConfiguration: expect.stringMatching(/\d/) } }]);
+});
+
+describe("the intro of a lead tool", () => {
+  const ref = lensRef("fujifilm-xf-35mmf14-r-x");
+  const build = () => buildLensTools("X", "en", (brand) => brand, GUEST, new Set([ref]));
+  const keysOf = (schema: unknown) => Object.keys(z.toJSONSchema(schema as z.ZodType).properties ?? {});
+
+  it("comes first in each lead tool's input, so it streams first, and is on no other tool", () => {
+    const withIntro = Object.entries(build()).filter(([, tool]) => keysOf(tool.inputSchema).includes("intro"));
+    expect(withIntro.map(([name]) => name).sort()).toEqual([...LEAD_TOOLS].sort());
+    for (const [, tool] of withIntro) {
+      expect(keysOf(tool.inputSchema)[0]).toBe("intro");
+    }
+  });
+
+  it("reaches the model as shown above a stored table that held it as a caption", async () => {
+    const lookup = build();
+    const output = await run(lookup.listLenses, { refs: [ref] });
+    expect(output).not.toHaveProperty("intro");
+    const projected = await lookup.listLenses.toModelOutput!({
+      toolCallId: "t",
+      input: { refs: [ref] },
+      output: { ...output, caption: "Old caption" } as typeof output,
+    });
+    if (projected.type !== "text") {throw new Error("Expected text");}
+    expect(JSON.parse(projected.value).presentation.introNote).toContain('Intro shown above the table: "Old caption"');
+  });
+
+  it("is trimmed on showLensImages and quoted back, and absent when blank", async () => {
+    const lookup = build();
+    const lenses = [{ ref, images: [{ role: "mtf" as const }] }];
+    const shown = await run(lookup.showLensImages, { intro: "  Compare the corners.  ", lenses });
+    expect(shown.intro).toBe("Compare the corners.");
+    const projected = await lookup.showLensImages.toModelOutput!({ toolCallId: "s", input: { lenses }, output: shown });
+    expect(JSON.stringify(projected)).toContain("Intro shown above the images");
+
+    const blank = await run(lookup.showLensImages, { intro: "   ", lenses });
+    expect(blank).not.toHaveProperty("intro");
+    const silent = await lookup.showLensImages.toModelOutput!({ toolCallId: "s2", input: { lenses }, output: blank });
+    expect(JSON.stringify(silent)).not.toContain("Intro shown above");
+  });
 });
 
 describe("recall results name the specs they leave out", () => {

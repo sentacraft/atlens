@@ -29,19 +29,19 @@ describe("LensTable expand button", () => {
   it("is offered when the table scrolls sideways and the chat can widen", () => {
     scroll.canScrollRight = true;
     const onExpand = vi.fn();
-    render(<LensTable lenses={lenses} columns={["weight"]} caption={null} onExpand={onExpand} />);
+    render(<LensTable lenses={lenses} columns={["weight"]} onExpand={onExpand} />);
     fireEvent.click(screen.getByRole("button", { name: "expand" }));
     expect(onExpand).toHaveBeenCalledOnce();
   });
 
   it("is hidden while the table fits", () => {
-    render(<LensTable lenses={lenses} columns={["weight"]} caption={null} onExpand={vi.fn()} />);
+    render(<LensTable lenses={lenses} columns={["weight"]} onExpand={vi.fn()} />);
     expect(screen.queryByRole("button", { name: "expand" })).toBeNull();
   });
 
   it("is hidden where the chat cannot widen", () => {
     scroll.canScrollRight = true;
-    render(<LensTable lenses={lenses} columns={["weight"]} caption={null} />);
+    render(<LensTable lenses={lenses} columns={["weight"]} />);
     expect(screen.queryByRole("button", { name: "expand" })).toBeNull();
   });
 });
@@ -52,7 +52,7 @@ describe("LensTable length and OIS columns", () => {
       .filter((lens) => lens.ois && lens.length?.mm != null)
       .slice(0, 1)
       .map((lens) => resolveLens(lens, "en", (brand) => brand));
-    render(<LensTable lenses={stabilized} columns={["length", "ois"]} caption={null} />);
+    render(<LensTable lenses={stabilized} columns={["length", "ois"]} />);
 
     expect(screen.getByRole("columnheader", { name: "length" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "ois" })).toBeTruthy();
@@ -65,7 +65,7 @@ describe("LensTable length and OIS columns", () => {
       .filter((lens) => !lens.ois)
       .slice(0, 1)
       .map((lens) => resolveLens(lens, "en", (brand) => brand));
-    render(<LensTable lenses={plain} columns={["ois"]} caption={null} />);
+    render(<LensTable lenses={plain} columns={["ois"]} />);
 
     expect(screen.getByText("no")).toBeTruthy();
   });
@@ -73,14 +73,14 @@ describe("LensTable length and OIS columns", () => {
 
 it("renders element counts and special glass in the construction column", () => {
   const lens = { ...lenses[0], lensConfiguration: { groups: 10, elements: 15, aspherical: 2, ed: 3 } };
-  render(<LensTable lenses={[lens]} columns={["lensConfiguration"]} caption={null} />);
+  render(<LensTable lenses={[lens]} columns={["lensConfiguration"]} />);
   expect(screen.getByRole("columnheader", { name: "lensConfiguration" })).toBeInTheDocument();
   expect(screen.getByRole("cell")).toHaveTextContent("10 lcGroups / 15 lcElements 2 lcAspherical · 3 lcEd");
 });
 
 describe("LensTable owned lenses", () => {
   it("marks an owned lens after its name, and no other row", () => {
-    render(<LensTable lenses={[{ ...lenses[0], owned: true }, lenses[1]]} columns={["weight"]} caption={null} />);
+    render(<LensTable lenses={[{ ...lenses[0], owned: true }, lenses[1]]} columns={["weight"]} />);
     const rows = screen.getAllByRole("row").slice(1);
     expect(within(rows[0]).getByText("owned")).toBeInTheDocument();
     expect(within(rows[1]).queryByText("owned")).toBeNull();

@@ -39,12 +39,10 @@ const NAME_CELL_CLS = "sticky left-0 z-[1] min-w-36 max-w-48 border-r border-zin
 export default function LensTable({
   lenses,
   columns,
-  caption,
   onExpand,
 }: {
   lenses: (ResolvedLens & { owned?: boolean })[];
   columns: LensTableColumn[];
-  caption: string | null;
   /** Widens the chat so the table fits; offered only while the table scrolls sideways. */
   onExpand?: () => void;
 }) {
@@ -72,20 +70,17 @@ export default function LensTable({
 
   return (
     <figure className="border-border bg-background my-1 w-full overflow-hidden rounded-xl border">
-      {caption || expandable ? (
-        <figcaption className="text-muted-foreground border-border flex items-center gap-2 border-b py-1.5 pr-1.5 pl-3.5 text-xs">
-          <span className="min-w-0 flex-1">{caption}</span>
-          {expandable ? (
-            <button
-              type="button"
-              onClick={onExpand}
-              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-            >
-              <Maximize2 className="size-3.5" aria-hidden />
-              {t("expand")}
-            </button>
-          ) : null}
-        </figcaption>
+      {expandable ? (
+        <div className="border-border flex justify-end border-b py-1.5 pr-1.5 text-xs">
+          <button
+            type="button"
+            onClick={onExpand}
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+          >
+            <Maximize2 className="size-3.5" aria-hidden />
+            {t("expand")}
+          </button>
+        </div>
       ) : null}
       <div ref={scrollRef} className="w-full overflow-x-auto">
         <table className="w-full border-collapse text-sm">

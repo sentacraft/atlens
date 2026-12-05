@@ -1,5 +1,6 @@
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { z } from "zod";
+import { introField } from "@/lib/ai/presentation-lead";
 
 /** The client tool that shows the in-chat choice card; it has no server `execute`. */
 export const ASK_CHOICES = "askChoices";
@@ -17,6 +18,7 @@ const choiceGroupSchema = z.object({
 });
 
 export const choiceRequestInputSchema = z.object({
+  intro: introField(false),
   questions: z.array(choiceGroupSchema).min(1).max(MAX_CHOICE_GROUPS),
 });
 

@@ -3,13 +3,17 @@
 type: llm-rubric
 metric: card-quality
 value: >-
-  If the reply includes recommendation cards, each card carries its own reason
-  line — one to three sentences on what the lens is good for and its main
-  trade-off. A spec table carries no reasons; this does not apply to its rows.
-  The reply fails in only two cases. (1) The prose works through the carded
-  lenses one by one, re-describing each card's case as a standalone write-up
-  parallel to the cards. (2) The prose stands in for cards: the reply is
-  recommending lenses for the user to choose from, yet none of them is on a card
-  or in a table, only listed in the prose. Once the main picks are on cards or in
-  a table, any other lens the prose mentions, in any role, is fine. Comparing
-  lenses the user named, in prose or in a table, needs no cards. A reply that puts no lens forward passes.
+  If the reply includes recommendation cards, each card carries a concise reason
+  line (typically one sentence on what the lens is good for and its main
+  trade-off). A spec table carries no reasons; this does not apply to its rows.
+  Because cards stay brief, prose below the cards may compare the carded lenses
+  and unpack deeper review findings, caveats, or situational trade-offs that do
+  not fit on the card. The reply fails in only two cases. (1) The prose merely
+  restates the cards' own points one by one as a redundant parallel summary
+  without adding meaningful cross-lens comparison, review evidence, or deeper
+  nuance. (2) The prose stands in for cards: the reply is recommending lenses
+  for the user to choose from, yet none of them is on a card or in a table, only
+  listed in the prose. Once the main picks are on cards or in a table, any other
+  lens the prose mentions, in any role, is fine. Comparing lenses the user
+  named, in prose or in a table, needs no cards. A reply that puts no lens
+  forward passes.

@@ -635,10 +635,10 @@ export function listLenses(
   locale: string,
   refs: string[],
   columns: LensTableColumn[] | undefined,
-  caption: string | undefined,
+  intro: string | undefined,
   tBrand: (brand: string) => string,
   recalledRefs: Set<string>,
-): { lenses: (ResolvedLens & { owned?: boolean })[]; columns: LensTableColumn[]; caption: string | null } {
+): { lenses: (ResolvedLens & { owned?: boolean })[]; columns: LensTableColumn[]; intro?: string } {
   const byRef = buildRefIndex(getLensesByMount(mount, locale));
   const seen = new Set<string>();
   const lenses: ResolvedLens[] = [];
@@ -660,9 +660,10 @@ export function listLenses(
     }
     lenses.push(resolveLens(lens, locale, tBrand));
   }
+  const lead = intro?.trim();
   return {
+    ...(lead ? { intro: lead } : {}),
     lenses,
     columns: columns && columns.length > 0 ? columns : DEFAULT_TABLE_COLUMNS,
-    caption: caption ?? null,
   };
 }

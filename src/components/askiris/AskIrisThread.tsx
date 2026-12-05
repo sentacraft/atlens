@@ -8,14 +8,11 @@ import {
 } from "ai";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import Iris from "@/components/iris/Iris";
-import AiTag from "@/components/iris/AiTag";
-import { IRIS_NAV } from "@/config/iris-config";
+import { useEffect, useState, type ReactNode } from "react";
 import Markdown from "@/components/askiris/Markdown";
 import ReplyActionBar from "@/components/askiris/ReplyActionBar";
 import { CitationsProvider, SourceList } from "@/components/askiris/ReviewSources";
-import RecommendationDeck from "@/components/askiris/RecommendationDeck";
+import RecommendationDeck, { type DeckItem } from "@/components/askiris/RecommendationDeck";
 import LensTable from "@/components/askiris/LensTable";
 import LensImageBlock from "@/components/askiris/LensImageBlock";
 import type { LensDetailDisplayImage } from "@/lib/ai/lens-detail-images";
@@ -28,6 +25,8 @@ import { SignInGate } from "@/components/askiris/SignInCard";
 import { signInGate } from "@/lib/ai/sign-in-gate";
 import { ASK_CHOICES, type ChoiceRequestInput, type ChoiceRequestOutput } from "@/lib/ai/choice-request";
 import { ASK_FOR_GEAR, type GearRequestInput, type GearRequestOutput } from "@/lib/ai/gear-request";
+import { completedPicks, LEAD_TOOLS, leadOf, streamingSafeMarkdown } from "@/lib/ai/presentation-lead";
+import type { LensLinkIndex } from "@/lib/ai/lens-ref";
 import type { LensSummary } from "@/lib/lens/data";
 import type { LensTableColumn, Recommendation, ResolvedLens } from "@/lib/ai/recall";
 import type { AskIrisUIMessage } from "@/lib/askiris/message-metadata";
@@ -90,20 +89,118 @@ export interface ChatCardBinding {
   signInReturnTo: () => string;
 }
 
-function ToolPart({
-  part,
-  debug,
-  cards,
-  latest,
-  onExpand,
-}: {
+interface ToolPartProps {
   part: ToolUIPart | DynamicToolUIPart;
   debug: boolean;
   cards?: ChatCardBinding;
   /** The part belongs to the newest message and no reply is streaming. */
   latest: boolean;
+  /** The part belongs to the reply now streaming. */
+  streaming: boolean;
   onExpand?: () => void;
-}) {
+}
+
+function pendingDeckItems(input: unknown, lenses: LensLinkIndex | undefined): DeckItem[] {
+  return completedPicks(input).flatMap(({ ref, reason }) => {
+    const lens = lenses?.[ref];
+    return lens
+      ? [{ id: lens.id, mount: lens.mount, name: lens.name, reason: streamingSafeMarkdown(reason), pending: true }]
+      : [];
+  });
+}
+
+/** A call to one of LEAD_TOOLS: its intro shows as it streams, above what the tool presents. */
+function LeadToolPart({ part, debug, cards, latest, streaming, onExpand }: ToolPartProps) {
+  const targets = useChatLinkTargets();
+  // Fixed at mount, so the cards of a stored reply never animate in.
+  const [animate] = useState(streaming);
+  // The model retries a failed call with a new intro, so none of the failed one stays on screen.
+  if (part.state === "output-error") {
+    return debug ? <ToolTrace part={part} /> : null;
+  }
+  const name = getToolName(part);
+  // An aborted turn stores unfinished tool calls that ignoreIncompleteToolCalls drops next turn;
+  // only askChoices legitimately pauses at input-available while waiting for the user.
+  if (!streaming && part.state !== "output-available" && !(name === ASK_CHOICES && part.state === "input-available")) {
+    return debug ? <ToolTrace part={part} /> : null;
+  }
+  const lead = leadOf(part);
+  const prose = lead && (streaming || part.state === "input-streaming") ? streamingSafeMarkdown(lead) : lead;
+
+  // Every state returns this same shape, so React updates the cards in place as the call completes.
+  let body: ReactNode = null;
+  switch (name) {
+    case "recommendLenses": {
+      const items =
+        part.state === "output-available"
+          ? (part.output as { recommendations: Recommendation[] }).recommendations
+          : part.state === "input-streaming" || part.state === "input-available"
+            ? pendingDeckItems(part.input, targets?.lenses)
+            : [];
+      if (items.length > 0) {
+        body = (
+          <div className="mb-4 w-full">
+            <RecommendationDeck items={items} animate={animate} />
+          </div>
+        );
+      }
+      break;
+    }
+    case "showLensImages": {
+      if (part.state === "output-available") {
+        const { displayImages } = part.output as { displayImages?: LensDetailDisplayImage[] };
+        if (displayImages?.length) {body = <LensImageBlock images={displayImages} />;}
+      }
+      break;
+    }
+    case "listLenses": {
+      if (part.state === "output-available") {
+        const { lenses, columns } = part.output as {
+          lenses: (ResolvedLens & { owned?: boolean })[];
+          columns: LensTableColumn[];
+        };
+        body = (
+          <div className="mb-4 w-full">
+            <LensTable lenses={lenses} columns={columns} onExpand={onExpand} />
+          </div>
+        );
+      }
+      break;
+    }
+    case ASK_CHOICES: {
+      if (cards && (part.state === "input-available" || part.state === "output-available")) {
+        body = (
+          <div className="w-full px-1">
+            <ChoiceCard
+              input={(part.input ?? { questions: [] }) as ChoiceRequestInput}
+              output={part.state === "output-available" ? (part.output as ChoiceRequestOutput) : undefined}
+              active={latest}
+              onAnswer={(output) => cards.answerChoices(part.toolCallId, output)}
+            />
+          </div>
+        );
+      }
+      break;
+    }
+  }
+
+  return (
+    <>
+      {prose ? (
+        <div className="text-foreground w-full px-1 text-sm">
+          <Markdown>{prose}</Markdown>
+        </div>
+      ) : null}
+      {body ?? (debug ? <ToolTrace part={part} /> : null)}
+    </>
+  );
+}
+
+function ToolPart(props: ToolPartProps) {
+  const { part, debug, cards, latest } = props;
+  if (LEAD_TOOLS.has(getToolName(part))) {
+    return <LeadToolPart {...props} />;
+  }
   if (getToolName(part) === ASK_FOR_GEAR && cards && (part.state === "input-available" || part.state === "output-available")) {
     return (
       <div className="w-full px-1">
@@ -114,18 +211,6 @@ function ToolPart({
           lenses={cards.lenses}
           signInReturnTo={cards.signInReturnTo}
           onAnswer={(output) => cards.answerGear(part.toolCallId, output)}
-        />
-      </div>
-    );
-  }
-  if (getToolName(part) === ASK_CHOICES && cards && (part.state === "input-available" || part.state === "output-available")) {
-    return (
-      <div className="w-full px-1">
-        <ChoiceCard
-          input={(part.input ?? { questions: [] }) as ChoiceRequestInput}
-          output={part.state === "output-available" ? (part.output as ChoiceRequestOutput) : undefined}
-          active={latest}
-          onAnswer={(output) => cards.answerChoices(part.toolCallId, output)}
         />
       </div>
     );
@@ -145,44 +230,8 @@ function ToolPart({
       </div>
     );
   }
-  if (part.state === "output-available") {
-    switch (getToolName(part)) {
-      case "prepareFeedback":
-        return <div className="w-full px-1"><FeedbackCard draft={part.output as FeedbackDraft} /></div>;
-      case "recommendLenses": {
-        const { intro, recommendations } = part.output as { intro?: string; recommendations: Recommendation[] };
-        const trimmedIntro = intro?.trim();
-        return (
-          <>
-            {trimmedIntro ? (
-              <div className="text-foreground w-full px-1 text-sm">
-                <Markdown>{trimmedIntro}</Markdown>
-              </div>
-            ) : null}
-            <div className="mb-4 w-full">
-              <RecommendationDeck recommendations={recommendations} />
-            </div>
-          </>
-        );
-      }
-      case "showLensImages": {
-        const { displayImages } = part.output as { displayImages?: LensDetailDisplayImage[] };
-        if (displayImages?.length) {return <LensImageBlock images={displayImages} />;}
-        break;
-      }
-      case "listLenses": {
-        const { lenses, columns, caption } = part.output as {
-          lenses: (ResolvedLens & { owned?: boolean })[];
-          columns: LensTableColumn[];
-          caption: string | null;
-        };
-        return (
-          <div className="mb-4 w-full">
-            <LensTable lenses={lenses} columns={columns} caption={caption} onExpand={onExpand} />
-          </div>
-        );
-      }
-    }
+  if (part.state === "output-available" && getToolName(part) === "prepareFeedback") {
+    return <div className="w-full px-1"><FeedbackCard draft={part.output as FeedbackDraft} /></div>;
   }
   return debug ? <ToolTrace part={part} /> : null;
 }
@@ -211,7 +260,8 @@ function activityKey(messages: AskIrisUIMessage[], busy: boolean, debug: boolean
   }
   const last = messages[messages.length - 1];
   const lastPart = last.parts[last.parts.length - 1];
-  if (last.role !== "user" && lastPart?.type === "text") {
+  // Streaming text, or a tool's lead, already shows the reply moving.
+  if (last.role !== "user" && (lastPart?.type === "text" || leadOf(lastPart))) {
     return null;
   }
   // Between tool steps the last tool's label stays; only the start of a turn, before any tool, thinks.
@@ -280,6 +330,7 @@ export default function AskIrisThread({
           citations && !isStreamingResponse && !isFailedResponse && (citations.list.length > 0 || hasCatalog),
         );
         const showFeedback = Boolean(!isUser && turnId && !isStreamingResponse && !isFailedResponse && !awaitingUser);
+        const modelLabel = !isUser && !isStreamingResponse && !isFailedResponse ? (message.metadata?.model ?? null) : null;
         const rawActions: ReplyAction[] = [];
         const canResolve = targets
           ? (action: ReplyAction) => canResolveReplyAction(action, targets.lenses)
@@ -313,7 +364,15 @@ export default function AskIrisThread({
           }
           if (isToolUIPart(part)) {
             return (
-              <ToolPart key={key} part={part} debug={debug} cards={cards} latest={isLatest && !busy} onExpand={onExpand} />
+              <ToolPart
+                key={key}
+                part={part}
+                debug={debug}
+                cards={cards}
+                latest={isLatest && !busy}
+                streaming={isStreamingResponse}
+                onExpand={onExpand}
+              />
             );
           }
           return null;
@@ -322,28 +381,18 @@ export default function AskIrisThread({
         return (
           <div
             key={message.id}
-            className={`flex flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}
+            // empty:hidden avoids a 16px space-y-4 gap while an assistant message holds only hidden tool calls.
+            className={`flex flex-col gap-1 empty:hidden ${isUser ? "items-end" : "items-start"}`}
           >
             <CitationsProvider citations={citations ?? NO_CITATIONS}>
-            {isUser ? null : (
-              <div className="flex items-center gap-1.5 px-1">
-                <span className="border-border bg-background inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border">
-                  <Iris config={IRIS_NAV} uid={`iris-${message.id}`} size={14} />
-                </span>
-                <span className="text-xs font-medium">Iris</span>
-                <AiTag />
-                {message.metadata?.model ? (
-                  <span className="font-mono text-[10px] text-zinc-400">{message.metadata.model}</span>
-                ) : null}
-              </div>
-            )}
             {renderedParts}
             </CitationsProvider>
             {!isUser ? <ReplyActionBar actions={replyActions} /> : null}
-            {showSources || showFeedback ? (
+            {showSources || showFeedback || modelLabel ? (
               <div className="mt-2.5 flex w-full flex-col gap-2.5 border-t border-zinc-100 px-1 pt-2.5">
                 {showSources && citations ? <SourceList list={citations.list} catalog={hasCatalog} /> : null}
                 {showFeedback ? <ResponseFeedback responseMessageId={message.id} /> : null}
+                {modelLabel ? <span className="font-mono text-[10px] text-zinc-400">{modelLabel}</span> : null}
               </div>
             ) : null}
           </div>

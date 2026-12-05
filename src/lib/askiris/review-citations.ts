@@ -1,4 +1,5 @@
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
+import { leadOf } from "@/lib/ai/presentation-lead";
 import type { LensReviewSource } from "@/lib/lens/reviews";
 
 /** What a citation marker and its card show of a review source. */
@@ -57,16 +58,7 @@ export function messageCitations(messages: UIMessage[], index: number): Citation
   }
   const message = messages[index];
   const text = message.parts
-    .map((part) => {
-      if (part.type === "text") {
-        return part.text;
-      }
-      if (isToolUIPart(part) && getToolName(part) === "recommendLenses" && part.state === "output-available") {
-        const intro = (part.output as { intro?: unknown } | undefined)?.intro;
-        return typeof intro === "string" ? intro : "";
-      }
-      return "";
-    })
+    .map((part) => (part.type === "text" ? part.text : (leadOf(part) ?? "")))
     .join("\n");
   const cited = [...text.matchAll(SOURCE_LINK_RE)].map((match) => match[1]);
   return numberSources([...new Set(cited)], [...known.values()]);

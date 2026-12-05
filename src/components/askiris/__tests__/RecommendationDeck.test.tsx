@@ -20,7 +20,7 @@ const [first, second] = getLensesByMount("X", "en").slice(0, 2).map((lens, i): R
 
 describe("RecommendationDeck owned lenses", () => {
   it("marks a card whose lens the user owns, on its image, and no other card", () => {
-    render(<RecommendationDeck recommendations={[{ ...first, owned: true }, second]} />);
+    render(<RecommendationDeck items={[{ ...first, owned: true }, second]} animate={false} />);
     const ownedMarks = screen.getAllByRole("img", { name: "owned" });
     expect(ownedMarks).toHaveLength(1);
     const owned = ownedMarks[0].closest("div.relative") as HTMLElement;

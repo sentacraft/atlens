@@ -31,6 +31,7 @@ import type { MtfChart } from "@/lib/ai/mtf-comparison";
 import { buildLensTools, countShownFigures, earlierMtfCharts, seedRecalledRefs } from "@/lib/ai/tools";
 import { loadLensReviews } from "@/lib/lens/reviews-repository";
 import { withRepeatedFailureNotice } from "@/lib/ai/repeated-tool-failure";
+import { repairMalformedToolCall } from "@/lib/ai/repair-tool-call";
 import { createPrepareStep } from "@/lib/ai/prepare-step";
 import { checkIrisQuota, recordIrisTurn, type IrisQuotaUser } from "@/lib/ai/iris-quota";
 import { clientIp, isBypassed, isRateLimited } from "@/lib/rate-limit";
@@ -359,6 +360,7 @@ export async function POST(req: NextRequest) {
     allowSystemInMessages: true,
     tools,
     activeTools,
+    repairToolCall: repairMalformedToolCall,
     toolApproval: signInApproval(gearAccess === "account" || testFavorites !== undefined),
     stopWhen: stepCountIs(STEP_BUDGET),
     // req.signal only fires on Workers with the enable_request_signal compatibility flag.
