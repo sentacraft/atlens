@@ -408,7 +408,7 @@
       "readOriginal": "Read the original",
       "catalogName": "Atlens lens catalog",
       "catalogScope": "specs and prices",
-      "catalogLink": "About the data",
+      "catalogLink": "How we source data",
       "marker": "Source {number}: {site}",
       "bodiesSeparator": ", ",
       "testedOn": "Shot on {bodies}"
@@ -599,7 +599,7 @@
     "label": "Source",
     "trust": "Not AI-generated",
     "inline": "From official manufacturer materials · Not AI-generated",
-    "note": "These specs are not AI-generated. They come from what the manufacturer officially publishes; AI only files that text into one format and never makes up a value. I review every lens before it goes live. <link>How the data is made</link>"
+    "note": "These specs are not AI-generated. They come from what the manufacturer officially publishes; AI only files that text into one format and never makes up a value. I review every lens before it goes live. <link>How we source data</link>"
   },
   "LensDetail": {
     "opticalImages": {
