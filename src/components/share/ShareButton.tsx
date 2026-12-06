@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Share2, Copy, Check, Download, Loader2, Expand } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CHIP_ACTIVE_CLS, CHIP_BASE_CLS, CHIP_IDLE_CLS, SEGMENTED_INDICATOR_CLS, SEGMENTED_LIST_CLS, SEGMENTED_TAB_CLS, UTILITY_BTN_CLS } from "@/config/ui-tokens";
+import { CHIP_ACTIVE_CLS, CHIP_BASE_CLS, CHIP_IDLE_CLS, DRAWER_BACKDROP_MOTION_CLS, DRAWER_POPUP_MOTION_CLS, SEGMENTED_INDICATOR_CLS, SEGMENTED_LIST_CLS, SEGMENTED_TAB_CLS, UTILITY_BTN_CLS } from "@/config/ui-tokens";
 import { rasterizePoster } from "@/lib/share-image";
 import { track } from "@/lib/analytics/analytics";
 import { useShareCapabilities } from "@/hooks/useShareCapabilities";
@@ -411,11 +411,12 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
       </Drawer.Trigger>
       <Drawer.Portal>
         <Drawer.Backdrop className={cn(
-          `fixed inset-0 transition-colors duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0`,
+          "fixed inset-0",
+          DRAWER_BACKDROP_MOTION_CLS,
           lightbox.open ? "bg-transparent" : "bg-black/40"
         )} />
         <Drawer.Viewport>
-          <Drawer.Popup className={`fixed inset-x-0 bottom-0 max-h-[calc(var(--app-height)*0.85)] flex flex-col rounded-t-2xl bg-white pb-[var(--safe-inset-bottom)] ring-1 ring-zinc-200 duration-200 data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom`}>
+          <Drawer.Popup className={cn("fixed inset-x-0 bottom-0 max-h-[calc(var(--app-height)*0.85)] flex flex-col rounded-t-2xl bg-white pb-[var(--safe-inset-bottom)] ring-1 ring-zinc-200", DRAWER_POPUP_MOTION_CLS)}>
             <div className="flex shrink-0 touch-none justify-center pb-1 pt-3">
               <div className="h-1 w-10 rounded-full bg-zinc-300" />
             </div>

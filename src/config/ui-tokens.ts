@@ -177,6 +177,16 @@ export const REVIEW_VERDICT_CHIP_CLS = {
   mixed: "bg-zinc-100 text-zinc-600",
 } as const;
 
+// Bottom drawers animate with transitions on Base UI's state attributes, not keyframes: a swipe
+// release has to continue from where the finger left off. The popup moves through `transform`,
+// the property Base UI writes inline while swiping; the nested-drawer `scale` is separate.
+export const DRAWER_BACKDROP_MOTION_CLS =
+  "opacity-[calc(1_-_var(--drawer-swipe-progress,0))] transition-[opacity,background-color] duration-200 ease-out motion-reduce:transition-none " +
+  "data-[swiping]:duration-0 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0";
+export const DRAWER_POPUP_MOTION_CLS =
+  "[transform:translateY(var(--drawer-swipe-movement-y))] transition-[transform,scale,opacity] duration-200 ease-out motion-reduce:transition-none " +
+  "data-[starting-style]:[transform:translateY(100%)] data-[ending-style]:[transform:translateY(100%)]";
+
 // Surface of a card Iris shows in the chat for the user to act on: gear, sign-in.
 export const CHAT_CARD_CLS = "w-full max-w-[560px] overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm";
 

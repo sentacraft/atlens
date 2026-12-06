@@ -8,7 +8,7 @@ import { CirclePlay, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import ReviewSearchLinks from "@/components/lens/ReviewSearchLinks";
 import { InlineChipContent } from "@/components/askiris/InlineChipContent";
-import { CARD_SELECTED_BORDER_CLS, COMPARE_CHIP_STATE_CLS, POPUP_SCROLL_CLS } from "@/config/ui-tokens";
+import { CARD_SELECTED_BORDER_CLS, COMPARE_CHIP_STATE_CLS, DRAWER_BACKDROP_MOTION_CLS, DRAWER_POPUP_MOTION_CLS, POPUP_SCROLL_CLS } from "@/config/ui-tokens";
 import { useBreakpoint } from "@/hooks/useViewport";
 import type { LensLinkTarget } from "@/lib/ai/lens-ref";
 import { track } from "@/lib/analytics/analytics";
@@ -171,9 +171,9 @@ export default function ReviewSearchChip({
         {trigger}
       </Drawer.Trigger>
       <Drawer.Portal>
-        <Drawer.Backdrop className="fixed inset-0 bg-black/40 duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+        <Drawer.Backdrop className={cn("fixed inset-0 bg-black/40", DRAWER_BACKDROP_MOTION_CLS)} />
         <Drawer.Viewport>
-          <Drawer.Popup className="fixed inset-x-0 bottom-0 flex max-h-[calc(var(--app-height)*0.85)] flex-col rounded-t-2xl bg-white pb-[var(--safe-inset-bottom)] ring-1 ring-zinc-200 duration-200 data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom">
+          <Drawer.Popup className={cn("fixed inset-x-0 bottom-0 flex max-h-[calc(var(--app-height)*0.85)] flex-col rounded-t-2xl bg-white pb-[var(--safe-inset-bottom)] ring-1 ring-zinc-200", DRAWER_POPUP_MOTION_CLS)}>
             <div className="flex shrink-0 touch-none justify-center pt-3 pb-1">
               <div className="h-1 w-10 rounded-full bg-zinc-300" />
             </div>

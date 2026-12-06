@@ -119,7 +119,7 @@ export function SourceList({
             <span className="text-zinc-500">{t("catalogScope")} ·</span>
             <Link
               href={aboutPath("data-accuracy")}
-              className="text-zinc-500 underline-offset-2 transition-colors hover:text-zinc-900 hover:underline"
+              className={cn(TEXT_LINK_CLS, "text-zinc-500")}
             >
               {t("catalogLink")}
             </Link>

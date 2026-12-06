@@ -310,9 +310,6 @@ export default function LensSearchDialog<T extends SearchableLens>({
 
         <div
           ref={scrollContainerRef}
-          // Stops a result tap from starting Base UI's swipe tracking, which flashes the drawer on iOS.
-          // Only on this natively scrollable region: the attribute also disables the background-scroll guard.
-          data-base-ui-swipe-ignore=""
           className="h-[300px] overflow-y-auto px-3 py-3 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-200"
         >
           {renderResults()}

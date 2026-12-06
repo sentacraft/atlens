@@ -408,10 +408,10 @@
       "readOriginal": "阅读原文",
       "catalogName": "Atlens 镜头库",
       "catalogScope": "规格和价格",
-      "catalogLink": "数据是怎么来的",
+      "catalogLink": "了解数据来源",
       "marker": "来源 {number}：{site}",
       "bodiesSeparator": "、",
-      "testedOn": "用 {bodies} 测试"
+      "testedOn": "{bodies} 实测"
     },
     "responseFeedback": {
       "prompt": "这个回答有帮助吗？",
@@ -599,7 +599,7 @@
     "label": "参数来源",
     "trust": "非 AI 生成",
     "inline": "参数取自厂商官方资料 · 非 AI 生成",
-    "note": "这里的参数不是 AI 生成的，取自厂商正式发布的资料。AI 只帮忙把官方资料整理成统一格式，不编造数值；每支镜头上线前我都会审核一遍。<link>数据怎么来</link>"
+    "note": "这里的参数不是 AI 生成的，取自厂商正式发布的资料。AI 只帮忙把官方资料整理成统一格式，不编造数值；每支镜头上线前我都会审核一遍。<link>了解数据来源</link>"
   },
   "LensDetail": {
     "opticalImages": {
