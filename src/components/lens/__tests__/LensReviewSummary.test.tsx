@@ -106,6 +106,17 @@ describe("LensReviewSummary", () => {
     expect(screen.queryByText(/^count\(/)).toBeNull();
   });
 
+  it("lists each disputed aspect once when multiple peer conflict claims share an aspect", async () => {
+    renderWith({
+      ...DATA,
+      claims: [
+        ...DATA.claims,
+        { ...claim("manual_focus", "mixed", "Another disputed point on focus throw", ["a", "b"]), agreement: "conflict" },
+      ],
+    } as LensReviewsView);
+    expect(await screen.findByText("disagree(aspects.manual_focus)")).toBeTruthy();
+  });
+
   it("lists the reviews behind a finding from its button, numbered as the full view numbers them", async () => {
     renderWith(DATA);
     fireEvent.click(await screen.findByRole("button", { name: "reviewSources(2,aspects.bokeh)" }));

@@ -37,6 +37,25 @@ const POLARITY_ICON = {
   mixed: { Icon: HalfFilledCircle, cls: "text-zinc-500" },
 } as const;
 
+const POLARITY_LEGEND: readonly ReviewClaimView["polarity"][] = ["positive", "negative", "mixed"];
+
+function PolarityLegend() {
+  const t = useTranslations("LensReviews.findings");
+  return (
+    <div aria-hidden className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-[18px] text-zinc-500 sm:gap-x-4">
+      {POLARITY_LEGEND.map((polarity) => {
+        const { Icon, cls } = POLARITY_ICON[polarity];
+        return (
+          <span key={polarity} className="inline-flex items-center gap-1.5">
+            <Icon className={cn("size-3.5 shrink-0", cls)} />
+            {t(`polarity.${polarity}`)}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 const QUIET_TRIGGER_CLS =
   "text-left text-xs leading-[18px] text-zinc-500 underline decoration-zinc-300 decoration-dotted underline-offset-[3px] outline-none hover:text-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400";
 
@@ -376,10 +395,14 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
     setAskedToSignIn(false);
     setLinked(false);
   };
-  const disputed = layout.groups
-      .flatMap(({ claims }) => claims)
-      .filter((claim) => claim.agreement === "conflict")
-    .map((claim) => t(`aspects.${claim.aspect}`).toLowerCase());
+  const disputed = [
+    ...new Set(
+      layout.groups
+        .flatMap(({ claims }) => claims)
+        .filter((claim) => claim.agreement === "conflict")
+        .map((claim) => t(`aspects.${claim.aspect}`).toLowerCase()),
+    ),
+  ];
   const disputedLine =
     disputed.length > 0 ? (
       <p className="flex items-center gap-1.5 text-[13px] text-zinc-600">
@@ -402,6 +425,7 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
         />
       ) : open ? (
         <>
+          <PolarityLegend />
           {layout.groups.map(({ group, claims }) => (
             <div key={group} className="flex flex-col">
               <div className="flex items-baseline gap-1.5 border-b border-zinc-200 pb-2">
