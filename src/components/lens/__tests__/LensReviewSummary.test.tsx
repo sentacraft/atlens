@@ -125,8 +125,8 @@ describe("LensReviewSummary", () => {
         claim("build", "positive", "Solid build", ["d"]),
       ],
     } as LensReviewsView);
-    expect(await screen.findByRole("button", { name: "reviewSources(2,aspects.bokeh)" })).toHaveProperty("textContent", "Site A & Site B");
-    expect(screen.getByRole("button", { name: "reviewSources(4,aspects.autofocus)" }).textContent).toBe("namedMore(Site A, Site B,2)");
+    expect(await screen.findByRole("button", { name: "reviewSources(2,aspects.bokeh)" })).toHaveProperty("textContent", "Site A · Site B");
+    expect(screen.getByRole("button", { name: "reviewSources(4,aspects.autofocus)" }).textContent).toBe("namedMore(Site A · Site B,2)");
     expect(screen.getByRole("button", { name: "reviewSources(1,aspects.build)" }).textContent).toBe("Site D");
   });
 

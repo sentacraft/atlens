@@ -38,7 +38,7 @@ const POLARITY_ICON = {
 } as const;
 
 const QUIET_TRIGGER_CLS =
-  "text-xs text-zinc-500 underline decoration-zinc-300 decoration-dotted underline-offset-[3px] outline-none hover:text-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400";
+  "text-left text-xs leading-[18px] text-zinc-500 underline decoration-zinc-300 decoration-dotted underline-offset-[3px] outline-none hover:text-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400";
 
 function PolarityIcon({ polarity, className }: { polarity: ReviewClaimView["polarity"]; className?: string }) {
   const t = useTranslations("LensReviews.findings");
@@ -52,15 +52,14 @@ const NAMED_SITES = 2;
 /** Who is behind a finding: its sites by name, as a reader who knows them wants them, else the review count. */
 function useSourceNames(reviewCount: number, cited: { source: { site: string } }[]): string {
   const t = useTranslations("LensReviews.findings");
-  const format = useFormatter();
   const sites = [...new Set(cited.map(({ source }) => source.site))];
   if (sites.length === 0) {
     return t("reviewCount", { count: reviewCount });
   }
   if (sites.length <= NAMED_SITES) {
-    return format.list(sites, { type: "conjunction" });
+    return sites.join(" · ");
   }
-  return t("namedMore", { names: format.list(sites.slice(0, NAMED_SITES), { type: "unit" }), count: String(sites.length - NAMED_SITES) });
+  return t("namedMore", { names: sites.slice(0, NAMED_SITES).join(" · "), count: String(sites.length - NAMED_SITES) });
 }
 
 /** The sites behind a statement after it, named; it opens the list of those reviews. */
@@ -165,7 +164,7 @@ function StaleHint({ claim }: { claim: ReviewClaimView }) {
     <Popover.Root>
       <Popover.Trigger
         aria-label={note}
-        className="relative ml-1.5 inline-flex align-[-2px] text-zinc-400 outline-none after:absolute after:-inset-x-1 after:-inset-y-2 hover:text-zinc-600 focus-visible:ring-2 focus-visible:ring-zinc-400"
+        className="relative inline-flex text-zinc-400 outline-none after:absolute after:-inset-x-1 after:-inset-y-2 hover:text-zinc-600 focus-visible:ring-2 focus-visible:ring-zinc-400"
       >
         <Clock className="size-3.5" aria-hidden />
       </Popover.Trigger>
@@ -181,11 +180,11 @@ function StaleHint({ claim }: { claim: ReviewClaimView }) {
 function CollapsedRow({ claim, citations }: { claim: ReviewClaimView; citations: Citations }) {
   return (
     <li className="border-b border-zinc-100 py-2.5 last:border-b-0">
-      <p className="text-sm leading-[22px] text-zinc-800">
-        {claim.text}
-        <ReviewsButton claim={claim} citations={citations} className="ml-1.5" />
+      <p className="text-sm leading-[22px] text-zinc-800">{claim.text}</p>
+      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+        <ReviewsButton claim={claim} citations={citations} />
         <StaleHint claim={claim} />
-      </p>
+      </div>
     </li>
   );
 }
@@ -218,21 +217,27 @@ function ExpandedRow({ claim, citations }: { claim: ReviewClaimView; citations: 
   return (
     <li className="flex gap-2.5 border-b border-zinc-100 py-3 last:border-b-0">
       <PolarityIcon polarity={claim.polarity} className="mt-[3px]" />
-      <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <AspectLabel aspect={claim.aspect} />
-        <p className="text-sm leading-[22px] text-zinc-800">
-          {claim.text}
-          <ReviewsButton claim={claim} citations={citations} className="ml-1.5" />
-          <StaleHint claim={claim} />
-        </p>
-        {claim.details.map((detail, i) => (
-          <p key={i} className="mt-1 text-sm leading-[22px] text-zinc-800">
-            {detail.text}
-            {citations.byKey.has(detail.id) ? (
-              <SourceButton ids={[detail.id]} reviewCount={1} aspect={claim.aspect} citations={citations} className="ml-1.5" />
-            ) : null}
-          </p>
-        ))}
+        <div className="flex flex-col gap-2.5">
+          <div>
+            <p className="text-sm leading-[22px] text-zinc-800">{claim.text}</p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+              <ReviewsButton claim={claim} citations={citations} />
+              <StaleHint claim={claim} />
+            </div>
+          </div>
+          {claim.details.map((detail, i) => (
+            <div key={i}>
+              <p className="text-sm leading-[22px] text-zinc-800">{detail.text}</p>
+              {citations.byKey.has(detail.id) ? (
+                <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                  <SourceButton ids={[detail.id]} reviewCount={1} aspect={claim.aspect} citations={citations} />
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
       </div>
     </li>
   );
@@ -275,8 +280,8 @@ function LockedFindings({ groups, onSignIn }: { groups: NonNullable<LensReviewsV
   const t = useTranslations("LensReviews.findings");
   const total = groups.reduce((sum, { count }) => sum + count, 0);
   return (
-    <div className="grid">
-      <div aria-hidden className="grid max-h-[520px] gap-6 overflow-hidden opacity-75 blur-[3px] [grid-area:1/1] sm:max-h-[400px] sm:grid-cols-3">
+    <div className="relative overflow-hidden rounded-xl">
+      <div aria-hidden className="pointer-events-none absolute inset-0 grid gap-6 px-2 pt-1 opacity-75 blur-[3px] sm:grid-cols-3">
         {groups.map(({ group, aspects }) => (
           <div key={group} className="flex flex-col">
             <h3 className="border-b border-zinc-200 pb-2 text-sm font-semibold text-zinc-900">{t(`groups.${group}`)}</h3>
@@ -289,10 +294,9 @@ function LockedFindings({ groups, onSignIn }: { groups: NonNullable<LensReviewsV
           </div>
         ))}
       </div>
-      {/* `relative` on the two layers above: the blurred layer's opacity otherwise paints it over unpositioned siblings. */}
-      <div aria-hidden className="relative bg-gradient-to-b from-white/10 via-white/85 to-white [grid-area:1/1]" />
-      <div className="relative flex items-center justify-center py-6 [grid-area:1/1]">
-        <div className="flex w-full flex-col items-center gap-2.5 rounded-2xl border border-zinc-200 bg-white p-5 text-center shadow-lg sm:w-[420px]">
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/10 via-white/45 via-[68%] to-white" />
+      <div className="relative flex justify-center px-1 pt-10 pb-5 sm:px-4 sm:pt-9 sm:pb-6">
+        <div className="flex w-full flex-col items-center gap-2.5 rounded-2xl border border-zinc-200 bg-white p-5 text-center shadow-lg sm:w-[400px]">
           <div className="flex size-9 items-center justify-center rounded-full bg-zinc-100">
             <Lock className="size-4 text-zinc-900" aria-hidden />
           </div>
