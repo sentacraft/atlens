@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CircleAlert, CircleCheck, Clock, Lock, MessagesSquare, type LucideProps } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CitationsProvider, SourceList, SourceMarker, SourceNumber, useSourceFacts } from "@/components/askiris/ReviewSources";
+import { SourceList, SourceNumber, useSourceFacts } from "@/components/askiris/ReviewSources";
 import {
   ACTION_PRIMARY_CLS,
   ANCHORED_SECTION_CLS,
@@ -50,12 +50,12 @@ function PolarityIcon({ polarity, className }: { polarity: ReviewClaimView["pola
 const NAMED_SITES = 2;
 
 /** Who is behind a finding: its sites by name, as a reader who knows them wants them, else the review count. */
-function useSourceNames(claim: ReviewClaimView, cited: { source: { site: string } }[]): string {
+function useSourceNames(reviewCount: number, cited: { source: { site: string } }[]): string {
   const t = useTranslations("LensReviews.findings");
   const format = useFormatter();
   const sites = [...new Set(cited.map(({ source }) => source.site))];
   if (sites.length === 0) {
-    return t("reviewCount", { count: claim.reviewCount });
+    return t("reviewCount", { count: reviewCount });
   }
   if (sites.length <= NAMED_SITES) {
     return format.list(sites, { type: "conjunction" });
@@ -63,16 +63,28 @@ function useSourceNames(claim: ReviewClaimView, cited: { source: { site: string 
   return t("namedMore", { names: format.list(sites.slice(0, NAMED_SITES), { type: "unit" }), count: String(sites.length - NAMED_SITES) });
 }
 
-/** The sites behind a finding after it, named; it opens the list of the reviews. */
-function ReviewsButton({ claim, citations, className }: { claim: ReviewClaimView; citations: Citations; className?: string }) {
+/** The sites behind a statement after it, named; it opens the list of those reviews. */
+function SourceButton({
+  ids,
+  reviewCount,
+  aspect,
+  citations,
+  className,
+}: {
+  ids: string[];
+  reviewCount: number;
+  aspect: ReviewClaimView["aspect"];
+  citations: Citations;
+  className?: string;
+}) {
   const t = useTranslations("LensReviews.findings");
   const facts = useSourceFacts();
-  const cited = claim.sources.map((id) => citations.byKey.get(id)).filter((entry) => entry !== undefined);
-  const names = useSourceNames(claim, cited);
+  const cited = ids.map((id) => citations.byKey.get(id)).filter((entry) => entry !== undefined);
+  const names = useSourceNames(reviewCount, cited);
   return (
     <Popover.Root>
       <Popover.Trigger
-        aria-label={t("reviewSources", { count: claim.reviewCount, aspect: t(`aspects.${claim.aspect}`) })}
+        aria-label={t("reviewSources", { count: reviewCount, aspect: t(`aspects.${aspect}`) })}
         className={cn(QUIET_TRIGGER_CLS, className)}
       >
         {names}
@@ -112,6 +124,10 @@ function ReviewsButton({ claim, citations, className }: { claim: ReviewClaimView
       </Popover.Portal>
     </Popover.Root>
   );
+}
+
+function ReviewsButton({ claim, citations, className }: { claim: ReviewClaimView; citations: Citations; className?: string }) {
+  return <SourceButton ids={claim.sources} reviewCount={claim.reviewCount} aspect={claim.aspect} citations={citations} className={className} />;
 }
 
 /** The lens's overall verdict, set apart from the findings below it: which way reviewers lean, then the verdict itself. */
@@ -199,8 +215,6 @@ function AspectLabel({ aspect }: { aspect: ReviewClaimView["aspect"] }) {
 }
 
 function ExpandedRow({ claim, citations }: { claim: ReviewClaimView; citations: Citations }) {
-  const t = useTranslations("LensReviews.findings");
-  const [open, setOpen] = useState(false);
   return (
     <li className="flex gap-2.5 border-b border-zinc-100 py-3 last:border-b-0">
       <PolarityIcon polarity={claim.polarity} className="mt-[3px]" />
@@ -211,30 +225,14 @@ function ExpandedRow({ claim, citations }: { claim: ReviewClaimView; citations: 
           <ReviewsButton claim={claim} citations={citations} className="ml-1.5" />
           <StaleHint claim={claim} />
         </p>
-        {claim.details.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => setOpen(!open)}
-            aria-expanded={open}
-            className="self-start text-xs text-zinc-500 hover:text-zinc-900"
-          >
-            {open ? t("collapse") : t("showDetails", { count: String(claim.details.length) })}
-          </button>
-        ) : null}
-        {open ? (
-          <ul className="mt-1 flex flex-col gap-1.5 rounded-lg bg-zinc-50 px-3 py-2 text-[13px] leading-5 text-zinc-700">
-            {claim.details.map((detail, i) => {
-              const site = citations.byKey.get(detail.id)?.source.site;
-              return (
-                <li key={i}>
-                  {detail.text}
-                  {site ? <span className="ml-1 text-xs text-zinc-500">{site}</span> : null}
-                  <SourceMarker sourceKey={detail.id} />
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
+        {claim.details.map((detail, i) => (
+          <p key={i} className="mt-1 text-sm leading-[22px] text-zinc-800">
+            {detail.text}
+            {citations.byKey.has(detail.id) ? (
+              <SourceButton ids={[detail.id]} reviewCount={1} aspect={claim.aspect} citations={citations} className="ml-1.5" />
+            ) : null}
+          </p>
+        ))}
       </div>
     </li>
   );
@@ -388,40 +386,38 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
 
   return (
     <div ref={sectionRef} id="lens-review-findings" data-nosnippet="" className={ANCHORED_SECTION_CLS}>
-      <CitationsProvider citations={citations}>
-        {layout.overall ? <OverallVerdict claim={layout.overall} citations={citations} /> : null}
+      {layout.overall ? <OverallVerdict claim={layout.overall} citations={citations} /> : null}
 
-        {locked && locked.groups.length > 0 ? (
-          <LockedFindings
-            groups={locked.groups}
-            onSignIn={() => {
-              setAskedToSignIn(true);
-              openSignIn("reviews", { returnTo: `${window.location.href.split("#")[0]}#${REVIEWS_ANCHOR}` });
-            }}
-          />
-        ) : open ? (
-          <>
-            {layout.groups.map(({ group, claims }) => (
-              <div key={group} className="flex flex-col">
-                <div className="flex items-baseline gap-1.5 border-b border-zinc-200 pb-2">
-                  <h4 className="text-sm font-semibold text-zinc-900">{t(`groups.${group}`)}</h4>
-                </div>
-                <ul>
-                  {claims.map((claim) => (
-                    <ExpandedRow key={claim.aspect + claim.text} claim={claim} citations={citations} />
-                  ))}
-                </ul>
+      {locked && locked.groups.length > 0 ? (
+        <LockedFindings
+          groups={locked.groups}
+          onSignIn={() => {
+            setAskedToSignIn(true);
+            openSignIn("reviews", { returnTo: `${window.location.href.split("#")[0]}#${REVIEWS_ANCHOR}` });
+          }}
+        />
+      ) : open ? (
+        <>
+          {layout.groups.map(({ group, claims }) => (
+            <div key={group} className="flex flex-col">
+              <div className="flex items-baseline gap-1.5 border-b border-zinc-200 pb-2">
+                <h4 className="text-sm font-semibold text-zinc-900">{t(`groups.${group}`)}</h4>
               </div>
-            ))}
-            <SourceList list={citations.list} className="mt-1 border-t border-zinc-100 px-1 pt-2" />
-          </>
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 sm:gap-8">
-            {layout.pros.length > 0 ? <SideList polarity="positive" claims={layout.pros} citations={citations} /> : null}
-            {layout.cons.length > 0 ? <SideList polarity="negative" claims={layout.cons} citations={citations} /> : null}
-          </div>
-        )}
-      </CitationsProvider>
+              <ul>
+                {claims.map((claim) => (
+                  <ExpandedRow key={claim.aspect + claim.text} claim={claim} citations={citations} />
+                ))}
+              </ul>
+            </div>
+          ))}
+          <SourceList list={citations.list} className="mt-1 border-t border-zinc-100 px-1 pt-2" />
+        </>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 sm:gap-8">
+          {layout.pros.length > 0 ? <SideList polarity="positive" claims={layout.pros} citations={citations} /> : null}
+          {layout.cons.length > 0 ? <SideList polarity="negative" claims={layout.cons} citations={citations} /> : null}
+        </div>
+      )}
 
       {locked ? null : (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">

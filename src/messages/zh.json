@@ -740,7 +740,6 @@
       "groupCount": "{group} {count}",
       "signIn": "免费登录查看",
       "collapse": "收起",
-      "showDetails": "看每篇评测怎么说（{count}）",
       "reviewCount": "{count} 篇评测",
       "namedMore": "{names} +{count}",
       "reviewSources": "{aspect}的 {count} 篇评测",
