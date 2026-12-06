@@ -40,6 +40,7 @@ export default function AskIrisComposer({
   const lg = size === "lg";
   const canSend = !disabled && value.trim().length > 0;
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const sendTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const { canScrollUp, canScrollDown } = useScrollAffordance(fieldRef, [value]);
 
   return (
@@ -99,6 +100,45 @@ export default function AskIrisComposer({
             type="submit"
             disabled={!canSend}
             aria-label={sendLabel}
+            onTouchStart={(event) => {
+              if (!canSend || event.touches.length !== 1) {
+                sendTouchStartRef.current = null;
+                return;
+              }
+              const touch = event.touches[0];
+              sendTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+            }}
+            onTouchCancel={() => {
+              sendTouchStartRef.current = null;
+            }}
+            onTouchEnd={(event) => {
+              const start = sendTouchStartRef.current;
+              sendTouchStartRef.current = null;
+              const touch = event.changedTouches[0];
+              if (!start || !touch || !canSend) {
+                return;
+              }
+              if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) >= 12) {
+                return;
+              }
+              const rect = event.currentTarget.getBoundingClientRect();
+              if (
+                rect.width > 0 &&
+                rect.height > 0 &&
+                (touch.clientX < rect.left - 8 ||
+                  touch.clientX > rect.right + 8 ||
+                  touch.clientY < rect.top - 8 ||
+                  touch.clientY > rect.bottom + 8)
+              ) {
+                return;
+              }
+              // On iOS Safari, textarea blur shrinks keyboard insets before synthetic `click` fires,
+              // moving the button out from under the finger and swallowing the first tap. Submit on
+              // touchend, cancel the synthetic click, then blur to dismiss the keyboard cleanly.
+              event.preventDefault();
+              onSubmit();
+              fieldRef.current?.blur();
+            }}
             className={cn(
               "bg-primary text-primary-foreground grid shrink-0 place-items-center rounded-full transition disabled:opacity-40",
               lg ? "size-9" : "size-[34px]",

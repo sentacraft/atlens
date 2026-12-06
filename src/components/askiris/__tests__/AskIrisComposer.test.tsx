@@ -69,4 +69,30 @@ describe("AskIrisComposer", () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it("submits on tap touchend and blurs the focused textarea so iOS does not swallow the first tap", () => {
+    const { onSubmit } = renderComposer();
+    const field = screen.getByRole("textbox");
+    const send = screen.getByRole("button", { name: "Send" });
+    field.focus();
+    expect(document.activeElement).toBe(field);
+
+    fireEvent.touchStart(send, { touches: [{ clientX: 20, clientY: 20 }] });
+    const ended = fireEvent.touchEnd(send, { changedTouches: [{ clientX: 22, clientY: 21 }] });
+
+    expect(ended).toBe(false);
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(document.activeElement).not.toBe(field);
+  });
+
+  it("ignores a touch that drags away from the send button", () => {
+    const { onSubmit } = renderComposer();
+    const send = screen.getByRole("button", { name: "Send" });
+
+    fireEvent.touchStart(send, { touches: [{ clientX: 20, clientY: 20 }] });
+    const ended = fireEvent.touchEnd(send, { changedTouches: [{ clientX: 20, clientY: 50 }] });
+
+    expect(ended).toBe(true);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

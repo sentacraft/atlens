@@ -125,8 +125,8 @@ describe("LensReviewSummary", () => {
         claim("build", "positive", "Solid build", ["d"]),
       ],
     } as LensReviewsView);
-    expect(await screen.findByRole("button", { name: "reviewSources(2,aspects.bokeh)" })).toHaveProperty("textContent", "Site A & Site B");
-    expect(screen.getByRole("button", { name: "reviewSources(4,aspects.autofocus)" }).textContent).toBe("namedMore(Site A, Site B,2)");
+    expect(await screen.findByRole("button", { name: "reviewSources(2,aspects.bokeh)" })).toHaveProperty("textContent", "Site A · Site B");
+    expect(screen.getByRole("button", { name: "reviewSources(4,aspects.autofocus)" }).textContent).toBe("namedMore(Site A · Site B,2)");
     expect(screen.getByRole("button", { name: "reviewSources(1,aspects.build)" }).textContent).toBe("Site D");
   });
 
@@ -150,18 +150,31 @@ describe("LensReviewSummary", () => {
     expect(screen.queryByText("aspects.bokeh")).toBeNull();
   });
 
-  it("cites a finding by the sites behind it in the full view, keeping numbered markers for each review's own points", async () => {
+  it("lists a finding's other points inline in the full view, each cited by its site like the finding itself", async () => {
     renderWith({
       ...DATA,
       claims: [...DATA.claims, { ...claim("focus_breathing", "negative", "Shows focus breathing", ["a"]), details: [{ id: "b", text: "Noticeable in video" }] }],
     } as LensReviewsView);
+    expect(screen.queryByText("Noticeable in video")).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "expand(5)" }));
-    expect(screen.getByRole("button", { name: "reviewSources(1,aspects.focus_breathing)" })).toBeTruthy();
+    expect(screen.getByText("Noticeable in video")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^showDetails/ })).toBeNull();
     expect(screen.queryAllByRole("button", { name: /^marker\(/ })).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "showDetails(1)" }));
-    expect(screen.getAllByRole("button", { name: /^marker\(/ })).toHaveLength(1);
-    // A detail names the site it comes from, before its marker.
-    expect(screen.getByText("Noticeable in video").textContent).toBe("Noticeable in videoSite B2");
+
+    const buttons = screen.getAllByRole("button", { name: "reviewSources(1,aspects.focus_breathing)" });
+    expect(buttons.map((button) => button.textContent)).toEqual(["Site A", "Site B"]);
+    fireEvent.click(buttons[1]);
+    expect((await screen.findByRole("link", { name: /2\s*Site B/ })).getAttribute("href")).toBe("https://example.com/b");
+  });
+
+  it("leaves a point's citation off when its source is unknown", async () => {
+    renderWith({
+      sources: [{ id: "a", url: "https://example.com/a", site: "Site A", kind: "measured" }],
+      claims: [{ ...claim("focus_breathing", "mixed", "Shows focus breathing", ["a"]), details: [{ id: "gone", text: "Noticeable in video" }] }],
+    } as LensReviewsView);
+    fireEvent.click(await screen.findByRole("button", { name: "expand(1)" }));
+    expect(screen.getByText("Noticeable in video")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^reviewSources/ })).toHaveLength(1);
   });
 
   it("explains a technical aspect from its label", async () => {
