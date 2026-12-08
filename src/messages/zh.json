@@ -22,6 +22,7 @@
     "opticalCompare": "规格并排对比",
     "opticalReviews": "评测观点",
     "opticalMtf": "MTF 与镜片结构图",
+    "opticalHostHint": "浏览器直接打开 · 免费开源",
     "brandLine": "富士镜头图鉴",
     "mount": "富士 X 卡口",
     "pancakeTitle": "饼干头大全",
@@ -70,7 +71,7 @@
     "reference": "提供镜头参考价",
     "compare": "看中几支？放在一起比",
     "download": "下载整套",
-    "fileOrder": "按页码编号的 PNG，打包为一个 ZIP",
+    "fileOrder": "按页码编号的高清 JPG，打包为一个 ZIP",
     "busy": "正在生成图片…",
     "downloaded": "已开始下载 ZIP。",
     "error": "未能导出图片，请重试。"

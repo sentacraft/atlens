@@ -14,6 +14,7 @@ export function PromoOpticalEnd({ catalog, labels }: {
         <path d="M224 252h42l57 35M744 218h-65l-37 54M56 510h129l57-94M746 535h-51l-52-39M88 633h137l59-69M676 696h-65l-48-76M413 112v66l26 30" />
       </svg>
       <h2 className={styles.opticalHost}>{SITE.host}</h2>
+      <p className={styles.opticalHostHint}>{labels.opticalHostHint}</p>
       <div className={`${styles.opticalPoint} ${styles.opticalWeight}`}>{labels.opticalWeight}</div>
       <div className={`${styles.opticalPoint} ${styles.opticalCatalog}`}>
         {labels.opticalCatalog}<small>{catalog.brands} {labels.brandUnit} · {catalog.lenses} {labels.lensUnit}</small>

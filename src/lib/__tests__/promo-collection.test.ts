@@ -105,6 +105,6 @@ describe("collection promo pages", () => {
     const pages = buildPromoGroupPages(lenses, toRow, PROMO_THEMES["under-200g"]);
     expect(pages.map((page) => page.groups[0].lenses.length)).toEqual([6, 2]);
     expect(pages[0].groups[0].lenses[0].weight).toMatch(/^\d+–\d+$/);
-    expect(promoFileName("pancake", 2)).toBe("02-pancake.png");
+    expect(promoFileName("pancake", 2)).toBe("02-pancake.jpg");
   });
 });

@@ -1,8 +1,10 @@
-import { createContext, destroyContext, domToPng } from "modern-screenshot";
+import { createContext, destroyContext, domToJpeg, domToPng } from "modern-screenshot";
 
 interface RasterizeOptions {
   // 1280 is the long-axis threshold of the most aggressive IM compressors.
   maxWidth?: number;
+  format?: "png" | "jpeg";
+  quality?: number;
 }
 
 // iOS Safari refuses canvases over about 16.7 megapixels, which a long poster at 3x exceeds.
@@ -28,6 +30,7 @@ export async function rasterizePoster(
     backgroundColor: "#ffffff",
     width: naturalWidth,
     height: naturalHeight,
+    quality: opts.format === "jpeg" ? (opts.quality ?? 0.92) : undefined,
     drawImageInterval: REDRAW_INTERVAL_MS,
     // WebKit paints images embedded in the SVG blank until they decode, so the library redraws;
     // left alone it redraws once per image, minutes on a phone for a 179-lens ladder.
@@ -37,7 +40,7 @@ export async function rasterizePoster(
     },
   });
   try {
-    return await domToPng(context);
+    return opts.format === "jpeg" ? await domToJpeg(context) : await domToPng(context);
   } finally {
     destroyContext(context);
   }

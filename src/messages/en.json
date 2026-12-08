@@ -22,6 +22,7 @@
     "opticalCompare": "Side-by-side specs",
     "opticalReviews": "Review insights",
     "opticalMtf": "MTF and optical diagrams",
+    "opticalHostHint": "Open in browser · Free & open source",
     "brandLine": "Fujifilm lens guide",
     "mount": "Fujifilm X mount",
     "pancakeTitle": "Pancake lens guide",
@@ -70,7 +71,7 @@
     "reference": "Lens reference prices",
     "compare": "Found a few? Compare them side by side",
     "download": "Download all",
-    "fileOrder": "Numbered PNG files in one ZIP",
+    "fileOrder": "Numbered high-res JPG files in one ZIP",
     "busy": "Generating images…",
     "downloaded": "ZIP download started.",
     "error": "Could not export the images. Try again."

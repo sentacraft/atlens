@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { ACTION_PRIMARY_CLS } from "@/config/ui-tokens";
-import { promoPageNumber, PROMO_WIDTH, PROMO_HEIGHT, type PromoDeck } from "@/lib/promo-collection";
+import { promoPageNumber, PROMO_EXPORT_WIDTH, PROMO_EXPORT_HEIGHT, type PromoDeck } from "@/lib/promo-collection";
 import { exportPromoZip } from "@/lib/promo-export";
 import { promoCollectionPath } from "@/lib/url/promo";
 import { ADMIN_PATH } from "@/lib/url/routes";
@@ -68,7 +68,7 @@ export function PromoStudio({ deck, options, labels }: {
           </div>
           <div className="border-t border-zinc-200 pt-4 text-sm">
             <h3 className="mb-2 font-semibold">{labels.preset}</h3>
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3"><strong>{labels.presetName}</strong><p className="mt-0.5 text-xs text-zinc-600">3:4 · {PROMO_WIDTH} × {PROMO_HEIGHT}</p></div>
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3"><strong>{labels.presetName}</strong><p className="mt-0.5 text-xs text-zinc-600">3:4 · {PROMO_EXPORT_WIDTH} × {PROMO_EXPORT_HEIGHT}</p></div>
             <p className="mt-2 text-xs leading-relaxed text-zinc-600">{labels.rules}</p>
           </div>
           <div className="grid gap-2 border-t border-zinc-200 pt-4 text-sm">
@@ -84,14 +84,14 @@ export function PromoStudio({ deck, options, labels }: {
           </div>
           <div className="border-t border-zinc-200 pt-4 text-center text-sm">
             <button type="button" onClick={download} disabled={exporting || navigating} className={`${ACTION_PRIMARY_CLS} min-h-11 w-full justify-center rounded-lg disabled:cursor-default disabled:opacity-60`}>
-              {exporting ? `${labels.busy} ${progress}/${deck.pages.length}` : `${labels.download} · ${deck.pages.length} PNG`}
+              {exporting ? `${labels.busy} ${progress}/${deck.pages.length}` : `${labels.download} · ${deck.pages.length} JPG`}
             </button>
             <p className="mt-2 text-xs text-zinc-600">{labels.fileOrder}</p>
             <p aria-live="polite" className={status ? "mt-2 rounded-lg bg-zinc-50 p-2 text-zinc-700" : "sr-only"}>{status ? labels[status] : ""}</p>
           </div>
         </section>
         <section className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-5" aria-busy={navigating}>
-          <header className="mb-4 flex items-center justify-between gap-3"><h2 className="font-semibold">{labels.preview}</h2><span className="text-xs text-zinc-600">{deck.pages.length} PNG</span></header>
+          <header className="mb-4 flex items-center justify-between gap-3"><h2 className="font-semibold">{labels.preview}</h2><span className="text-xs text-zinc-600">{deck.pages.length} JPG</span></header>
           <div className="grid items-start gap-3 min-[850px]:grid-cols-[200px_minmax(0,1fr)] min-[850px]:gap-4">
             <div className="grid grid-cols-2 gap-1.5 min-[850px]:grid-cols-1">
               {pageTitles.map((title, index) => <button key={index} type="button" aria-pressed={selected === index} onClick={() => setSelected(index)}
