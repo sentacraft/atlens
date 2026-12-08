@@ -20,7 +20,6 @@ import { useEffectiveMount } from "@/hooks/useMountParam";
 import BackToTopButton from "@/components/nav/BackToTopButton";
 import LensCard from "@/components/lens/LensCard";
 import LensFilters from "@/components/lens-filters/LensFilters";
-import LensIndexShell from "@/components/browse/LensIndexShell";
 import LensSortControl from "@/components/browse/LensSortControl";
 import LensSearchDialog, { suggestMissingLens } from "@/components/browse/LensSearchDialog";
 import AskIrisEntry from "@/components/iris/AskIrisEntry";
@@ -37,6 +36,7 @@ interface LensListClientProps {
   lenses: Lens[];
 }
 
+/** The filters, result count and card grid of the browse page; its page supplies the section tabs around it. */
 export default function LensListClient({ lenses }: LensListClientProps) {
   const t = useTranslations("LensList");
   const tSearch = useTranslations("Search");
@@ -83,7 +83,13 @@ export default function LensListClient({ lenses }: LensListClientProps) {
     setFilters(defaultFilters);
   }
 
+  const shownRef = useRef(displayed);
   useLayoutEffect(() => {
+    // Only a new filter or sort fades the grid; the list that first mounts, and a strict-mode replay of it, does not.
+    if (shownRef.current === displayed) {
+      return;
+    }
+    shownRef.current = displayed;
     const grid = gridRef.current;
     if (!grid) {
       return;
@@ -99,123 +105,117 @@ export default function LensListClient({ lenses }: LensListClientProps) {
 
   return (
     <>
-      <LensIndexShell
-        mount={mount}
-        active="browse"
-        className="pb-[max(6rem,calc(var(--compare-bar-height,0px)+2rem))]"
-      >
-        <div className="pt-4">
-          <LensFilters
-            mount={mount}
-            filters={filters}
-            available={available}
-            onFiltersChange={setFilters}
-            activeFilterCount={activeFilterCount}
-            onReset={clearAllFilters}
-            assistSlot={
-              displayed.length > 0 &&
-              browseQuestion && (
-                <AskIrisEntry
-                  id="browse"
-                  label={tIris("browseLabel")}
-                  question={browseQuestion}
-                  className="h-8 px-3 text-[13px]"
-                />
-              )
-            }
-            searchSlot={
-              <>
-                <button type="button" onClick={() => setSearchOpen(true)} className={cn(SEARCH_TRIGGER_CLS, "sm:h-10")}>
-                  <Search className="h-4 w-4" />
-                  {tSearch("browseTrigger")}
-                </button>
-                <LensSearchDialog
-                  open={searchOpen}
-                  onOpenChange={setSearchOpen}
-                  lenses={lenses}
-                  title={tSearch("title")}
-                  resultAction={() => ({ label: tSearch("view") })}
-                  onSelect={handleSelectLens}
-                  afterResults={suggestMissingLens}
-                />
-              </>
-            }
+      <div className="pt-4">
+        <LensFilters
+          mount={mount}
+          filters={filters}
+          available={available}
+          onFiltersChange={setFilters}
+          activeFilterCount={activeFilterCount}
+          onReset={clearAllFilters}
+          assistSlot={
+            displayed.length > 0 &&
+            browseQuestion && (
+              <AskIrisEntry
+                id="browse"
+                label={tIris("browseLabel")}
+                question={browseQuestion}
+                className="h-8 px-3 text-[13px]"
+              />
+            )
+          }
+          searchSlot={
+            <>
+              <button type="button" onClick={() => setSearchOpen(true)} className={cn(SEARCH_TRIGGER_CLS, "sm:h-10")}>
+                <Search className="h-4 w-4" />
+                {tSearch("browseTrigger")}
+              </button>
+              <LensSearchDialog
+                open={searchOpen}
+                onOpenChange={setSearchOpen}
+                lenses={lenses}
+                title={tSearch("title")}
+                resultAction={() => ({ label: tSearch("view") })}
+                onSelect={handleSelectLens}
+                afterResults={suggestMissingLens}
+              />
+            </>
+          }
+        />
+      </div>
+
+      <div className="border-t border-zinc-100 mt-4 pt-4 mb-2 sm:mb-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2.5">
+            <p className="whitespace-nowrap text-sm text-zinc-500">
+              {t.rich("resultsCount", {
+                count: displayed.length,
+                b: (chunks) => (
+                  <strong className="font-medium text-zinc-700">
+                    {chunks}
+                  </strong>
+                ),
+              })}
+            </p>
+            <Link
+              href={aboutPath("coverage")}
+              className="whitespace-nowrap text-xs text-zinc-400 underline-offset-2 transition-colors hover:text-zinc-600 hover:underline"
+            >
+              {t("coverageLink")}
+            </Link>
+          </div>
+
+          <LensSortControl
+            sort={filters.sort}
+            sortDir={filters.sortDir}
+            onSortChange={(sort) => setFilters({ ...filters, sort })}
+            onToggleDir={() => setFilters({ ...filters, sortDir: filters.sortDir === "asc" ? "desc" : "asc" })}
           />
         </div>
+      </div>
 
-        <div className="border-t border-zinc-100 mt-4 pt-4 mb-2 sm:mb-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2.5">
-              <p className="whitespace-nowrap text-sm text-zinc-500">
-                {t.rich("resultsCount", {
-                  count: displayed.length,
-                  b: (chunks) => (
-                    <strong className="font-medium text-zinc-700">
-                      {chunks}
-                    </strong>
-                  ),
-                })}
-              </p>
-              <Link
-                href={aboutPath("coverage")}
-                className="whitespace-nowrap text-xs text-zinc-400 underline-offset-2 transition-colors hover:text-zinc-600 hover:underline"
-              >
-                {t("coverageLink")}
-              </Link>
-            </div>
-
-            <LensSortControl
-              sort={filters.sort}
-              sortDir={filters.sortDir}
-              onSortChange={(sort) => setFilters({ ...filters, sort })}
-              onToggleDir={() => setFilters({ ...filters, sortDir: filters.sortDir === "asc" ? "desc" : "asc" })}
+      {displayed.length === 0 ? (
+        <div className="flex flex-col items-start gap-3 py-6 animate-in fade-in duration-200">
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-medium text-zinc-700">{t("noResults")}</p>
+            <p className="text-sm text-zinc-500">{tIris.rich("emptyHint", { iris: tagIris })}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={clearAllFilters} className={ACTION_OUTLINE_CLS}>
+              {tIris("emptyClear")}
+            </button>
+            <AskIrisEntry
+              id="empty"
+              label={tIris("emptyLabel")}
+              question={irisQuestions.noMatch(filters)}
             />
           </div>
         </div>
-
-        {displayed.length === 0 ? (
-          <div className="flex flex-col items-start gap-3 py-6 animate-in fade-in duration-200">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-zinc-700">{t("noResults")}</p>
-              <p className="text-sm text-zinc-500">{tIris.rich("emptyHint", { iris: tagIris })}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={clearAllFilters} className={ACTION_OUTLINE_CLS}>
-                {tIris("emptyClear")}
-              </button>
-              <AskIrisEntry
-                id="empty"
-                label={tIris("emptyLabel")}
-                question={irisQuestions.noMatch(filters)}
-              />
-            </div>
-          </div>
-        ) : (
-          // No content key: remounting would defeat memo(LensCard); the fade is replayed imperatively.
-          <div
-            ref={gridRef}
-            {...hookAttr("grid")}
-            className={LENS_GRID_CLS}
-          >
-            {displayed.map((lens, i) => (
-              <LensCard
-                key={lens.id}
-                lens={lens}
-                isSelected={compareIds.includes(lens.id)}
-                selectionDisabled={
-                  !compareIds.includes(lens.id) &&
-                  compareIds.length >= MAX_COMPARE
-                }
-                onToggle={toggle}
-                priority={i < 8}
-              />
-            ))}
-          </div>
-        )}
-        {cineCount > 0 && mountHasCollections(mount) && (
-          <CineCollectionPrompt count={cineCount} href={collectionPath(mount, CINE_COLLECTION_SLUG)} />
-        )}
-      </LensIndexShell>
+      ) : (
+        // No content key: remounting would defeat memo(LensCard); the fade is replayed imperatively.
+        <div
+          ref={gridRef}
+          {...hookAttr("grid")}
+          className={LENS_GRID_CLS}
+        >
+          {displayed.map((lens, i) => (
+            <LensCard
+              key={lens.id}
+              lens={lens}
+              isSelected={compareIds.includes(lens.id)}
+              selectionDisabled={
+                !compareIds.includes(lens.id) &&
+                compareIds.length >= MAX_COMPARE
+              }
+              onToggle={toggle}
+              priority={i < 8}
+            />
+          ))}
+        </div>
+      )}
+      {cineCount > 0 && mountHasCollections(mount) && (
+        <CineCollectionPrompt count={cineCount} href={collectionPath(mount, CINE_COLLECTION_SLUG)} />
+      )}
 
       <BackToTopButton />
     </>

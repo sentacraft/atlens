@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getLensesByMount } from "@/lib/lens/data";
 import { urlSegmentToMount } from "@/lib/mount";
+import LensIndexShell from "@/components/browse/LensIndexShell";
 import LensListClient from "@/components/browse/LensListClient";
-import LensesLoading from "./loading";
+import LensListSkeleton from "@/components/browse/LensListSkeleton";
 import { buildAlternates, defaultOgImages } from "@/lib/seo";
 import { notFound } from "next/navigation";
 
@@ -64,9 +65,15 @@ export default async function LensesPage({ params }: { params: Params }) {
     <>
       {/* sr-only h1: the prerendered response is the Suspense fallback, which has no heading. */}
       <h1 className="sr-only">{h1Title}</h1>
-      <Suspense fallback={<LensesLoading />}>
-        <LensListClient lenses={allLenses} />
-      </Suspense>
+      <LensIndexShell
+        mount={resolvedMount}
+        active="browse"
+        className="pb-[max(6rem,calc(var(--compare-bar-height,0px)+2rem))]"
+      >
+        <Suspense fallback={<LensListSkeleton />}>
+          <LensListClient lenses={allLenses} />
+        </Suspense>
+      </LensIndexShell>
     </>
   );
 }

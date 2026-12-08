@@ -89,14 +89,6 @@ export function toLensReviewsView(
   };
 }
 
-const COLLAPSED_PER_SIDE = 4;
-
-// Within a group, findings more reviews agree on come first; ties keep the group's aspect order.
-function byWeight(order: readonly ReviewAspect[]) {
-  return (a: ReviewClaimView, b: ReviewClaimView) =>
-    b.reviewCount - a.reviewCount || order.indexOf(a.aspect) - order.indexOf(b.aspect);
-}
-
 export interface ReviewAspectBlock {
   aspect: ReviewAspect;
   polarity: ReviewClaimView["polarity"];
@@ -106,10 +98,7 @@ export interface ReviewAspectBlock {
 export interface ReviewLayout {
   overall?: ReviewClaimView;
   groups: { group: ReviewGroup; aspects: ReviewAspectBlock[] }[];
-  /** The collapsed view: the best-supported strengths and weaknesses, at most one per aspect per side. */
-  pros: ReviewClaimView[];
-  cons: ReviewClaimView[];
-  /** Source ids in the order their markers are numbered, across the expanded view. */
+  /** Source ids in the order their markers are numbered. */
   sourceOrder: string[];
   total: number;
 }
@@ -137,25 +126,8 @@ function groupByAspect(claims: ReviewClaimView[], order: readonly ReviewAspect[]
     .sort((a, b) => b.claims[0].reviewCount - a.claims[0].reviewCount || order.indexOf(a.aspect) - order.indexOf(b.aspect));
 }
 
-function pickSide(ranked: ReviewClaimView[], polarity: "positive" | "negative"): ReviewClaimView[] {
-  const picked: ReviewClaimView[] = [];
-  const seen = new Set<ReviewAspect>();
-  for (const claim of ranked) {
-    if (claim.polarity !== polarity || seen.has(claim.aspect)) {
-      continue;
-    }
-    seen.add(claim.aspect);
-    picked.push(claim);
-    if (picked.length === COLLAPSED_PER_SIDE) {
-      break;
-    }
-  }
-  return picked;
-}
-
-/** Arranges a lens's claims for its page: the overall verdict, the groups, and the collapsed strengths and weaknesses. */
+/** Arranges a lens's claims for its page: the overall verdict and the groups. */
 export function layoutReviews(view: LensReviewsView): ReviewLayout {
-  const allAspects = Object.values(REVIEW_GROUPS).flat() as ReviewAspect[];
   const overall = view.claims.find((claim) => claim.aspect === "overall");
   const groups = (Object.keys(REVIEW_GROUPS) as ReviewGroup[])
     .map((group) => ({
@@ -166,11 +138,10 @@ export function layoutReviews(view: LensReviewsView): ReviewLayout {
       ),
     }))
     .filter(({ aspects }) => aspects.length > 0);
-  const expandedClaims = groups.flatMap(({ aspects }) => aspects.flatMap(({ claims }) => claims));
-  const ranked = [...expandedClaims].sort(byWeight(allAspects));
+  const groupedClaims = groups.flatMap(({ aspects }) => aspects.flatMap(({ claims }) => claims));
   const sourceOrder = [
     ...new Set(
-      [...(overall ? [overall] : []), ...expandedClaims].flatMap((claim) => [
+      [...(overall ? [overall] : []), ...groupedClaims].flatMap((claim) => [
         ...claim.sources,
         ...claim.details.map((detail) => detail.id),
       ]),
@@ -179,10 +150,8 @@ export function layoutReviews(view: LensReviewsView): ReviewLayout {
   return {
     overall,
     groups,
-    pros: pickSide(ranked, "positive"),
-    cons: pickSide(ranked, "negative"),
     sourceOrder,
-    total: (overall ? 1 : 0) + ranked.length,
+    total: (overall ? 1 : 0) + groupedClaims.length,
   };
 }
 

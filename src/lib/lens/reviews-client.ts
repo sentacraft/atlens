@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { lensReviewsViewSchema, type LensReviewsView } from "@/lib/lens/reviews-view";
 
-/** A lens's review findings in the page's language; empty when it has none, and only the collapsed ones for a guest. */
+/** A lens's review findings in the page's language; empty when it has none, and only the overall verdict with per-group counts for a guest. */
 export function lensReviewsQuery(lensId: string, locale: string, signedIn: boolean) {
   return queryOptions({
     queryKey: ["lens-reviews", lensId, locale, signedIn],
@@ -14,8 +14,9 @@ export function lensReviewsQuery(lensId: string, locale: string, signedIn: boole
     },
     staleTime: 10 * 60 * 1000,
     retry: false,
-    // Keep the current lens's data across auth-session transitions so hydration doesn't flash empty and shift layout.
+    // Keep the guest preview in place while the full findings load after a sign-in. Never the other way: after a
+    // sign-out the previous full text must not stay on screen.
     placeholderData: (previousData, previousQuery) =>
-      previousQuery?.queryKey[1] === lensId && previousQuery?.queryKey[2] === locale ? previousData : undefined,
+      signedIn && previousQuery?.queryKey[1] === lensId && previousQuery.queryKey[2] === locale ? previousData : undefined,
   });
 }

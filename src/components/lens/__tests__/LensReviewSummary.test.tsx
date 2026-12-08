@@ -7,6 +7,8 @@ import type { LensReviewsView } from "@/lib/lens/reviews-view";
 
 const view = vi.hoisted(() => ({ current: null as unknown }));
 const openSignIn = vi.hoisted(() => vi.fn());
+const session = vi.hoisted(() => ({ pending: false }));
+const queryFn = vi.hoisted(() => vi.fn());
 
 vi.mock("next-intl", () => ({
   useLocale: () => "zh",
@@ -19,17 +21,19 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 vi.mock("@/lib/lens/reviews-client", () => ({
-  lensReviewsQuery: (id: string) => ({ queryKey: ["lens-reviews", id], queryFn: async () => view.current }),
+  lensReviewsQuery: (id: string) => ({ queryKey: ["lens-reviews", id], queryFn }),
 }));
 
 vi.mock("@/lib/auth-client", () => ({
-  authClient: { useSession: () => ({ data: null }) },
+  authClient: { useSession: () => ({ data: null, isPending: session.pending }) },
   accountUser: () => undefined,
 }));
 vi.mock("@/context/SignInDialogProvider", () => ({ useSignInDialog: () => openSignIn }));
 
 afterEach(() => {
   cleanup();
+  session.pending = false;
+  queryFn.mockClear();
   openSignIn.mockClear();
   scrollIntoView.mockClear();
   window.history.replaceState(null, "", "/");
@@ -53,6 +57,7 @@ Element.prototype.scrollIntoView = scrollIntoView;
 
 function renderWith(data: LensReviewsView, client = new QueryClient()) {
   view.current = data;
+  queryFn.mockImplementation(async () => view.current);
   return render(
     <QueryClientProvider client={client}>
       <LensReviewSummary lensId="lens" />
@@ -92,35 +97,17 @@ const DATA = {
 } as LensReviewsView;
 
 describe("LensReviewSummary", () => {
-  it("opens expanded by default and collapses to strengths and weaknesses on toggle", async () => {
+  it("shows every finding grouped by aspect, with nothing to collapse", async () => {
     renderWith(DATA);
     expect(await screen.findByText("Pleasing background blur")).toBeTruthy();
     expect(screen.getByText("Autofocus is slow")).toBeTruthy();
     expect(screen.getByText("Vignetting wide open")).toBeTruthy();
     expect(screen.getByText("groups.image")).toBeTruthy();
-    expect(screen.queryByText(/^count\(/)).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "collapse" }));
-    expect(screen.queryByText("Vignetting wide open")).toBeNull();
-    expect(screen.getByText("disagree(aspects.manual_focus)")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "expand(4)" }));
-    expect(screen.getByText("Vignetting wide open")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "collapse" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^expand\(/ })).toBeNull();
   });
 
-  it("lists each disputed aspect once when multiple peer conflict claims share an aspect", async () => {
-    renderWith({
-      ...DATA,
-      claims: [
-        ...DATA.claims,
-        { ...claim("manual_focus", "mixed", "Another disputed point on focus throw", ["a", "b"]), agreement: "conflict" },
-      ],
-    } as LensReviewsView);
-    fireEvent.click(await screen.findByRole("button", { name: "collapse" }));
-    expect(screen.getByText("disagree(aspects.manual_focus)")).toBeTruthy();
-  });
-
-  it("groups peer claims on the same aspect under a single aspect label in the expanded view", async () => {
+  it("groups peer claims on the same aspect under a single aspect label", async () => {
     renderWith({
       ...DATA,
       claims: [
@@ -173,13 +160,6 @@ describe("LensReviewSummary", () => {
     expect((await screen.findByRole("button", { name: "reviewSources(1,aspects.bokeh)" })).textContent).toBe("reviewCount(1)");
   });
 
-  it("leaves the aspect off collapsed findings, whose sentences already name it", async () => {
-    renderWith(DATA);
-    fireEvent.click(await screen.findByRole("button", { name: "collapse" }));
-    expect(screen.getByText("Pleasing background blur")).toBeTruthy();
-    expect(screen.queryByText("aspects.bokeh")).toBeNull();
-  });
-
   it("lists a finding's other points inline in the full view, each cited by its site like the finding itself", async () => {
     renderWith({
       ...DATA,
@@ -193,9 +173,6 @@ describe("LensReviewSummary", () => {
     expect(buttons.map((button) => button.textContent)).toEqual(["Site A", "Site B"]);
     fireEvent.click(buttons[1]);
     expect((await screen.findByRole("link", { name: /2\s*Site B/ })).getAttribute("href")).toBe("https://example.com/b");
-
-    fireEvent.click(screen.getByRole("button", { name: "collapse" }));
-    expect(screen.queryByText("Noticeable in video")).toBeNull();
   });
 
   it("leaves a point's citation off when its source is unknown", async () => {
@@ -243,10 +220,7 @@ describe("LensReviewSummary", () => {
     expect(screen.getByText("groupCount(groups.focus,2)")).toBeTruthy();
     expect(screen.getByText("aspects.vignetting")).toBeTruthy();
 
-    expect(screen.queryByText("pros")).toBeNull();
-    expect(screen.queryByText("cons")).toBeNull();
-    expect(screen.queryByText(/^disagree\(/)).toBeNull();
-    expect(screen.queryByRole("button", { name: /^expand\(/ })).toBeNull();
+    expect(screen.queryByText("groups.build")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "signIn" }));
     expect(openSignIn).toHaveBeenCalledWith("reviews", { returnTo: expect.stringMatching(/#reviews$/) });
@@ -275,14 +249,43 @@ describe("LensReviewSummary", () => {
     expect(scrollIntoView).toHaveBeenCalled();
   });
 
-  it("opens the findings when a sign-in comes back to them by link", async () => {
+  it("leaves the scroll to the browser when a sign-in comes back to the findings by link", async () => {
     window.history.replaceState(null, "", "/#reviews");
     renderWith(DATA);
     expect(await screen.findByText("Vignetting wide open")).toBeTruthy();
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it("leaves a guest's findings collapsed even when linked to them", async () => {
+  it("scrolls to the findings once, however often the data refreshes", async () => {
+    const client = new QueryClient();
+    renderWith(LOCKED, client);
+    fireEvent.click(await screen.findByRole("button", { name: "signIn" }));
+
+    act(() => client.setQueryData(["lens-reviews", "lens"], DATA));
+    await screen.findByText("Vignetting wide open");
+    act(() => client.setQueryData(["lens-reviews", "lens"], { ...DATA, claims: DATA.claims.slice(0, 2) }));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds the request until the session has resolved", async () => {
+    session.pending = true;
+    const client = new QueryClient();
+    const { rerender } = renderWith(DATA, client);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(queryFn).not.toHaveBeenCalled();
+    expect(screen.queryByText("Vignetting wide open")).toBeNull();
+
+    session.pending = false;
+    rerender(
+      <QueryClientProvider client={client}>
+        <LensReviewSummary lensId="lens" />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Vignetting wide open")).toBeTruthy();
+    expect(queryFn).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a guest's findings locked even when linked to them", async () => {
     window.history.replaceState(null, "", "/#reviews");
     renderWith(LOCKED);
     expect(await screen.findByText("Solid overall")).toBeTruthy();

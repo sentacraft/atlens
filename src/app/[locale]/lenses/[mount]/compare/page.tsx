@@ -8,6 +8,7 @@ import { urlSegmentToMount } from "@/lib/mount";
 import { findPresetByIds } from "@/lib/curated-presets";
 import CompareTable from "@/components/compare/CompareTable";
 import CompareUrlSync from "@/components/compare/CompareUrlSync";
+import { CompareSeed } from "@/context/CompareProvider";
 import ComparePageHeader from "@/components/compare/ComparePageHeader";
 import CompareCollections from "@/components/compare/CompareCollections";
 import CompareTelemetry from "@/components/compare/CompareTelemetry";
@@ -100,15 +101,16 @@ export default async function ComparePage({
 }) {
   const { locale, mount } = await params;
   setRequestLocale(locale);
-  const { ids } = await searchParams;
+  const { ids: rawIds } = await searchParams;
   const resolvedMount = urlSegmentToMount(mount);
   if (!resolvedMount) {
     notFound();
   }
 
   const tNav = await getTranslations("Nav");
-  const lenses = parseLensIds(readCompareIds(ids), resolvedMount, locale);
+  const lenses = parseLensIds(readCompareIds(rawIds), resolvedMount, locale);
   const allLenses = getLensesByMount(resolvedMount, locale);
+  const ids = lenses.map((l) => l.id);
 
   return (
     <div className={`w-full max-w-7xl mx-auto pt-4 sm:pt-8 pb-40 flex flex-col gap-3 sm:gap-4 ${PAGE_GUTTER_CLS}`}>
@@ -116,14 +118,16 @@ export default async function ComparePage({
         segments={[{ label: tNav("lenses"), href: browsePath(resolvedMount) }]}
         current={tNav("compare")}
       />
-      <ComparePageHeader allLenses={allLenses} />
-      <CompareTable allLenses={allLenses} minColumns={2} />
-      <CompareCollections allLenses={allLenses} previews={getCollectionPreviews(locale)} />
-      {resolvedMount === "X" && <CuratedComparisons allLenses={allLenses} />}
+      <CompareSeed ids={ids}>
+        <ComparePageHeader allLenses={allLenses} />
+        <CompareTable allLenses={allLenses} minColumns={2} />
+        <CompareCollections allLenses={allLenses} previews={getCollectionPreviews(locale)} />
+        {resolvedMount === "X" && <CuratedComparisons allLenses={allLenses} />}
+        <CompareUrlSync />
+      </CompareSeed>
       <SupportNote className="mt-10" />
       <BackToTopButton />
-      <CompareUrlSync initialIds={lenses.map((l) => l.id)} />
-      <CompareTelemetry lensIds={lenses.map((l) => l.id)} />
+      <CompareTelemetry lensIds={ids} />
     </div>
   );
 }

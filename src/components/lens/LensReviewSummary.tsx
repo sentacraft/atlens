@@ -4,7 +4,7 @@ import { Popover } from "@base-ui/react/popover";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CircleAlert, CircleCheck, Clock, Lock, MessagesSquare, type LucideProps } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef } from "react";
 import { SourceList, SourceNumber, useSourceFacts } from "@/components/askiris/ReviewSources";
 import {
   ACTION_PRIMARY_CLS,
@@ -196,18 +196,6 @@ function StaleHint({ claim }: { claim: ReviewClaimView }) {
   );
 }
 
-function CollapsedRow({ claim, citations }: { claim: ReviewClaimView; citations: Citations }) {
-  return (
-    <li className="border-b border-zinc-100 py-2.5 last:border-b-0">
-      <p className="text-sm leading-[22px] text-zinc-800">{claim.text}</p>
-      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-        <ReviewsButton claim={claim} citations={citations} />
-        <StaleHint claim={claim} />
-      </div>
-    </li>
-  );
-}
-
 /** Aspects whose names a general reader may not know; their label opens a one-line explanation. */
 const HINTED_ASPECTS = ["field_curvature", "coma", "astigmatism", "focus_shift", "focus_breathing"] as const;
 type HintedAspect = (typeof HINTED_ASPECTS)[number];
@@ -232,7 +220,7 @@ function AspectLabel({ aspect }: { aspect: ReviewClaimView["aspect"] }) {
   );
 }
 
-function ExpandedRow({ block, citations }: { block: ReviewAspectBlock; citations: Citations }) {
+function AspectRow({ block, citations }: { block: ReviewAspectBlock; citations: Citations }) {
   return (
     <li className="flex gap-2.5 border-b border-zinc-100 py-3 last:border-b-0">
       <PolarityIcon polarity={block.polarity} className="mt-[3px]" />
@@ -263,31 +251,6 @@ function ExpandedRow({ block, citations }: { block: ReviewAspectBlock; citations
         </div>
       </div>
     </li>
-  );
-}
-
-function SideList({
-  polarity,
-  claims,
-  citations,
-}: {
-  polarity: "positive" | "negative";
-  claims: ReviewClaimView[];
-  citations: Citations;
-}) {
-  const t = useTranslations("LensReviews.findings");
-  return (
-    <div className="flex min-w-0 flex-col">
-      <div className="flex items-center gap-2 border-b border-zinc-200 pb-2">
-        <PolarityIcon polarity={polarity} />
-        <h3 className="text-sm font-semibold text-zinc-900">{t(polarity === "positive" ? "pros" : "cons")}</h3>
-      </div>
-      <ul>
-        {claims.map((claim) => (
-          <CollapsedRow key={claim.aspect + claim.text} claim={claim} citations={citations} />
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -344,72 +307,33 @@ function LockedFindings({ groups, onSignIn }: { groups: NonNullable<LensReviewsV
   );
 }
 
-/** What published reviews say about the lens, expanded by aspect by default with an option to collapse to strengths and weaknesses. Renders nothing without findings. */
+/** What published reviews say about the lens, by aspect. Renders nothing without findings. */
 export default function LensReviewSummary({ lensId }: { lensId: string }) {
   const locale = useLocale();
   const t = useTranslations("LensReviews.findings");
-  const format = useFormatter();
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const openSignIn = useSignInDialog();
-  const { data } = useQuery(lensReviewsQuery(lensId, locale, Boolean(accountUser(session))));
-  const [expanded, setExpanded] = useState(true);
-  const [askedToSignIn, setAskedToSignIn] = useState(false);
-  const [linked, setLinked] = useState(() => typeof window !== "undefined" && window.location.hash === `#${REVIEWS_ANCHOR}`);
+  // The payload depends on the account, so the query waits for the session rather than fetching as a guest and again as a member.
+  const { data } = useQuery({ ...lensReviewsQuery(lensId, locale, Boolean(accountUser(session))), enabled: !isPending });
+  // The browser scrolls a `#reviews` link to the section itself; only a sign-in made on this page needs to bring the findings into view.
+  const scrollOnUnlock = useRef(false);
   const sectionRef = useRef<HTMLDivElement>(null);
   const layout = useMemo(() => (data ? layoutReviews(data) : null), [data]);
   const citations = useMemo(
     () => (data && layout ? numberSources(layout.sourceOrder, data.sources) : null),
     [data, layout],
   );
-  const autoOpen = Boolean(data && !data.locked && (askedToSignIn || linked));
+  const locked = data?.locked;
+  const unlocked = Boolean(data && !locked);
   useEffect(() => {
-    if (autoOpen) {
+    if (unlocked && scrollOnUnlock.current) {
+      scrollOnUnlock.current = false;
       sectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     }
-  }, [autoOpen]);
-  const open = expanded || autoOpen;
-  // Where the section's top sat on screen before the findings opened or closed. Chrome's scroll
-  // anchoring otherwise anchors on a node below the section and scrolls the page as the findings grow.
-  const pinnedTop = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    const top = pinnedTop.current;
-    if (top === null) {
-      return;
-    }
-    pinnedTop.current = null;
-    const restore = () => {
-      const section = sectionRef.current;
-      if (section) {
-        window.scrollBy(0, section.getBoundingClientRect().top - top);
-      }
-    };
-    restore();
-    const frame = requestAnimationFrame(restore);
-    return () => cancelAnimationFrame(frame);
-  }, [open]);
-  const pinPlace = () => {
-    pinnedTop.current = sectionRef.current?.getBoundingClientRect().top ?? null;
-  };
-  const locked = data?.locked;
+  }, [unlocked]);
   if (!data || !layout || !citations || (layout.total === 0 && !locked?.groups.length)) {
     return null;
   }
-  const collapse = () => {
-    setExpanded(false);
-    setAskedToSignIn(false);
-    setLinked(false);
-  };
-  const disputed = layout.groups
-    .flatMap(({ aspects }) => aspects)
-    .filter(({ claims }) => claims.some((claim) => claim.agreement === "conflict"))
-    .map(({ aspect }) => t(`aspects.${aspect}`).toLowerCase());
-  const disputedLine =
-    disputed.length > 0 ? (
-      <p className="flex items-center gap-1.5 text-[13px] text-zinc-600">
-        <MessagesSquare className="size-3.5 shrink-0 text-zinc-500" aria-hidden />
-        {t("disagree", { aspects: format.list(disputed, { type: "conjunction" }) })}
-      </p>
-    ) : null;
 
   return (
     <div ref={sectionRef} id="lens-review-findings" data-nosnippet="" className={ANCHORED_SECTION_CLS}>
@@ -419,11 +343,11 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
         <LockedFindings
           groups={locked.groups}
           onSignIn={() => {
-            setAskedToSignIn(true);
+            scrollOnUnlock.current = true;
             openSignIn("reviews", { returnTo: `${window.location.href.split("#")[0]}#${REVIEWS_ANCHOR}` });
           }}
         />
-      ) : open ? (
+      ) : locked ? null : (
         <>
           <PolarityLegend />
           {layout.groups.map(({ group, aspects }) => (
@@ -433,41 +357,13 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
               </div>
               <ul>
                 {aspects.map((block) => (
-                  <ExpandedRow key={block.aspect} block={block} citations={citations} />
+                  <AspectRow key={block.aspect} block={block} citations={citations} />
                 ))}
               </ul>
             </div>
           ))}
           <SourceList list={citations.list} className="mt-1 border-t border-zinc-100 px-1 pt-2" />
         </>
-      ) : (
-        <div className="grid gap-5 sm:grid-cols-2 sm:gap-8">
-          {layout.pros.length > 0 ? <SideList polarity="positive" claims={layout.pros} citations={citations} /> : null}
-          {layout.cons.length > 0 ? <SideList polarity="negative" claims={layout.cons} citations={citations} /> : null}
-        </div>
-      )}
-
-      {locked ? null : (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          {open ? <span className="hidden sm:block" /> : (disputedLine ?? <span className="hidden sm:block" />)}
-          {layout.total > layout.pros.length + layout.cons.length ? (
-            <button
-              type="button"
-              onClick={() => {
-                pinPlace();
-                if (open) {
-                  collapse();
-                } else {
-                  setExpanded(true);
-                }
-              }}
-              aria-expanded={open}
-              className="min-h-11 shrink-0 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 sm:min-h-8"
-            >
-              {open ? t("collapse") : t("expand", { count: String(layout.total) })}
-            </button>
-          ) : null}
-        </div>
       )}
     </div>
   );
