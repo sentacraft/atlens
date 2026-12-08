@@ -8,6 +8,10 @@ import messages from "@/messages/en.json";
 import LensFilters from "../LensFilters";
 
 vi.mock("../LensFilters.telemetry", () => ({ useFiltersTelemetry: vi.fn() }));
+vi.mock("@/hooks/useViewport", async (importActual) => ({
+  ...(await importActual<typeof import("@/hooks/useViewport")>()),
+  useBreakpoint: () => true,
+}));
 
 const available: AvailableFilterOptions = {
   brands: ["fujifilm"], types: ["prime", "zoom"], focusModes: ["auto", "manual"],

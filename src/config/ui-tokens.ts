@@ -92,8 +92,9 @@ export const PILL_ACTIVE_CLS =
 export const PILL_MENU_IDLE_CLS = `${PILL_CLS} border-zinc-200 hover:border-zinc-300`;
 export const PILL_MENU_TRIGGER_CLS =
   "min-w-28 max-w-full justify-between gap-3 outline-none focus-visible:ring-2 focus-visible:ring-zinc-400";
+// Popover rows only: a phone's menu is a drawer, whose rows are MENU_DRAWER_ITEM_CLS.
 export const PILL_MENU_OPTION_CLS =
-  "min-h-11 justify-between gap-5 text-[12px] leading-[18px] sm:min-h-10";
+  "sm:min-h-10 sm:gap-5 sm:text-[12px] sm:leading-[18px]";
 export const PILL_INPUT_CLS =
   "inline-flex h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3.5 focus-within:ring-2 focus-within:ring-zinc-400";
 export const PILL_CUSTOM_ENTRY_CLS = `${PILL_INPUT_CLS} shrink-0 text-xs font-medium text-zinc-600 transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400`;
@@ -214,6 +215,19 @@ export const MENU_ITEM_CLS =
   "flex items-center gap-2.5 px-4 py-2.5 text-sm text-zinc-600 outline-none transition-colors hover:bg-zinc-50 hover:text-zinc-900 data-[highlighted]:bg-zinc-50 data-[highlighted]:text-zinc-900";
 export const MENU_ITEM_DANGER_CLS =
   "flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 outline-none transition-colors hover:bg-red-50 data-[highlighted]:bg-red-50";
+
+// Below `sm` a menu is a bottom drawer (components/ui/menu.tsx). Its rows are 48px touch targets that
+// fill the sheet edge to edge, like popover rows, so the list carries no vertical padding.
+export const MENU_DRAWER_POPUP_CLS =
+  "fixed inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-2xl border border-b-0 border-zinc-200 bg-white pb-[var(--safe-inset-bottom)] shadow-2xl outline-none " +
+  DRAWER_POPUP_MOTION_CLS;
+export const MENU_DRAWER_HEADER_CLS =
+  "flex h-11 shrink-0 items-center border-b border-zinc-200 px-5 text-[15px] font-semibold text-zinc-900";
+export const MENU_DRAWER_ITEM_CLS =
+  "flex min-h-12 w-full items-center gap-3 px-5 py-2.5 text-left text-[15px] text-zinc-700 outline-none transition-colors hover:bg-zinc-50 hover:text-zinc-900 active:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:text-zinc-900";
+export const MENU_DRAWER_ITEM_DANGER_CLS =
+  "flex min-h-12 w-full items-center gap-3 px-5 py-2.5 text-left text-[15px] text-red-600 outline-none transition-colors hover:bg-red-50 active:bg-red-50 focus-visible:bg-red-50";
+export const MENU_DRAWER_ITEM_ACTIVE_CLS = "bg-zinc-50 font-semibold text-zinc-900";
 
 // "Owned" marks: light, never a signal colour or the zinc-900 fill. The corner and dot forms sit on a
 // thumbnail inside a `relative` box; the inline badge follows a name where there is no thumbnail.

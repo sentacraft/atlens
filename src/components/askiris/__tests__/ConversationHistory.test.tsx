@@ -10,6 +10,11 @@ vi.mock("next-intl", () => ({
   useLocale: () => "en",
 }));
 
+vi.mock("@/hooks/useViewport", async (importActual) => ({
+  ...(await importActual<typeof import("@/hooks/useViewport")>()),
+  useBreakpoint: () => true,
+}));
+
 afterEach(cleanup);
 
 const conversations = [

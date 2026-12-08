@@ -1,13 +1,12 @@
 "use client";
 
 import { useId, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Menu } from "@base-ui/react/menu";
 import { Popover } from "@base-ui/react/popover";
 import { ArrowLeft, Ellipsis, Pencil, SquarePen, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { MenuPopup } from "@/components/ui/menu";
-import { ACTION_QUIET_CLS, ACTION_PRIMARY_CLS, ICON_NAV_BTN_CLS, LIST_ITEM_ACTIVE_CLS, MENU_ITEM_CLS, MENU_ITEM_DANGER_CLS, MENU_POPUP_CLS, SKELETON_CLS } from "@/config/ui-tokens";
+import { MenuItem, MenuPopup, MenuRoot, MenuTrigger } from "@/components/ui/menu";
+import { ACTION_QUIET_CLS, ACTION_PRIMARY_CLS, ICON_NAV_BTN_CLS, LIST_ITEM_ACTIVE_CLS, MENU_POPUP_CLS, SKELETON_CLS } from "@/config/ui-tokens";
 import { MAX_CONVERSATION_TITLE_LENGTH } from "@/lib/askiris/conversation-contract";
 import type { AskIrisConversationRecord } from "@/lib/askiris/conversation-repository";
 import type { ConversationListState } from "@/components/askiris/useConversation";
@@ -181,24 +180,24 @@ function HistoryContent({
                       {dateFormat.format(conversation.updatedAt)}
                     </span>
                   </button>
-                  <Menu.Root>
-                    <Menu.Trigger
+                  <MenuRoot>
+                    <MenuTrigger
                       aria-label={t("conversationActions", { title: conversation.title })}
                       className={cn(ICON_NAV_BTN_CLS, "m-1 size-9 sm:size-8")}
                     >
                       <Ellipsis className="size-4" />
-                    </Menu.Trigger>
-                    <MenuPopup sideOffset={4} className="w-36">
-                      <Menu.Item onClick={() => setEditingId(conversation.id)} className={MENU_ITEM_CLS}>
+                    </MenuTrigger>
+                    <MenuPopup sideOffset={4} className="w-36" title={conversation.title}>
+                      <MenuItem onClick={() => setEditingId(conversation.id)}>
                         <Pencil className="size-4 shrink-0" />
                         {t("renameConversation")}
-                      </Menu.Item>
-                      <Menu.Item onClick={() => onRequestDelete(conversation)} className={MENU_ITEM_DANGER_CLS}>
+                      </MenuItem>
+                      <MenuItem tone="danger" onClick={() => onRequestDelete(conversation)}>
                         <Trash2 className="size-4 shrink-0" />
                         {t("deleteConversation")}
-                      </Menu.Item>
+                      </MenuItem>
                     </MenuPopup>
-                  </Menu.Root>
+                  </MenuRoot>
                 </li>
               );
             })}

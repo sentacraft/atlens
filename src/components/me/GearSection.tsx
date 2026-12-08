@@ -3,7 +3,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Menu } from "@base-ui/react/menu";
 import { Ellipsis, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { getBodyById } from "@/lib/body/data";
@@ -15,11 +14,10 @@ import type { GearItem } from "@/lib/me/gear-schema";
 import {
   ACTION_OUTLINE_CLS,
   ICON_NAV_BTN_CLS,
-  MENU_ITEM_DANGER_CLS,
   SKELETON_CLS,
 } from "@/config/ui-tokens";
 import { cn } from "@/lib/utils";
-import { MenuPopup } from "@/components/ui/menu";
+import { MenuItem, MenuPopup, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { Link } from "@/i18n/navigation";
 import CoverageChart from "@/components/me/CoverageChart";
 import ProfileLoadError from "@/components/me/ProfileLoadError";
@@ -284,20 +282,17 @@ function GearRow({
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3.5 md:gap-3.5 md:py-3 md:pl-4">{body}</div>
       )}
-      <Menu.Root>
-        <Menu.Trigger aria-label={t("moreActions")} className={cn(ICON_NAV_BTN_CLS, "h-11 w-11 md:h-8 md:w-8")}>
+      <MenuRoot>
+        <MenuTrigger aria-label={t("moreActions")} className={cn(ICON_NAV_BTN_CLS, "h-11 w-11 md:h-8 md:w-8")}>
           <Ellipsis className="h-4 w-4" />
-        </Menu.Trigger>
-        <MenuPopup sideOffset={4} className="w-36">
-          <Menu.Item
-            onClick={onRemove}
-            className={MENU_ITEM_DANGER_CLS}
-          >
+        </MenuTrigger>
+        <MenuPopup sideOffset={4} className="w-36" label={t("moreActions")}>
+          <MenuItem tone="danger" onClick={onRemove}>
             <Trash2 className="h-4 w-4 shrink-0" />
             {t("remove")}
-          </Menu.Item>
+          </MenuItem>
         </MenuPopup>
-      </Menu.Root>
+      </MenuRoot>
     </li>
   );
 }

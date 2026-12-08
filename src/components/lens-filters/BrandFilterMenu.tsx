@@ -1,9 +1,8 @@
 "use client";
 
-/* eslint-disable no-restricted-syntax -- an inset menu on purpose: the popup pads all four sides, so each row's hover keeps the same margin everywhere; MenuPopup is for edge-to-edge rows */
-import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MenuCheckboxItem, MenuPopup, MenuRoot, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { PILL_ACTIVE_CLS, PILL_MENU_IDLE_CLS, PILL_MENU_TRIGGER_CLS } from "@/config/ui-tokens";
 
 function CheckboxIndicator({ checked }: { checked: boolean }) {
@@ -45,8 +44,8 @@ export default function BrandFilterMenu({
   const hasSelection = selected.length > 0;
 
   return (
-    <Menu.Root>
-      <Menu.Trigger
+    <MenuRoot>
+      <MenuTrigger
         className={cn(
           hasSelection ? PILL_ACTIVE_CLS : PILL_MENU_IDLE_CLS,
           PILL_MENU_TRIGGER_CLS,
@@ -58,45 +57,32 @@ export default function BrandFilterMenu({
           {extraCount > 0 ? <span className="tabular-nums">+{extraCount}</span> : null}
           <ChevronDown className="size-3.5 transition-transform duration-200 data-[popup-open]:rotate-180" />
         </span>
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner side="bottom" align="start" sideOffset={6}>
-          <Menu.Popup className="min-w-[18rem] max-w-[min(22rem,calc(100vw-1rem))] origin-(--transform-origin) overflow-hidden rounded-lg border border-zinc-200 bg-white p-1.5 text-sm shadow-xl shadow-zinc-950/20 duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
-            <Menu.CheckboxItem
-              checked={!hasSelection}
-              onCheckedChange={() => {
-                if (hasSelection) {
-                  onClear();
-                }
-              }}
-              closeOnClick={false}
-              className="relative flex cursor-pointer items-center gap-2 px-3 py-2 outline-none pointer-fine:data-highlighted:bg-zinc-100"
-            >
-              <CheckboxIndicator checked={!hasSelection} />
-              <span className="text-zinc-800">{allLabel}</span>
-            </Menu.CheckboxItem>
-            <div className="-mx-1.5 my-1 h-px bg-zinc-100" />
-            <div className="grid grid-cols-2">
-              {brands.map((brand) => {
-                const isChecked = selected.includes(brand);
-                return (
-                  <Menu.CheckboxItem
-                    key={brand}
-                    checked={isChecked}
-                    onCheckedChange={() => onToggle(brand)}
-                    closeOnClick={false}
-                    className="relative flex cursor-pointer items-center gap-2 px-3 py-2 outline-none pointer-fine:data-highlighted:bg-zinc-100"
-                  >
-                    <CheckboxIndicator checked={isChecked} />
-                    <span className="truncate text-zinc-800">{brandLabels[brand] ?? brand}</span>
-                  </Menu.CheckboxItem>
-                );
-              })}
-            </div>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      </MenuTrigger>
+      <MenuPopup variant="inset" align="start" className="min-w-[18rem] max-w-[min(22rem,calc(100vw-1rem))]" label={triggerLabel}>
+        <MenuCheckboxItem
+          checked={!hasSelection}
+          onCheckedChange={() => {
+            if (hasSelection) {
+              onClear();
+            }
+          }}
+        >
+          <CheckboxIndicator checked={!hasSelection} />
+          <span className="text-zinc-800">{allLabel}</span>
+        </MenuCheckboxItem>
+        <MenuSeparator inset />
+        <div className="grid grid-cols-2">
+          {brands.map((brand) => {
+            const isChecked = selected.includes(brand);
+            return (
+              <MenuCheckboxItem key={brand} checked={isChecked} onCheckedChange={() => onToggle(brand)}>
+                <CheckboxIndicator checked={isChecked} />
+                <span className="truncate text-zinc-800">{brandLabels[brand] ?? brand}</span>
+              </MenuCheckboxItem>
+            );
+          })}
+        </div>
+      </MenuPopup>
+    </MenuRoot>
   );
 }
-

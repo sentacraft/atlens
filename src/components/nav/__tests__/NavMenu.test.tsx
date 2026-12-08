@@ -31,6 +31,11 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, ...props }: { href: string }) => <a href={href} {...props} />,
 }));
 vi.mock("@/hooks/useSwitchLocale", () => ({ useSwitchLocale: () => switchLocale }));
+const viewport = vi.hoisted(() => ({ wide: true }));
+vi.mock("@/hooks/useViewport", async (importActual) => ({
+  ...(await importActual<typeof import("@/hooks/useViewport")>()),
+  useBreakpoint: () => viewport.wide,
+}));
 const turnstileToken = vi.hoisted(() => ({
   current: Promise.resolve("turnstile-token") as Promise<string | null>,
 }));
@@ -54,11 +59,20 @@ function memoryStorage(): Storage {
 
 beforeEach(() => {
   vi.stubGlobal("localStorage", memoryStorage());
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
   clearLocalFavorites();
 });
 
 afterEach(() => {
   cleanup();
+  viewport.wide = true;
   clearLocalFavorites();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -293,5 +307,60 @@ describe("NavMenu", () => {
 
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getByRole("button", { name: "menu" })).toHaveTextContent("I");
+  });
+});
+
+describe("NavMenu on a phone", () => {
+  beforeEach(() => {
+    viewport.wide = false;
+  });
+
+  it("offers the language as a row naming the current one, and GitHub with the other pages", async () => {
+    session.current = { data: user(false) };
+
+    render(menu, { wrapper: SignInDialogProvider });
+    await openMenu();
+
+    expect(screen.getByRole("menuitem", { name: /language/ })).toHaveTextContent("中文");
+    expect(screen.queryByRole("group", { name: "language" })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: "GitHub" })).toBeInTheDocument();
+  });
+
+  it("slides to the language list, switches from it and closes", async () => {
+    session.current = { data: null };
+
+    render(menu, { wrapper: SignInDialogProvider });
+    await openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: /language/ }));
+
+    expect(await screen.findByRole("menuitemradio", { name: "中文" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "English" }));
+
+    expect(switchLocale).toHaveBeenCalledWith("en");
+    expect(track).toHaveBeenLastCalledWith("nav_click", { item: "language", place: "menu" });
+    await waitFor(() => expect(screen.queryByRole("menuitemradio")).toBeNull());
+  });
+
+  it("goes back from the language list to the main list", async () => {
+    session.current = { data: null };
+
+    render(menu, { wrapper: SignInDialogProvider });
+    await openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: /language/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "back" }));
+
+    expect(await screen.findByRole("menuitem", { name: "about" })).toBeInTheDocument();
+    expect(switchLocale).not.toHaveBeenCalled();
+  });
+
+  it("closes after a page is picked and records it", async () => {
+    session.current = { data: null };
+
+    render(menu, { wrapper: SignInDialogProvider });
+    await openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "about" }));
+
+    expect(track).toHaveBeenLastCalledWith("nav_click", { item: "about", place: "menu" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 });

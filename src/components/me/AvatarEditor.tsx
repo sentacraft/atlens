@@ -2,13 +2,11 @@
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Menu } from "@base-ui/react/menu";
 import { Camera, ImageIcon, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import Avatar from "@/components/auth/Avatar";
 import AvatarCropDialog from "@/components/me/AvatarCropDialog";
-import { MenuPopup } from "@/components/ui/menu";
-import { MENU_ITEM_CLS, MENU_ITEM_DANGER_CLS } from "@/config/ui-tokens";
+import { MenuItem, MenuPopup, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { refreshSession } from "@/lib/me/account-client";
 import { isUploadedAvatar } from "@/lib/me/avatar";
 import { removeAvatar } from "@/lib/me/avatar-client";
@@ -57,21 +55,21 @@ export default function AvatarEditor({
   return (
     <>
       {uploaded ? (
-        <Menu.Root>
-          <Menu.Trigger aria-label={t("avatarMenu")} className={buttonCls}>
+        <MenuRoot>
+          <MenuTrigger aria-label={t("avatarMenu")} className={buttonCls}>
             {face}
-          </Menu.Trigger>
-          <MenuPopup align="start" sideOffset={8} className="w-52">
-            <Menu.Item onClick={() => input.current?.click()} className={MENU_ITEM_CLS}>
+          </MenuTrigger>
+          <MenuPopup align="start" sideOffset={8} className="w-52" title={t("avatarMenu")}>
+            <MenuItem onClick={() => input.current?.click()}>
               <ImageIcon className="h-4 w-4 shrink-0" />
               {t("avatarChange")}
-            </Menu.Item>
-            <Menu.Item onClick={remove} className={MENU_ITEM_DANGER_CLS}>
+            </MenuItem>
+            <MenuItem tone="danger" onClick={remove}>
               <Trash2 className="h-4 w-4 shrink-0" />
               {t("avatarRemove")}
-            </Menu.Item>
+            </MenuItem>
           </MenuPopup>
-        </Menu.Root>
+        </MenuRoot>
       ) : (
         <button type="button" aria-label={t("avatarUpload")} onClick={() => input.current?.click()} className={buttonCls}>
           {face}

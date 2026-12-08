@@ -20,6 +20,10 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/components/browse/LensSearchDialog", () => ({ default: () => null }));
 vi.mock("@/components/me/ManualLensDialog", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("@/hooks/useViewport", async (importActual) => ({
+  ...(await importActual<typeof import("@/hooks/useViewport")>()),
+  useBreakpoint: () => true,
+}));
 
 const lenses: LensSummary[] = [
   { id: "xf-18-55", brand: "fujifilm", series: "XF", model: "XF 18-55mm", mount: "X", focalLengthMin: 18, focalLengthMax: 55, maxAperture: [2.8, 4] },
