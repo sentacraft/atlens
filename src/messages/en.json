@@ -28,6 +28,7 @@
     "pancakeTitle": "Pancake lens guide",
     "pancakeSubtitle": "Prime lenses with a barrel length of 35 mm or less",
     "pancakeScope": "Excludes fisheye, macro, tilt-shift and other specialty lenses",
+    "focalRangeScope": "Includes {min}–{max} mm photo primes; excludes cine lenses",
     "wideEndOrder": "Widest zoom start first",
     "wideApertureOrder": "Widest aperture first",
     "priceOrder": "Lowest reference price first",

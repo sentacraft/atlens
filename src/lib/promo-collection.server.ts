@@ -63,7 +63,13 @@ export function getPromoCollection(slug: string | undefined) {
     slug: collection.slug,
     title: pancake ? promoLabels.pancakeTitle : collection.title.zh,
     subtitle: pancake ? promoLabels.pancakeSubtitle : source.id === "under-200" ? promoLabels.budgetSubtitle : collection.shortDescription.zh,
-    scope: pancake ? promoLabels.pancakeScope : source.id === "under-200" ? promoLabels.budgetPriceNotice : undefined,
+    scope: pancake
+      ? promoLabels.pancakeScope
+      : source.id === "under-200"
+        ? promoLabels.budgetPriceNotice
+        : source.id === "23mm"
+          ? promoLabels.focalRangeScope.replace("{min}", "22").replace("{max}", "24")
+          : undefined,
     lensCount: lenses.length,
     brandCount: new Set(lenses.map((lens) => lens.brand)).size,
     cover: picks.map((lens) => {

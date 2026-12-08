@@ -28,6 +28,7 @@
     "pancakeTitle": "饼干头大全",
     "pancakeSubtitle": "定焦镜头 · 镜身长度 ≤ 35 mm",
     "pancakeScope": "不含鱼眼、微距和移轴等特殊镜头",
+    "focalRangeScope": "按 {min}–{max} mm 焦段收录，不含电影头",
     "wideEndOrder": "广角端从广到窄",
     "wideApertureOrder": "按最大光圈从大到小",
     "priceOrder": "参考价从低到高",
