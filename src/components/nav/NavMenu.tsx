@@ -143,9 +143,8 @@ function NavMenuItems({
               trackMenu("sign_in");
               openSignIn("account_menu");
             }}
-            className="items-start"
           >
-            <LogIn className="mt-0.5 h-4 w-4 shrink-0" />
+            <LogIn className="h-4 w-4 shrink-0" />
             <span className="flex flex-col gap-0.5">
               <span className="font-medium text-zinc-900">{t("login")}</span>
               <span className="text-xs text-zinc-500">{tNav("signInHint")}</span>
