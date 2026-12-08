@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { ACTION_PRIMARY_CLS } from "@/config/ui-tokens";
@@ -12,7 +13,8 @@ import { ADMIN_PATH } from "@/lib/url/routes";
 import { promoPageTitle, PromoPoster, type PromoEndStyle, type PromoLabels } from "./PromoPoster";
 import styles from "./promo-poster.module.css";
 
-const SELECT_CLS = "min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-2.5 focus-visible:outline-2 disabled:opacity-60";
+const SELECT_CLS = "h-10 w-full appearance-none rounded-lg border border-zinc-300 bg-white pl-3 pr-9 text-sm text-zinc-900 focus-visible:outline-2 disabled:opacity-60";
+const SELECT_CHEVRON_CLS = "pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-zinc-500";
 
 export function PromoStudio({ deck, options, labels }: {
   deck: PromoDeck;
@@ -57,13 +59,16 @@ export function PromoStudio({ deck, options, labels }: {
           <div><h2 className="font-semibold">{labels.settings}</h2><p className="mt-1 text-sm text-zinc-600">{labels.source}</p></div>
           <div className="grid gap-2 text-sm">
             <label htmlFor="promo-collection" className="font-semibold">{labels.collection}</label>
-            <select id="promo-collection" value={deck.slug} disabled={exporting || navigating}
-              onChange={(event) => {
-                const path = promoCollectionPath(event.target.value);
-                startTransition(() => router.replace(path, { scroll: false }));
-              }} className={SELECT_CLS}>
-              {options.map((option) => <option key={option.slug} value={option.slug}>{labels.mount} · {option.title}</option>)}
-            </select>
+            <div className="relative">
+              <select id="promo-collection" value={deck.slug} disabled={exporting || navigating}
+                onChange={(event) => {
+                  const path = promoCollectionPath(event.target.value);
+                  startTransition(() => router.replace(path, { scroll: false }));
+                }} className={SELECT_CLS}>
+                {options.map((option) => <option key={option.slug} value={option.slug}>{labels.mount} · {option.title}</option>)}
+              </select>
+              <ChevronDown className={SELECT_CHEVRON_CLS} aria-hidden="true" />
+            </div>
             <p className="text-xs text-zinc-600">{deck.lensCount} {labels.lensUnit} · {deck.brandCount} {labels.brandUnit}</p>
           </div>
           <div className="border-t border-zinc-200 pt-4 text-sm">
@@ -73,14 +78,17 @@ export function PromoStudio({ deck, options, labels }: {
           </div>
           <div className="grid gap-2 border-t border-zinc-200 pt-4 text-sm">
             <label htmlFor="promo-end-style" className="font-semibold">{labels.endStyle}</label>
-            <select id="promo-end-style" value={endStyle} disabled={exporting || navigating} className={SELECT_CLS}
-              onChange={(event) => {
-                setEndStyle(event.target.value === "detailed" ? "detailed" : "optical");
-                setSelected(deck.pages.length - 1);
-              }}>
-              <option value="optical">{labels.optical}</option>
-              <option value="detailed">{labels.detailed}</option>
-            </select>
+            <div className="relative">
+              <select id="promo-end-style" value={endStyle} disabled={exporting || navigating} className={SELECT_CLS}
+                onChange={(event) => {
+                  setEndStyle(event.target.value === "detailed" ? "detailed" : "optical");
+                  setSelected(deck.pages.length - 1);
+                }}>
+                <option value="optical">{labels.optical}</option>
+                <option value="detailed">{labels.detailed}</option>
+              </select>
+              <ChevronDown className={SELECT_CHEVRON_CLS} aria-hidden="true" />
+            </div>
           </div>
           <div className="border-t border-zinc-200 pt-4 text-center text-sm">
             <button type="button" onClick={download} disabled={exporting || navigating} className={`${ACTION_PRIMARY_CLS} min-h-11 w-full justify-center rounded-lg disabled:cursor-default disabled:opacity-60`}>
