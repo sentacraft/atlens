@@ -539,6 +539,7 @@
     "featureOisDesc": "Built-in optical image stabilization.",
     "featureWrDesc": "Weather-resistant construction.",
     "featureApertureRingDesc": "Has a physical aperture ring.",
+    "sortBy": "Sort by",
     "sortFocalLength": "Focal Length",
     "sortAperture": "Max Aperture",
     "sortWeight": "Weight",

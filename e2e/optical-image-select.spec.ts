@@ -5,8 +5,8 @@ for (const width of [375, 949]) {
     await page.setViewportSize({ width, height: 812 });
     await page.goto("/en/lenses/gfx/compare?ids=fujifilm-gf-35-70mmf45-56-wr-g,fujifilm-gf-45-100mmf4-r-lm-ois-wr-g");
     await page.getByRole("button", { name: "View MTF charts", exact: true }).first().click();
-    await page.getByRole("combobox", { name: /Select image for GF 35-70mm/ }).click();
-    const options = page.getByRole("listbox").getByRole("option");
+    await page.getByRole("button", { name: /Select image for GF 35-70mm/ }).click();
+    const options = page.getByRole("menu").getByRole("menuitemradio");
     await expect(options).toHaveCount(6);
     await expect(options.first()).toHaveText("35mm · 10 lines/mm");
     await expect.poll(() => options.evaluateAll((items) => items.every((item) => {

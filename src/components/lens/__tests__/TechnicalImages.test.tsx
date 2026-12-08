@@ -95,13 +95,10 @@ describe("technical image viewer", () => {
     renderLocalized(<CompareTechnicalImages sets={[set, { ...set, id: "second-x", model: "Second" }]} activeId={set.id} role="mtf" />);
     fireEvent.click(screen.getByRole("button", { name: "View MTF charts" }));
     const dialog = within(screen.getByRole("dialog"));
-    const picker = dialog.getByRole("combobox", { name: "Select image for Second" });
-    expect(picker.getAttribute("data-slot")).toBe("select-trigger");
-    fireEvent.click(picker);
-    expect(screen.queryByRole("option", { name: /Image 3/ })).toBeNull();
-    const option = screen.getByRole("option", { name: "70mm" });
-    expect(screen.getByRole("option", { name: "Image 4" })).toBeDefined();
-    fireEvent.pointerDown(option, { pointerType: "mouse" });
+    fireEvent.click(dialog.getByRole("button", { name: "Select image for Second" }));
+    expect(screen.queryByRole("menuitemradio", { name: /Image 3/ })).toBeNull();
+    const option = screen.getByRole("menuitemradio", { name: "70mm" });
+    expect(screen.getByRole("menuitemradio", { name: "Image 4" })).toBeDefined();
     fireEvent.click(option);
     expect(dialog.getByRole("img", { name: "Second — MTF chart — 70mm" })).toBeDefined();
     expect(dialog.getByRole("img", { name: "Example — MTF chart — 35mm" })).toBeDefined();
