@@ -344,7 +344,7 @@ function LockedFindings({ groups, onSignIn }: { groups: NonNullable<LensReviewsV
   );
 }
 
-/** What published reviews say about the lens, collapsed to its strengths and weaknesses. Renders nothing without findings. */
+/** What published reviews say about the lens, expanded by aspect by default with an option to collapse to strengths and weaknesses. Renders nothing without findings. */
 export default function LensReviewSummary({ lensId }: { lensId: string }) {
   const locale = useLocale();
   const t = useTranslations("LensReviews.findings");
@@ -352,7 +352,7 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
   const { data: session } = authClient.useSession();
   const openSignIn = useSignInDialog();
   const { data } = useQuery(lensReviewsQuery(lensId, locale, Boolean(accountUser(session))));
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [askedToSignIn, setAskedToSignIn] = useState(false);
   const [linked, setLinked] = useState(() => typeof window !== "undefined" && window.location.hash === `#${REVIEWS_ANCHOR}`);
   const sectionRef = useRef<HTMLDivElement>(null);

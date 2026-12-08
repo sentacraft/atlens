@@ -34,6 +34,9 @@ test("expanding the findings keeps the page where the reader was", { tag: "@loca
   await page.route(`**/api/lenses/${LENS_ID}/reviews*`, (route) => route.fulfill({ json: REVIEWS }));
   await page.goto(`/en/lenses/x/${LENS_ID}`);
 
+  // Findings open expanded by default; collapse first to test expanding from the collapsed summary.
+  await page.getByRole("button", { name: "Show less" }).click();
+
   const expand = page.getByRole("button", { name: "Show all 10" });
   await expand.scrollIntoViewIfNeeded();
   // Put the button near the top of the screen, with the collapsed findings above it scrolled out of view.
