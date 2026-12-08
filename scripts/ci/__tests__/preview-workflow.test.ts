@@ -130,6 +130,13 @@ describe("Preview smoke workflow", () => {
     expect(job("report")).toContain("checks: write");
   });
 
+  it("posts the PR preview comment in a separate job so checkout cannot block reporting", () => {
+    expect(job("comment")).toContain(`if: \${{ always() && ${filter} && needs.target.outputs.base_url != '' }}`);
+    expect(job("comment")).toContain("needs: [target, smoke]");
+    expect(job("comment")).toContain("pull-requests: write");
+    expect(job("comment")).toContain("node --experimental-strip-types scripts/ci/comment-preview.mts");
+  });
+
   it("leaves the Cloudflare build command unchanged until the Preview command is switched", () => {
     const { scripts: commands } = JSON.parse(read("package.json"));
     expect(commands["prebuild:cf"]).toBeUndefined();
