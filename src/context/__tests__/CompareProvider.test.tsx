@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { CompareProvider, useCompare } from "../CompareProvider";
+import { CompareProvider, CompareSeed, useCompare } from "../CompareProvider";
 import { MAX_COMPARE } from "@/lib/lens/lens";
 
 const { getMount, setMount } = vi.hoisted(() => {
@@ -225,5 +225,59 @@ describe("useCompare", () => {
     expect(result.current.reorder).toBe(actions.reorder);
     expect(result.current.clear).toBe(actions.clear);
     expect(result.current.seed).toBe(actions.seed);
+  });
+});
+
+describe("CompareSeed", () => {
+  let serverIds: string[];
+  const seenIds: string[][] = [];
+
+  function seededWrapper({ children }: { children: ReactNode }) {
+    return (
+      <CompareProvider>
+        <CompareSeed ids={serverIds}>{children}</CompareSeed>
+      </CompareProvider>
+    );
+  }
+
+  function renderSeeded() {
+    return renderHook(
+      () => {
+        const compare = useCompare();
+        seenIds.push(compare.compareIds);
+        return compare;
+      },
+      { wrapper: seededWrapper },
+    );
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setMount("X");
+    serverIds = ["a", "b"];
+    seenIds.length = 0;
+  });
+
+  it("holds the server's ids from the first render, before the provider has them", () => {
+    const { result } = renderSeeded();
+    expect(seenIds[0]).toEqual(["a", "b"]);
+    expect(seenIds.every((ids) => ids.join() === "a,b")).toBe(true);
+    expect(result.current.slots.X).toEqual(["a", "b"]);
+  });
+
+  it("leaves an emptied list empty instead of falling back to the server's ids", () => {
+    const { result } = renderSeeded();
+    act(() => result.current.clear());
+    expect(result.current.compareIds).toEqual([]);
+  });
+
+  it("follows later edits, and a new set of ids from the server", () => {
+    const { result, rerender } = renderSeeded();
+    act(() => result.current.add("c"));
+    expect(result.current.compareIds).toEqual(["a", "b", "c"]);
+
+    serverIds = ["x", "y"];
+    rerender();
+    expect(result.current.compareIds).toEqual(["x", "y"]);
   });
 });

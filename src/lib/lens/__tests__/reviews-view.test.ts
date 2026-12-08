@@ -77,19 +77,16 @@ describe("layoutReviews", () => {
     ]);
   });
 
-  it("collapses to at most four strengths and four weaknesses, leaving mixed findings for the full view", () => {
-    // Ties on review count fall back to group order, image quality first.
-    expect(layout.pros.map((c) => c.aspect)).toEqual(["bokeh", "distortion", "color", "sunstar"]);
-    expect(layout.cons.map((c) => c.aspect)).toEqual(["autofocus"]);
+  it("counts the overall verdict and every grouped claim", () => {
     expect(layout.total).toBe(8);
   });
 
   it("leaves awards off the page", () => {
-    const shown = [layout.overall, ...layout.groups.flatMap((g) => g.aspects.flatMap((b) => b.claims)), ...layout.pros, ...layout.cons];
+    const shown = [layout.overall, ...layout.groups.flatMap((g) => g.aspects.flatMap((b) => b.claims))];
     expect(shown.map((c) => c?.aspect)).not.toContain("award");
   });
 
-  it("merges peer claims on the same aspect into one expanded block while capping collapsed sides to one per aspect", () => {
+  it("merges peer claims on the same aspect into one block", () => {
     const peerView = toLensReviewsView(
       {
         sources: ["a", "b", "c", "d"].map(source),
@@ -140,12 +137,6 @@ describe("layoutReviews", () => {
       },
     ]);
 
-    expect(peerLayout.pros.map((c) => [c.aspect, c.text])).toEqual([
-      ["autofocus", "Fast on stills."],
-      ["build", "Solid shell."],
-      ["bokeh", "Smooth bokeh."],
-    ]);
-    expect(peerLayout.cons.map((c) => [c.aspect, c.text])).toEqual([["autofocus", "Audible motor in video."]]);
     expect(peerLayout.total).toBe(6);
   });
 

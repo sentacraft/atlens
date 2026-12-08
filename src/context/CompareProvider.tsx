@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -145,6 +146,26 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
       {children}
     </CompareContext>
   );
+}
+
+/**
+ * Seeds the provider with the ids the server read from the URL. Until it has, the subtree sees those ids, so the
+ * first render, on the server and during hydration, already holds the lenses. After that the provider decides,
+ * and an emptied list stays empty.
+ */
+export function CompareSeed({ ids, children }: { ids: string[]; children: React.ReactNode }) {
+  const parent = useCompare();
+  const { seed } = parent;
+  const [seeded, setSeeded] = useState(false);
+
+  // The server prop changes only on navigation, never on a client-side edit.
+  useLayoutEffect(() => {
+    seed(ids);
+    setSeeded(true);
+  }, [ids, seed]);
+
+  const value = useMemo(() => (seeded ? parent : { ...parent, compareIds: ids }), [seeded, parent, ids]);
+  return <CompareContext value={value}>{children}</CompareContext>;
 }
 
 export function useCompare() {
