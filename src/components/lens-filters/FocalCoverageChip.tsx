@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { Menu } from "@base-ui/react/menu";
-import { Check, ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { MENU_ITEM_CLS, PILL_ACTIVE_CLS, PILL_CUSTOM_ENTRY_CLS, PILL_INPUT_CLS, PILL_MENU_OPTION_CLS } from "@/config/ui-tokens";
-import { MenuPopup } from "@/components/ui/menu";
+import { PILL_ACTIVE_CLS, PILL_CUSTOM_ENTRY_CLS, PILL_INPUT_CLS, PILL_MENU_OPTION_CLS } from "@/config/ui-tokens";
+import { MenuPopup, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { convertFocalLength, type CustomFocalFilter, type FocalReference } from "@/lib/lens/lens";
 import type { Mount } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -54,7 +53,7 @@ export default function FocalCoverageChip({ value, mount, onChange }: Props) {
   ];
 
   return (
-    <Menu.Root>
+    <MenuRoot>
       <div
         role="group"
         aria-label={t("focalCover")}
@@ -74,16 +73,16 @@ export default function FocalCoverageChip({ value, mount, onChange }: Props) {
           />
           <span className={active ? "text-white/70" : "text-zinc-500"}>mm</span>
         </label>
-        <Menu.Trigger
+        <MenuTrigger
           aria-label={t("focalReference")}
           className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-current"
         >
           {value.reference === "equivalent" ? t("focalEquivalentShort") : t("focalActualShort")}
           <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
-        </Menu.Trigger>
+        </MenuTrigger>
       </div>
-      <MenuPopup align="end" className="max-w-64 min-w-48">
-        <Menu.RadioGroup
+      <MenuPopup align="end" className="max-w-64 min-w-48" title={t("focalReference")}>
+        <MenuRadioGroup
           value={value.reference}
           aria-label={t("focalReference")}
           aria-describedby={descriptionId}
@@ -93,16 +92,13 @@ export default function FocalCoverageChip({ value, mount, onChange }: Props) {
           })}
         >
           {references.map((reference) => (
-            <Menu.RadioItem key={reference.value} value={reference.value} closeOnClick className={cn(MENU_ITEM_CLS, PILL_MENU_OPTION_CLS)}>
+            <MenuRadioItem key={reference.value} value={reference.value} className={PILL_MENU_OPTION_CLS}>
               <span>{reference.label}</span>
-              <span className="flex size-3.5 shrink-0 items-center justify-center">
-                <Menu.RadioItemIndicator><Check className="size-3.5" /></Menu.RadioItemIndicator>
-              </span>
-            </Menu.RadioItem>
+            </MenuRadioItem>
           ))}
-        </Menu.RadioGroup>
-        <p id={descriptionId} className="border-t border-zinc-100 px-3 py-2 text-xs leading-relaxed text-zinc-500">{t("focalTolerance")}</p>
+        </MenuRadioGroup>
+        <p id={descriptionId} className="border-t border-zinc-100 px-5 py-3 text-xs leading-relaxed text-zinc-500 sm:px-3 sm:py-2">{t("focalTolerance")}</p>
       </MenuPopup>
-    </Menu.Root>
+    </MenuRoot>
   );
 }
