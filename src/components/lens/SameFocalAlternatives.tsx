@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import type { LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import AskIrisEntry from "@/components/iris/AskIrisEntry";
 import ApproxPrice from "@/components/price/ApproxPrice";
@@ -16,7 +15,6 @@ import {
   stopsText,
   weightDelta,
 } from "@/lib/lens/alternatives";
-import { FEATURE_ICONS } from "@/lib/feature-icons";
 import { focalRangeDisplay, lensDisplayName, lensSubtitleLine, primaryApertureDisplay, weightDisplay, brandLabel } from "@/lib/lens/format";
 import { getLensImageUrl, lensImageStyle } from "@/lib/lens/image";
 import type { Lens } from "@/lib/types";
@@ -69,24 +67,11 @@ function focalNote(t: T, current: Lens, other: Lens): string | null {
   return parts.length > 0 ? parts.join(t("listSeparator")) : null;
 }
 
-function boolText(t: T, value: boolean | "partial"): string {
-  return value === "partial" ? t("partial") : t(value ? "yes" : "no");
-}
-
-function Valued({ value, note }: { value: string; note: string | null }) {
+function Valued({ value, note, nowrap }: { value: string; note: string | null; nowrap: boolean }) {
   return (
     <span className="flex flex-col">
       <span>{value}</span>
-      {note && <span className="text-xs whitespace-normal text-zinc-500">{note}</span>}
-    </span>
-  );
-}
-
-function ColumnHeader({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1">
-      <Icon className="size-3" aria-hidden="true" />
-      {label}
+      {note && <span className={cn("text-xs text-zinc-500", nowrap ? "whitespace-nowrap" : "whitespace-normal")}>{note}</span>}
     </span>
   );
 }
@@ -129,7 +114,6 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
   const span = focalSpan(zoom ? [lens] : [lens, ...alternatives]);
   const range = focalRangeDisplay(span.min, span.max);
   const hidden = alternatives.length - ALTERNATIVES_SHOWN;
-  const focusText = (l: Lens) => t(l.af ? "focusAuto" : "focusManual");
   const aperture = (l: Lens) => primaryApertureDisplay(l) ?? "—";
   const weight = (l: Lens) => weightDisplay(l.weightG, "g") ?? "—";
 
@@ -139,18 +123,8 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
     t("columnAperture"),
     t("columnWeight"),
   ];
-  const featureHeaders = [
-    <ColumnHeader key="af" icon={FEATURE_ICONS.af} label={t("columnFocus")} />,
-    ...(zoom ? [<ColumnHeader key="ois" icon={FEATURE_ICONS.ois} label={t("columnOis")} />] : []),
-    <ColumnHeader key="wr" icon={FEATURE_ICONS.wr} label={t("columnWr")} />,
-  ];
-  const columnCount = headers.length + featureHeaders.length + 2;
-  const featureCells = (l: Lens) => [
-    focusText(l),
-    ...(zoom ? [boolText(t, l.ois)] : []),
-    boolText(t, l.wr),
-  ];
-  const phoneFeatures = (l: Lens) =>
+  const columnCount = headers.length + 2;
+  const lensFeatures = (l: Lens) =>
     [
       t(l.af ? "autofocus" : "manualFocus"),
       ...(zoom && l.ois ? [t("stabilized")] : []),
@@ -177,16 +151,11 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
         <thead className="bg-zinc-50 text-left text-xs text-zinc-500">
           <tr>
             {headers.map((label) => (
-              <th key={label} scope="col" className="px-1.5 py-2.5 font-normal first:pl-4">
+              <th key={label} scope="col" className="px-2 py-2.5 font-normal first:pl-4">
                 {label}
               </th>
             ))}
-            {featureHeaders.map((header) => (
-              <th key={header.key} scope="col" className="px-1.5 py-2.5 font-normal">
-                {header}
-              </th>
-            ))}
-            <th scope="col" className="px-1.5 py-2.5 font-normal">{t("columnPrice")}</th>
+            <th scope="col" className="px-2 py-2.5 font-normal">{t("columnPrice")}</th>
             <th scope="col" className="w-0 py-2.5 pr-4"><span className="sr-only">{t("compare")}</span></th>
           </tr>
         </thead>
@@ -195,16 +164,16 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
             <td className="py-3.5 pr-2 pl-4 shadow-[inset_3px_0_0_var(--color-zinc-900)]">
               <span className="flex items-center gap-3">
                 <Thumb lens={lens} size="table" current />
-                <LensName lens={lens} brand={brandLabel(tBrand, lens.brand)} current={t("current")} />
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <LensName lens={lens} brand={brandLabel(tBrand, lens.brand)} current={t("current")} />
+                  <span className="text-xs font-normal whitespace-normal text-zinc-500">{lensFeatures(lens)}</span>
+                </span>
               </span>
             </td>
-            {zoom && <td className="px-1.5 py-3">{focalRangeDisplay(lens.focalLengthMin, lens.focalLengthMax)}</td>}
-            <td className="px-1.5 py-3">{aperture(lens)}</td>
-            <td className="px-1.5 py-3">{weight(lens)}</td>
-            {featureCells(lens).map((text, i) => (
-              <td key={i} className="px-1.5 py-3">{text}</td>
-            ))}
-            <td className="px-1.5 py-3"><ApproxPrice pricing={lens.pricing} /></td>
+            {zoom && <td className="px-2 py-3">{focalRangeDisplay(lens.focalLengthMin, lens.focalLengthMax)}</td>}
+            <td className="px-2 py-3">{aperture(lens)}</td>
+            <td className="px-2 py-3">{weight(lens)}</td>
+            <td className="px-2 py-3"><ApproxPrice pricing={lens.pricing} /></td>
             <td className="py-3 pr-4" />
           </tr>
           <tr>
@@ -217,20 +186,20 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
               <td className="py-3 pr-2 pl-4">
                 <Link href={lensPath(l)} prefetch={false} className="flex items-center gap-3 after:absolute after:inset-0 after:content-['']">
                   <Thumb lens={l} size="table" />
-                  <LensName lens={l} brand={brandLabel(tBrand, l.brand)} />
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <LensName lens={l} brand={brandLabel(tBrand, l.brand)} />
+                    <span className="text-xs whitespace-normal text-zinc-500">{lensFeatures(l)}</span>
+                  </span>
                 </Link>
               </td>
               {zoom && (
-                <td className="px-1.5 py-3">
-                  <Valued value={focalRangeDisplay(l.focalLengthMin, l.focalLengthMax)} note={focalNote(t, lens, l)} />
+                <td className="px-2 py-3">
+                  <Valued value={focalRangeDisplay(l.focalLengthMin, l.focalLengthMax)} note={focalNote(t, lens, l)} nowrap={false} />
                 </td>
               )}
-              <td className="px-1.5 py-3"><Valued value={aperture(l)} note={apertureNote(t, lens, l)} /></td>
-              <td className="px-1.5 py-3"><Valued value={weight(l)} note={weightNote(t, lens, l, { long: false })} /></td>
-              {featureCells(l).map((text, i) => (
-                <td key={i} className="px-1.5 py-3">{text}</td>
-              ))}
-              <td className="px-1.5 py-3"><ApproxPrice pricing={l.pricing} /></td>
+              <td className="px-2 py-3"><Valued value={aperture(l)} note={apertureNote(t, lens, l)} nowrap /></td>
+              <td className="px-2 py-3"><Valued value={weight(l)} note={weightNote(t, lens, l, { long: false })} nowrap /></td>
+              <td className="px-2 py-3"><ApproxPrice pricing={l.pricing} /></td>
               <td className="py-3 pr-4 text-right">
                 <AlternativeLensActions {...compareProps(l)} className="justify-end" />
               </td>
@@ -247,7 +216,7 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
             <div className="flex min-w-0 flex-col gap-0.5">
               <LensName lens={lens} brand={brandLabel(tBrand, lens.brand)} current={t("current")} />
               <span className="text-[13px] text-zinc-600">
-                {[...(zoom ? [focalRangeDisplay(lens.focalLengthMin, lens.focalLengthMax)] : []), aperture(lens), weight(lens), phoneFeatures(lens)].join(" · ")}
+                {[...(zoom ? [focalRangeDisplay(lens.focalLengthMin, lens.focalLengthMax)] : []), aperture(lens), weight(lens), lensFeatures(lens)].join(" · ")}
               </span>
             </div>
           </div>
@@ -269,7 +238,7 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
               <div className="flex min-w-0 flex-col gap-0.5">
                 <LensName lens={l} brand={brandLabel(tBrand, l.brand)} />
                 <span className="text-[13px] text-zinc-600">{phoneNotes(l)}</span>
-                <span className="text-[13px] text-zinc-500">{phoneFeatures(l)}</span>
+                <span className="text-[13px] text-zinc-500">{lensFeatures(l)}</span>
               </div>
             </Link>
             <div className="flex flex-wrap items-center justify-between gap-2 pl-[60px] sm:shrink-0 sm:flex-nowrap sm:justify-end sm:gap-3 sm:pl-0">
