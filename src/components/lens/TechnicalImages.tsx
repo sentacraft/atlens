@@ -4,11 +4,11 @@ import { useRef, useState, type MouseEvent, type TouchEvent } from "react";
 import LensImagePreview from "./LensImagePreview";
 import LocalizedLensImageViewer from "./LocalizedLensImageViewer";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { ICON_CLOSE_BTN_CLS, IMAGE_CONTROL_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { Dialog, DialogClose, DialogHeader, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { track } from "@/lib/analytics/analytics";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MenuPopup, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { getLensImageUrl } from "@/lib/lens/image";
 import { buildTechnicalImageCaption, TECHNICAL_IMAGE_PREVIEW_LIMIT, technicalImageFilter, technicalImageShortLabel, type TechnicalImageRole } from "@/lib/lens/technical-images";
 import type { LensImageAsset, Mount } from "@/lib/types";
@@ -191,18 +191,24 @@ function ViewerSelect({ label, value, onChange, items, className }: {
   className: string;
 }) {
   return (
-    <Select value={value} items={items} onValueChange={(value) => {if (value !== null) {onChange(value);}}}>
-      <SelectTrigger aria-label={label} className={cn("min-w-0 max-w-full whitespace-normal data-[size=default]:h-auto data-[size=default]:min-h-8", className)}>
-        <SelectValue className="min-w-0 [overflow-wrap:anywhere]" />
-      </SelectTrigger>
-      <SelectContent align="end" className="w-max min-w-[min(var(--anchor-width),var(--available-width))] max-w-(--available-width)">
-        {items.map((item) => (
-          <SelectItem key={item.value} value={item.value} className="[&_[data-slot=chart-option-label]]:whitespace-normal [&_[data-slot=chart-option-label]]:[overflow-wrap:anywhere] [&>div]:min-w-0 [&>div]:shrink">
-            <span data-slot="chart-option-label">{item.label}</span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <MenuRoot>
+      <MenuTrigger
+        aria-label={label}
+        className={cn("flex min-h-8 w-fit min-w-0 max-w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm select-none outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50", className)}
+      >
+        <span className="flex min-w-0 flex-1 text-left [overflow-wrap:anywhere]">{items.find((item) => item.value === value)?.label}</span>
+        <ChevronDown className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
+      </MenuTrigger>
+      <MenuPopup align="end" className="w-max min-w-[min(var(--anchor-width),var(--available-width))] max-w-(--available-width) max-h-(--available-height) overflow-auto" title={label}>
+        <MenuRadioGroup value={value} onValueChange={onChange} aria-label={label}>
+          {items.map((item) => (
+            <MenuRadioItem key={item.value} value={item.value}>
+              <span data-slot="chart-option-label" className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span>
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuPopup>
+    </MenuRoot>
   );
 }
 

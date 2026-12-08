@@ -539,6 +539,7 @@
     "featureOisDesc": "带光学防抖",
     "featureWrDesc": "具备防滴防尘设计",
     "featureApertureRingDesc": "带实体光圈环",
+    "sortBy": "排序方式",
     "sortFocalLength": "焦距",
     "sortAperture": "最大光圈",
     "sortWeight": "重量",
