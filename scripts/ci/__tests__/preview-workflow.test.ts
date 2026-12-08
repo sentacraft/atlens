@@ -29,27 +29,38 @@ afterEach(() => {
   }
 });
 
-/** Runs the report step with GitHub responses supplied by the fixture. */
-function runStep(script: string, env: Record<string, string>, heads: string, pulls = "[]") {
+/** Runs a report job step with GitHub responses supplied by the fixture. */
+function runStep(script: string, env: Record<string, string>, heads: string, pulls = "[]", comments = "[]") {
   const directory = mkdtempSync(path.join(tmpdir(), "preview-step-"));
   temporary.push(directory);
   const gh = path.join(directory, "gh");
   const created = path.join(directory, "check-run");
+  const commentCall = path.join(directory, "comment-call");
   writeFileSync(gh, `#!/bin/sh
+if [ "$2" = "-X" ]; then
+  printf '%s\\n' "$@" > "$COMMENT_CALL"
+  exit 0
+fi
 case "$2" in
   */branches-where-head) [ "$HEADS" = error ] && exit 1; echo "$HEADS" ;;
   */pulls) [ "$PULLS" = error ] && exit 1; echo "$PULLS" ;;
   */check-runs) printf '%s\\n' "$@" > "$CREATED" ;;
+  */comments) printf '%s\\n' "$COMMENTS" ;;
   *) exit 1 ;;
 esac
 `);
   chmodSync(gh, 0o755);
   const result = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
     env: { ...process.env, PATH: `${directory}:${process.env.PATH}`, GITHUB_REPOSITORY: "example/repo",
-      SHA: "a".repeat(40), HEADS: heads, PULLS: pulls, CREATED: created, ...env },
+      SHA: "a".repeat(40), HEADS: heads, PULLS: pulls, COMMENTS: comments, CREATED: created, COMMENT_CALL: commentCall, ...env },
     encoding: "utf8",
   });
-  return { status: result.status, stdout: result.stdout, checkRun: existsSync(created) ? readFileSync(created, "utf8").split("\n") : [] };
+  return {
+    status: result.status,
+    stdout: result.stdout,
+    checkRun: existsSync(created) ? readFileSync(created, "utf8").split("\n") : [],
+    commentCall: existsSync(commentCall) ? readFileSync(commentCall, "utf8") : "",
+  };
 }
 
 const mergedPull = { number: 42, merged_at: "2026-11-28T00:00:00Z", head: { sha: "a".repeat(40), repo: { full_name: "example/repo" } } };
@@ -128,6 +139,50 @@ describe("Preview smoke workflow", () => {
   it("reports with no checkout or artifact that could fail first", () => {
     expect(job("report")).not.toMatch(/^\s*(- )?uses:/m);
     expect(job("report")).toContain("checks: write");
+    expect(job("report")).toContain("pull-requests: write");
+  });
+
+  it("posts a sticky PR comment with the branch preview URL and updates it in place", () => {
+    const [, upsertComment] = scripts(job("report"));
+    const openPull = {
+      number: 99,
+      state: "open",
+      head: { ref: "feat/mobile-menu-drawer", sha: "a".repeat(40), repo: { full_name: "example/repo" } },
+    };
+    const env = {
+      BASE_URL: "https://8f8fcbf8.preview.atlens.app",
+      SMOKE_RESULT: "success",
+      RUN_URL: "https://github.com/example/repo/actions/runs/1",
+    };
+
+    const created = runStep(upsertComment, env, "1", JSON.stringify([openPull]), "[]");
+    expect(created.status).toBe(0);
+    expect(created.commentCall).toContain("POST");
+    expect(created.commentCall).toContain("repos/example/repo/issues/99/comments");
+    expect(created.commentCall).toContain("https://feat-mobile-menu-drawer.preview.atlens.app");
+    expect(created.commentCall).toContain("https://8f8fcbf8.preview.atlens.app");
+
+    const existing = [{ id: 777, user: { login: "github-actions[bot]" }, body: "<!-- atlens-preview-comment -->\nold" }];
+    const updated = runStep(upsertComment, env, "1", JSON.stringify([openPull]), JSON.stringify(existing));
+    expect(updated.status).toBe(0);
+    expect(updated.commentCall).toContain("PATCH");
+    expect(updated.commentCall).toContain("repos/example/repo/issues/comments/777");
+  });
+
+  it("skips posting a preview comment for fork or closed PRs", () => {
+    const [, upsertComment] = scripts(job("report"));
+    const env = {
+      BASE_URL: "https://8f8fcbf8.preview.atlens.app",
+      SMOKE_RESULT: "success",
+      RUN_URL: "https://github.com/example/repo/actions/runs/1",
+    };
+    const pulls = [
+      { number: 10, state: "closed", head: { ref: "feat/a", sha: "a".repeat(40), repo: { full_name: "example/repo" } } },
+      { number: 11, state: "open", head: { ref: "feat/b", sha: "a".repeat(40), repo: { full_name: "fork/repo" } } },
+    ];
+    const result = runStep(upsertComment, env, "1", JSON.stringify(pulls), "[]");
+    expect(result.status).toBe(0);
+    expect(result.commentCall).toBe("");
   });
 
   it("leaves the Cloudflare build command unchanged until the Preview command is switched", () => {
