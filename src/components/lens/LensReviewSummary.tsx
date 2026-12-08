@@ -4,7 +4,7 @@ import { Popover } from "@base-ui/react/popover";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CircleAlert, CircleCheck, Clock, Lock, MessagesSquare, type LucideProps } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SourceList, SourceNumber, useSourceFacts } from "@/components/askiris/ReviewSources";
 import {
   ACTION_PRIMARY_CLS,
@@ -18,7 +18,7 @@ import { useSignInDialog } from "@/context/SignInDialogProvider";
 import { numberSources, sourceHref, type Citations } from "@/lib/askiris/review-citations";
 import { accountUser, authClient } from "@/lib/auth-client";
 import { lensReviewsQuery } from "@/lib/lens/reviews-client";
-import { layoutReviews, type LensReviewsView, type ReviewClaimView } from "@/lib/lens/reviews-view";
+import { layoutReviews, type LensReviewsView, type ReviewAspectBlock, type ReviewClaimView } from "@/lib/lens/reviews-view";
 import { cn } from "@/lib/utils";
 
 // A ring with its right half filled, drawn like the Lucide circles beside it; Lucide's Contrast nests a second ring.
@@ -232,29 +232,33 @@ function AspectLabel({ aspect }: { aspect: ReviewClaimView["aspect"] }) {
   );
 }
 
-function ExpandedRow({ claim, citations }: { claim: ReviewClaimView; citations: Citations }) {
+function ExpandedRow({ block, citations }: { block: ReviewAspectBlock; citations: Citations }) {
   return (
     <li className="flex gap-2.5 border-b border-zinc-100 py-3 last:border-b-0">
-      <PolarityIcon polarity={claim.polarity} className="mt-[3px]" />
+      <PolarityIcon polarity={block.polarity} className="mt-[3px]" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <AspectLabel aspect={claim.aspect} />
+        <AspectLabel aspect={block.aspect} />
         <div className="flex flex-col gap-2.5">
-          <div>
-            <p className="text-sm leading-[22px] text-zinc-800">{claim.text}</p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-              <ReviewsButton claim={claim} citations={citations} />
-              <StaleHint claim={claim} />
-            </div>
-          </div>
-          {claim.details.map((detail, i) => (
-            <div key={i}>
-              <p className="text-sm leading-[22px] text-zinc-800">{detail.text}</p>
-              {citations.byKey.has(detail.id) ? (
+          {block.claims.map((claim) => (
+            <Fragment key={claim.text}>
+              <div>
+                <p className="text-sm leading-[22px] text-zinc-800">{claim.text}</p>
                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                  <SourceButton ids={[detail.id]} reviewCount={1} aspect={claim.aspect} citations={citations} />
+                  <ReviewsButton claim={claim} citations={citations} />
+                  <StaleHint claim={claim} />
                 </div>
-              ) : null}
-            </div>
+              </div>
+              {claim.details.map((detail, i) => (
+                <div key={i}>
+                  <p className="text-sm leading-[22px] text-zinc-800">{detail.text}</p>
+                  {citations.byKey.has(detail.id) ? (
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <SourceButton ids={[detail.id]} reviewCount={1} aspect={block.aspect} citations={citations} />
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </Fragment>
           ))}
         </div>
       </div>
@@ -340,7 +344,7 @@ function LockedFindings({ groups, onSignIn }: { groups: NonNullable<LensReviewsV
   );
 }
 
-/** What published reviews say about the lens, collapsed to its strengths and weaknesses. Renders nothing without findings. */
+/** What published reviews say about the lens, expanded by aspect by default with an option to collapse to strengths and weaknesses. Renders nothing without findings. */
 export default function LensReviewSummary({ lensId }: { lensId: string }) {
   const locale = useLocale();
   const t = useTranslations("LensReviews.findings");
@@ -348,7 +352,7 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
   const { data: session } = authClient.useSession();
   const openSignIn = useSignInDialog();
   const { data } = useQuery(lensReviewsQuery(lensId, locale, Boolean(accountUser(session))));
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [askedToSignIn, setAskedToSignIn] = useState(false);
   const [linked, setLinked] = useState(() => typeof window !== "undefined" && window.location.hash === `#${REVIEWS_ANCHOR}`);
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -395,14 +399,10 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
     setAskedToSignIn(false);
     setLinked(false);
   };
-  const disputed = [
-    ...new Set(
-      layout.groups
-        .flatMap(({ claims }) => claims)
-        .filter((claim) => claim.agreement === "conflict")
-        .map((claim) => t(`aspects.${claim.aspect}`).toLowerCase()),
-    ),
-  ];
+  const disputed = layout.groups
+    .flatMap(({ aspects }) => aspects)
+    .filter(({ claims }) => claims.some((claim) => claim.agreement === "conflict"))
+    .map(({ aspect }) => t(`aspects.${aspect}`).toLowerCase());
   const disputedLine =
     disputed.length > 0 ? (
       <p className="flex items-center gap-1.5 text-[13px] text-zinc-600">
@@ -426,14 +426,14 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
       ) : open ? (
         <>
           <PolarityLegend />
-          {layout.groups.map(({ group, claims }) => (
+          {layout.groups.map(({ group, aspects }) => (
             <div key={group} className="flex flex-col">
               <div className="flex items-baseline gap-1.5 border-b border-zinc-200 pb-2">
                 <h4 className="text-sm font-semibold text-zinc-900">{t(`groups.${group}`)}</h4>
               </div>
               <ul>
-                {claims.map((claim) => (
-                  <ExpandedRow key={claim.aspect + claim.text} claim={claim} citations={citations} />
+                {aspects.map((block) => (
+                  <ExpandedRow key={block.aspect} block={block} citations={citations} />
                 ))}
               </ul>
             </div>

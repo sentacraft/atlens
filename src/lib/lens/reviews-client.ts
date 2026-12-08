@@ -14,5 +14,8 @@ export function lensReviewsQuery(lensId: string, locale: string, signedIn: boole
     },
     staleTime: 10 * 60 * 1000,
     retry: false,
+    // Keep the current lens's data across auth-session transitions so hydration doesn't flash empty and shift layout.
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === lensId && previousQuery?.queryKey[2] === locale ? previousData : undefined,
   });
 }

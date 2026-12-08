@@ -92,18 +92,20 @@ const DATA = {
 } as LensReviewsView;
 
 describe("LensReviewSummary", () => {
-  it("shows strengths and weaknesses first and the mixed findings only once expanded", async () => {
+  it("opens expanded by default and collapses to strengths and weaknesses on toggle", async () => {
     renderWith(DATA);
     expect(await screen.findByText("Pleasing background blur")).toBeTruthy();
     expect(screen.getByText("Autofocus is slow")).toBeTruthy();
-    expect(screen.queryByText("Vignetting wide open")).toBeNull();
+    expect(screen.getByText("Vignetting wide open")).toBeTruthy();
+    expect(screen.getByText("groups.image")).toBeTruthy();
+    expect(screen.queryByText(/^count\(/)).toBeNull();
 
+    fireEvent.click(screen.getByRole("button", { name: "collapse" }));
+    expect(screen.queryByText("Vignetting wide open")).toBeNull();
     expect(screen.getByText("disagree(aspects.manual_focus)")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "expand(4)" }));
     expect(screen.getByText("Vignetting wide open")).toBeTruthy();
-    expect(screen.getByText("groups.image")).toBeTruthy();
-    expect(screen.queryByText(/^count\(/)).toBeNull();
   });
 
   it("lists each disputed aspect once when multiple peer conflict claims share an aspect", async () => {
@@ -114,16 +116,32 @@ describe("LensReviewSummary", () => {
         { ...claim("manual_focus", "mixed", "Another disputed point on focus throw", ["a", "b"]), agreement: "conflict" },
       ],
     } as LensReviewsView);
-    expect(await screen.findByText("disagree(aspects.manual_focus)")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "collapse" }));
+    expect(screen.getByText("disagree(aspects.manual_focus)")).toBeTruthy();
+  });
+
+  it("groups peer claims on the same aspect under a single aspect label in the expanded view", async () => {
+    renderWith({
+      ...DATA,
+      claims: [
+        claim("autofocus", "positive", "Fast on still portraits", ["a"]),
+        claim("autofocus", "negative", "Audible motor in video", ["b"]),
+        claim("bokeh", "mixed", "Busy highlights wide open", ["a"]),
+      ],
+    } as LensReviewsView);
+    expect(await screen.findByText("Fast on still portraits")).toBeTruthy();
+    expect(screen.getByText("Audible motor in video")).toBeTruthy();
+    expect(screen.getAllByText("aspects.autofocus")).toHaveLength(1);
   });
 
   it("lists the reviews behind a finding from its button, numbered as the full view numbers them", async () => {
     renderWith(DATA);
     fireEvent.click(await screen.findByRole("button", { name: "reviewSources(2,aspects.bokeh)" }));
-    const siteA = await screen.findByRole("link", { name: /Site A/ });
-    expect(siteA.getAttribute("href")).toBe("https://example.com/a");
-    expect(siteA.textContent).toMatch(/^1/);
-    expect(screen.getByRole("link", { name: /Site B/ }).textContent).toMatch(/^2/);
+    const popup = await screen.findByRole("dialog");
+    const links = popup.querySelectorAll("a");
+    expect(links[0].getAttribute("href")).toBe("https://example.com/a");
+    expect(links[0].textContent).toMatch(/^1.*Site A/);
+    expect(links[1].textContent).toMatch(/^2.*Site B/);
   });
 
   it("names the sites behind a finding on its button, two at most and then how many more", async () => {
@@ -157,7 +175,8 @@ describe("LensReviewSummary", () => {
 
   it("leaves the aspect off collapsed findings, whose sentences already name it", async () => {
     renderWith(DATA);
-    expect(await screen.findByText("Pleasing background blur")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "collapse" }));
+    expect(screen.getByText("Pleasing background blur")).toBeTruthy();
     expect(screen.queryByText("aspects.bokeh")).toBeNull();
   });
 
@@ -166,9 +185,7 @@ describe("LensReviewSummary", () => {
       ...DATA,
       claims: [...DATA.claims, { ...claim("focus_breathing", "negative", "Shows focus breathing", ["a"]), details: [{ id: "b", text: "Noticeable in video" }] }],
     } as LensReviewsView);
-    expect(screen.queryByText("Noticeable in video")).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "expand(5)" }));
-    expect(screen.getByText("Noticeable in video")).toBeTruthy();
+    expect(await screen.findByText("Noticeable in video")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^showDetails/ })).toBeNull();
     expect(screen.queryAllByRole("button", { name: /^marker\(/ })).toHaveLength(0);
 
@@ -176,6 +193,9 @@ describe("LensReviewSummary", () => {
     expect(buttons.map((button) => button.textContent)).toEqual(["Site A", "Site B"]);
     fireEvent.click(buttons[1]);
     expect((await screen.findByRole("link", { name: /2\s*Site B/ })).getAttribute("href")).toBe("https://example.com/b");
+
+    fireEvent.click(screen.getByRole("button", { name: "collapse" }));
+    expect(screen.queryByText("Noticeable in video")).toBeNull();
   });
 
   it("leaves a point's citation off when its source is unknown", async () => {
@@ -183,15 +203,13 @@ describe("LensReviewSummary", () => {
       sources: [{ id: "a", url: "https://example.com/a", site: "Site A", kind: "measured" }],
       claims: [{ ...claim("focus_breathing", "mixed", "Shows focus breathing", ["a"]), details: [{ id: "gone", text: "Noticeable in video" }] }],
     } as LensReviewsView);
-    fireEvent.click(await screen.findByRole("button", { name: "expand(1)" }));
-    expect(screen.getByText("Noticeable in video")).toBeTruthy();
+    expect(await screen.findByText("Noticeable in video")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /^reviewSources/ })).toHaveLength(1);
   });
 
   it("explains a technical aspect from its label", async () => {
     renderWith({ ...DATA, claims: [...DATA.claims, claim("focus_breathing", "negative", "Shows focus breathing", ["a"])] } as LensReviewsView);
-    fireEvent.click(await screen.findByRole("button", { name: "expand(5)" }));
-    fireEvent.click(screen.getByRole("button", { name: "aspects.focus_breathing" }));
+    fireEvent.click(await screen.findByRole("button", { name: "aspects.focus_breathing" }));
     expect(await screen.findByText("aspectHint.focus_breathing")).toBeTruthy();
   });
 
