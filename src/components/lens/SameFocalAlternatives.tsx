@@ -109,8 +109,8 @@ function LensName({ lens, brand, current }: { lens: Lens; brand: string; current
 
 function Thumb({ lens, size, current = false }: { lens: Lens; size: "table" | "list"; current?: boolean }) {
   return (
-    <span className={cn("relative shrink-0 overflow-hidden rounded-lg", current ? "bg-white" : "bg-zinc-50", size === "table" ? "size-10" : "size-14")}>
-      <Image src={getLensImageUrl(lens.id)} alt="" fill sizes={size === "table" ? "40px" : "56px"} style={lensImageStyle} className="object-contain p-1" />
+    <span className={cn("relative shrink-0 overflow-hidden rounded-lg", current ? "bg-white" : "bg-zinc-50", size === "table" ? "size-10" : "size-12")}>
+      <Image src={getLensImageUrl(lens.id)} alt="" fill sizes={size === "table" ? "40px" : "48px"} style={lensImageStyle} className="object-contain p-1" />
     </span>
   );
 }
@@ -241,13 +241,17 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
       </div>
 
       <ul className="text-sm lg:hidden">
-        <li className="flex items-center gap-3 bg-zinc-100 px-4 py-3.5 shadow-[inset_3px_0_0_var(--color-zinc-900)]">
-          <Thumb lens={lens} size="list" current />
-          <div className="flex min-w-0 flex-col gap-1">
-            <LensName lens={lens} brand={brandLabel(tBrand, lens.brand)} current={t("current")} />
-            <span className="text-[13px] text-zinc-600">
-              {[...(zoom ? [focalRangeDisplay(lens.focalLengthMin, lens.focalLengthMax)] : []), aperture(lens), weight(lens), phoneFeatures(lens)].join(" · ")}
-            </span>
+        <li className="flex flex-col gap-1.5 bg-zinc-100 px-4 py-3 shadow-[inset_3px_0_0_var(--color-zinc-900)] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <Thumb lens={lens} size="list" current />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <LensName lens={lens} brand={brandLabel(tBrand, lens.brand)} current={t("current")} />
+              <span className="text-[13px] text-zinc-600">
+                {[...(zoom ? [focalRangeDisplay(lens.focalLengthMin, lens.focalLengthMax)] : []), aperture(lens), weight(lens), phoneFeatures(lens)].join(" · ")}
+              </span>
+            </div>
+          </div>
+          <div className="pl-[60px] sm:shrink-0 sm:pl-0">
             <ApproxPrice pricing={lens.pricing} />
           </div>
         </li>
@@ -255,20 +259,23 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
         {alternatives.map((l, index) => (
           <li
             key={l.id}
-            className={cn("group relative flex flex-col gap-2 border-t border-zinc-100 px-4 py-3 transition-colors hover:bg-zinc-50", index >= ALTERNATIVES_SHOWN && EXTRA_ITEM_CLS)}
+            className={cn(
+              "group relative flex flex-col gap-2 border-t border-zinc-100 px-4 py-2.5 transition-colors hover:bg-zinc-50 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-3",
+              index >= ALTERNATIVES_SHOWN && EXTRA_ITEM_CLS,
+            )}
           >
-            <Link href={lensPath(l)} prefetch={false} className="flex min-w-0 items-center gap-3 after:absolute after:inset-0 after:content-['']">
+            <Link href={lensPath(l)} prefetch={false} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']">
               <Thumb lens={l} size="list" />
-              <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex min-w-0 flex-col gap-0.5">
                 <LensName lens={l} brand={brandLabel(tBrand, l.brand)} />
                 <span className="text-[13px] text-zinc-600">{phoneNotes(l)}</span>
-                <div className="flex flex-wrap items-baseline gap-x-3 text-[13px] text-zinc-500">
-                  <span>{phoneFeatures(l)}</span>
-                  <ApproxPrice pricing={l.pricing} />
-                </div>
+                <span className="text-[13px] text-zinc-500">{phoneFeatures(l)}</span>
               </div>
             </Link>
-            <AlternativeLensActions {...compareProps(l)} className="self-end" />
+            <div className="flex flex-wrap items-center justify-between gap-2 pl-[60px] sm:shrink-0 sm:flex-nowrap sm:justify-end sm:gap-3 sm:pl-0">
+              <ApproxPrice pricing={l.pricing} />
+              <AlternativeLensActions {...compareProps(l)} />
+            </div>
           </li>
         ))}
       </ul>
