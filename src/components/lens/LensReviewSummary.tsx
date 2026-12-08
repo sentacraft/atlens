@@ -42,12 +42,12 @@ const POLARITY_LEGEND: readonly ReviewClaimView["polarity"][] = ["positive", "ne
 function PolarityLegend() {
   const t = useTranslations("LensReviews.findings");
   return (
-    <div aria-hidden className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-[18px] text-zinc-500 sm:gap-x-4">
+    <div aria-hidden className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 leading-[18px] sm:gap-x-3.5">
       {POLARITY_LEGEND.map((polarity) => {
         const { Icon, cls } = POLARITY_ICON[polarity];
         return (
           <span key={polarity} className="inline-flex items-center gap-1.5">
-            <Icon className={cn("size-3.5 shrink-0", cls)} />
+            <Icon className={cn("size-3 shrink-0", cls)} />
             {t(`polarity.${polarity}`)}
           </span>
         );
@@ -57,7 +57,7 @@ function PolarityLegend() {
 }
 
 const QUIET_TRIGGER_CLS =
-  "text-left text-xs leading-[18px] text-zinc-500 underline decoration-zinc-300 decoration-dotted underline-offset-[3px] outline-none hover:text-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400";
+  "text-left text-xs leading-[18px] whitespace-nowrap text-zinc-500 underline decoration-zinc-300 decoration-dotted underline-offset-[3px] outline-none hover:text-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400";
 
 function PolarityIcon({ polarity, className }: { polarity: ReviewClaimView["polarity"]; className?: string }) {
   const t = useTranslations("LensReviews.findings");
@@ -148,22 +148,22 @@ function ReviewsButton({ claim, citations, className }: { claim: ReviewClaimView
   return <SourceButton ids={claim.sources} reviewCount={claim.reviewCount} aspect={claim.aspect} citations={citations} className={className} />;
 }
 
-/** The lens's overall verdict, set apart from the findings below it: which way reviewers lean, then the verdict itself. */
+/** The lens's overall verdict, a tinted band atop the card: which way reviewers lean, then the verdict itself. */
 function OverallVerdict({ claim, citations }: { claim: ReviewClaimView; citations: Citations }) {
   const t = useTranslations("LensReviews.findings");
   const disputed = claim.agreement === "conflict";
   const Icon = disputed ? MessagesSquare : POLARITY_ICON[claim.polarity].Icon;
   return (
-    <div className="mb-3 flex flex-col gap-2 rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs sm:px-5 sm:py-[18px]">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="grid grid-cols-1 gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-3.5 last:border-b-0 sm:grid-cols-[1fr_auto] sm:items-center sm:px-6 sm:py-4">
+      <div className="flex flex-wrap items-center gap-2 sm:col-start-1 sm:row-start-1">
         <span className="text-[13px] font-semibold text-zinc-900">{t("summary")}</span>
         <span className={cn("inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-xs font-medium", REVIEW_VERDICT_CHIP_CLS[disputed ? "mixed" : claim.polarity])}>
           <Icon className="size-3 shrink-0" aria-hidden />
           {disputed ? t("conflict") : t(`verdict.${claim.polarity}`)}
         </span>
       </div>
-      <p className="text-[17px] leading-7 font-semibold text-zinc-900 sm:text-lg">{claim.text}</p>
-      <p className="text-xs text-zinc-500">
+      <p className="text-[15.5px] leading-relaxed font-medium text-zinc-900 sm:col-span-2 sm:row-start-2 sm:text-base">{claim.text}</p>
+      <p className="text-xs text-zinc-500 sm:col-start-2 sm:row-start-1">
         {t.rich("overallFrom", { reviews: () => <ReviewsButton claim={claim} citations={citations} /> })}
       </p>
     </div>
@@ -201,14 +201,16 @@ const HINTED_ASPECTS = ["field_curvature", "coma", "astigmatism", "focus_shift",
 type HintedAspect = (typeof HINTED_ASPECTS)[number];
 const isHinted = (aspect: ReviewClaimView["aspect"]): aspect is HintedAspect => (HINTED_ASPECTS as readonly string[]).includes(aspect);
 
+const ASPECT_LABEL_CLS = "justify-self-start text-[13.5px] leading-5 font-semibold text-zinc-900 sm:text-xs sm:font-medium sm:text-zinc-500";
+
 function AspectLabel({ aspect }: { aspect: ReviewClaimView["aspect"] }) {
   const t = useTranslations("LensReviews.findings");
   if (!isHinted(aspect)) {
-    return <span className="text-xs text-zinc-500">{t(`aspects.${aspect}`)}</span>;
+    return <span className={ASPECT_LABEL_CLS}>{t(`aspects.${aspect}`)}</span>;
   }
   return (
     <Popover.Root>
-      <Popover.Trigger className={cn(QUIET_TRIGGER_CLS, "self-start")}>{t(`aspects.${aspect}`)}</Popover.Trigger>
+      <Popover.Trigger className={cn(QUIET_TRIGGER_CLS, ASPECT_LABEL_CLS)}>{t(`aspects.${aspect}`)}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="top" align="start" sideOffset={6} collisionPadding={12}>
           <Popover.Popup className={cn(MENU_POPUP_CLS, "max-w-64 px-3 py-2 text-xs leading-relaxed text-zinc-700")}>
@@ -220,35 +222,40 @@ function AspectLabel({ aspect }: { aspect: ReviewClaimView["aspect"] }) {
   );
 }
 
-function AspectRow({ block, citations }: { block: ReviewAspectBlock; citations: Citations }) {
+/**
+ * One grid serves both layouts so each control renders once: on a phone the icon, aspect and group share a header row above
+ * full-width claims; from `sm` the group and aspect form a left column beside the icon and claims.
+ */
+function AspectRow({ block, groupLabel, citations }: { block: ReviewAspectBlock; groupLabel: string; citations: Citations }) {
   return (
-    <li className="flex gap-2.5 border-b border-zinc-100 py-3 last:border-b-0">
-      <PolarityIcon polarity={block.polarity} className="mt-[3px]" />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <li className="grid grid-cols-[auto_1fr_auto] items-center gap-x-1.5 border-b border-zinc-100 py-3.5 last:border-b-0 sm:grid-cols-[120px_auto_1fr] sm:items-start sm:gap-x-0 sm:py-4">
+      <PolarityIcon polarity={block.polarity} className="size-[15px] sm:col-start-2 sm:row-start-1 sm:mt-[3px] sm:mr-2.5 sm:ml-4 sm:size-4" />
+      <div className="contents sm:col-start-1 sm:row-start-1 sm:flex sm:flex-col sm:items-start sm:gap-0.5 sm:pt-0.5">
         <AspectLabel aspect={block.aspect} />
-        <div className="flex flex-col gap-2.5">
-          {block.claims.map((claim) => (
-            <Fragment key={claim.text}>
-              <div>
-                <p className="text-sm leading-[22px] text-zinc-800">{claim.text}</p>
-                <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                  <ReviewsButton claim={claim} citations={citations} />
-                  <StaleHint claim={claim} />
-                </div>
+        <span className="justify-self-end text-[11.5px] font-medium text-zinc-400 sm:order-first sm:text-[11px]">{groupLabel}</span>
+      </div>
+      <div className="col-span-3 mt-1.5 flex min-w-0 flex-col gap-2.5 text-[13.5px] leading-relaxed text-zinc-700 sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:mt-0 sm:text-sm">
+        {block.claims.map((claim) => (
+          <Fragment key={claim.text}>
+            <div>
+              <p>{claim.text}</p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                <ReviewsButton claim={claim} citations={citations} />
+                <StaleHint claim={claim} />
               </div>
-              {claim.details.map((detail, i) => (
-                <div key={i}>
-                  <p className="text-sm leading-[22px] text-zinc-800">{detail.text}</p>
-                  {citations.byKey.has(detail.id) ? (
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                      <SourceButton ids={[detail.id]} reviewCount={1} aspect={block.aspect} citations={citations} />
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </Fragment>
-          ))}
-        </div>
+            </div>
+            {claim.details.map((detail, i) => (
+              <div key={i}>
+                <p>{detail.text}</p>
+                {citations.byKey.has(detail.id) ? (
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <SourceButton ids={[detail.id]} reviewCount={1} aspect={block.aspect} citations={citations} />
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </Fragment>
+        ))}
       </div>
     </li>
   );
@@ -266,8 +273,8 @@ function LockedFindings({ groups, onSignIn }: { groups: NonNullable<LensReviewsV
   const t = useTranslations("LensReviews.findings");
   const total = groups.reduce((sum, { count }) => sum + count, 0);
   return (
-    <div className="relative overflow-hidden rounded-xl">
-      <div aria-hidden className="pointer-events-none absolute inset-0 grid gap-6 px-2 pt-1 opacity-75 blur-[3px] sm:grid-cols-3">
+    <div className="relative overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute inset-0 grid gap-6 px-4 pt-4 opacity-75 blur-[3px] sm:grid-cols-3 sm:px-6">
         {groups.map(({ group, aspects }) => (
           <div key={group} className="flex flex-col">
             <h3 className="border-b border-zinc-200 pb-2 text-sm font-semibold text-zinc-900">{t(`groups.${group}`)}</h3>
@@ -336,7 +343,12 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
   }
 
   return (
-    <div ref={sectionRef} id="lens-review-findings" data-nosnippet="" className={ANCHORED_SECTION_CLS}>
+    <div
+      ref={sectionRef}
+      id="lens-review-findings"
+      data-nosnippet=""
+      className={cn(ANCHORED_SECTION_CLS, "gap-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white")}
+    >
       {layout.overall ? <OverallVerdict claim={layout.overall} citations={citations} /> : null}
 
       {locked && locked.groups.length > 0 ? (
@@ -349,20 +361,20 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
         />
       ) : locked ? null : (
         <>
-          <PolarityLegend />
-          {layout.groups.map(({ group, aspects }) => (
-            <div key={group} className="flex flex-col">
-              <div className="flex items-baseline gap-1.5 border-b border-zinc-200 pb-2">
-                <h4 className="text-sm font-semibold text-zinc-900">{t(`groups.${group}`)}</h4>
+          {layout.groups.length > 0 ? (
+            <>
+              <div className="flex items-center justify-between gap-3 border-b border-zinc-100 px-4 py-2.5 text-xs text-zinc-500 sm:px-6">
+                <span className="shrink-0 font-medium text-zinc-400">{t("breakdown")}</span>
+                <PolarityLegend />
               </div>
-              <ul>
-                {aspects.map((block) => (
-                  <AspectRow key={block.aspect} block={block} citations={citations} />
-                ))}
+              <ul className="px-4 sm:px-6">
+                {layout.groups.flatMap(({ group, aspects }) =>
+                  aspects.map((block) => <AspectRow key={block.aspect} block={block} groupLabel={t(`groups.${group}`)} citations={citations} />),
+                )}
               </ul>
-            </div>
-          ))}
-          <SourceList list={citations.list} className="mt-1 border-t border-zinc-100 px-1 pt-2" />
+            </>
+          ) : null}
+          <SourceList list={citations.list} className="border-t border-zinc-100 px-4 py-3 sm:px-6" />
         </>
       )}
     </div>

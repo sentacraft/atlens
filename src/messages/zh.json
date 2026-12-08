@@ -726,6 +726,7 @@
   "LensReviews": {
     "findings": {
       "summary": "整体评价",
+      "breakdown": "分项评价",
       "verdict": {
         "positive": "评价正面",
         "mixed": "褒贬不一",

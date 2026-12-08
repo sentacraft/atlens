@@ -102,7 +102,8 @@ describe("LensReviewSummary", () => {
     expect(await screen.findByText("Pleasing background blur")).toBeTruthy();
     expect(screen.getByText("Autofocus is slow")).toBeTruthy();
     expect(screen.getByText("Vignetting wide open")).toBeTruthy();
-    expect(screen.getByText("groups.image")).toBeTruthy();
+    expect(screen.getAllByText("groups.image")).toHaveLength(2);
+    expect(screen.getAllByText("groups.focus")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "collapse" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^expand\(/ })).toBeNull();
   });
