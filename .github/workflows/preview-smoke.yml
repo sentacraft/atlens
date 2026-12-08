@@ -76,7 +76,7 @@ jobs:
     permissions:
       contents: read
       checks: write
-      pull-requests: write
+      pull-requests: read
     steps:
       # Created already completed, so no failure can leave it in progress. The branch head is read
       # again because it may have moved while the probes ran.
@@ -113,40 +113,29 @@ jobs:
             exit 1
           fi
 
+  comment:
+    name: Comment preview URL on PR
+    if: ${{ always() && github.event.context == 'cloudflare/preview-deployment' && github.event.state == 'success' && needs.target.outputs.base_url != '' }}
+    needs: [target, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
       - name: Upsert preview PR comment
-        if: ${{ needs.target.outputs.base_url != '' }}
-        shell: bash
+        run: node --experimental-strip-types scripts/ci/comment-preview.mts
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.sha }}
           BASE_URL: ${{ needs.target.outputs.base_url }}
           SMOKE_RESULT: ${{ needs.smoke.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          pr_json=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --paginate \
-            | jq -c --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" \
-              '[.[] | select(.state == "open" and .head.sha == $sha and .head.repo.full_name == $repo)][0] // empty') || exit 0
-          [ -n "$pr_json" ] || exit 0
-          pr_number=$(jq -r '.number' <<< "$pr_json")
-          branch=$(jq -r '.head.ref' <<< "$pr_json")
-          slug=$(printf '%s' "$branch" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')
-          preview_domain=$(printf '%s' "$BASE_URL" | sed -E 's|^https://[^.]+\.||')
-          short_sha=${SHA:0:7}
-          marker="<!-- atlens-preview-comment -->"
-          smoke_badge="Passed"
-          [ "$SMOKE_RESULT" = success ] || smoke_badge="$SMOKE_RESULT"
-          if [ -n "$slug" ] && [ "${#slug}" -le 63 ] && [ -n "$preview_domain" ]; then
-            branch_url="https://${slug}.${preview_domain}"
-            body=$(printf '%s\n**Preview:** %s\n\n| Deployment | Commit | Smoke |\n| --- | --- | --- |\n| %s | `%s` | [%s](%s) |\n' \
-              "$marker" "$branch_url" "$BASE_URL" "$short_sha" "$smoke_badge" "$RUN_URL")
-          else
-            body=$(printf '%s\n**Preview:** %s\n\n| Commit | Smoke |\n| --- | --- | --- |\n| `%s` | [%s](%s) |\n' \
-              "$marker" "$BASE_URL" "$short_sha" "$smoke_badge" "$RUN_URL")
-          fi
-          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr_number/comments" --paginate \
-            | jq -r --arg marker "$marker" '[.[] | select(.user.login == "github-actions[bot]" and (.body | contains($marker)))][0].id // empty') || exit 0
-          if [ -n "$existing" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -f body="$body" >/dev/null || echo "::warning::Failed to update preview comment on PR #$pr_number"
-          else
-            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$pr_number/comments" -f body="$body" >/dev/null || echo "::warning::Failed to post preview comment on PR #$pr_number"
-          fi
