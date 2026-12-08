@@ -117,6 +117,24 @@ describe("LensReviewSummary", () => {
     expect(await screen.findByText("disagree(aspects.manual_focus)")).toBeTruthy();
   });
 
+  it("groups peer claims on the same aspect under a single aspect label in the expanded view", async () => {
+    renderWith({
+      ...DATA,
+      claims: [
+        claim("autofocus", "positive", "Fast on still portraits", ["a"]),
+        claim("autofocus", "negative", "Audible motor in video", ["b"]),
+        claim("bokeh", "mixed", "Busy highlights wide open", ["a"]),
+      ],
+    } as LensReviewsView);
+    expect(await screen.findByText("Fast on still portraits")).toBeTruthy();
+    expect(screen.getByText("Audible motor in video")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "expand(3)" }));
+    expect(screen.getAllByText("aspects.autofocus")).toHaveLength(1);
+    expect(screen.getByText("Fast on still portraits")).toBeTruthy();
+    expect(screen.getByText("Audible motor in video")).toBeTruthy();
+  });
+
   it("lists the reviews behind a finding from its button, numbered as the full view numbers them", async () => {
     renderWith(DATA);
     fireEvent.click(await screen.findByRole("button", { name: "reviewSources(2,aspects.bokeh)" }));
