@@ -726,6 +726,7 @@
   "LensReviews": {
     "findings": {
       "summary": "Overall verdict",
+      "breakdown": "Breakdown",
       "verdict": {
         "positive": "Positive",
         "mixed": "Mixed",
