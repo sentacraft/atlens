@@ -1221,7 +1221,7 @@
     "ownedRemoved": "Removed from my gear"
   },
   "IrisEntry": {
-    "browseHint": "Need another filter?",
+    "browseHint": "Something else in mind?",
     "browseLabel": "Ask Iris",
     "emptyHint": "Clear a few filters, or just tell <iris>Iris</iris> what you're after.",
     "emptyClear": "Clear filters",
