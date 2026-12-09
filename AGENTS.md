@@ -80,6 +80,10 @@ The design system mirrors the theme, fonts, `ui-tokens.ts` and the components li
 `scripts/hooks/ui-token-review.mjs`; a PR that changes how any of them looks says which part of the
 design system it affects.
 
+Mockups on Open Artifacts must match the project's live design tokens (`src/config/ui-tokens.ts`) and
+existing UI primitives (`src/components/ui/*`). Check the real component before drawing a board, and
+reuse the real primitive in production code instead of hand-rolling a static clone.
+
 Device insets (iOS notch, home indicator, Window Controls Overlay) are consumed through the
 `--safe-inset-*` and `--titlebar-height` variables declared in `src/app/theme.css`. Never call
 `env(safe-area-inset-*)` directly in a component. Cover any new inset in
@@ -92,6 +96,9 @@ Chinese text belongs only in the files `scripts/hooks/cjk-guard.mjs` allows: UI 
 and a few listed exceptions. Tests and eval cases contain Chinese only when they check Chinese input
 contain Chinese only when they check Chinese input or output (a Chinese query, zh-locale rendering,
 bilingual data); otherwise they use English.
+
+Write `en.json` and `zh.json` copy idiomatically for each language rather than translating literally,
+and describe user-visible behavior in plain language instead of implementation jargon.
 
 Write all code comments in English. Default to no comment. Write one only where a reader would
 otherwise "fix" the code back — it looks wrong or roundabout but is required — and say in a line
