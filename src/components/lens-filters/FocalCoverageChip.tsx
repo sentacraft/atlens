@@ -9,13 +9,11 @@ import { ACTION_PRIMARY_CLS, MENU_POPUP_CLS, PILL_ACTIVE_CLS, PILL_CUSTOM_ENTRY_
 import { MenuDrawerSheet } from "@/components/ui/menu";
 import SegmentedControl, { type SegmentedOption } from "@/components/ui/segmented-control";
 import { useBreakpoint } from "@/hooks/useViewport";
-import { convertFocalLength, type CustomFocalFilter, type FocalReference } from "@/lib/lens/lens";
-import type { Mount } from "@/lib/types";
+import { type CustomFocalFilter, type FocalReference } from "@/lib/lens/lens";
 import { cn, parsePositiveDecimal } from "@/lib/utils";
 
 interface Props {
   value: CustomFocalFilter | null;
-  mount: Mount;
   onChange: (value: CustomFocalFilter | null) => void;
 }
 
@@ -27,7 +25,7 @@ function draftFromValue(mm: number): string {
   return String(Number(mm.toPrecision(12)));
 }
 
-export default function FocalCoverageChip({ value, mount, onChange }: Props) {
+export default function FocalCoverageChip({ value, onChange }: Props) {
   const t = useTranslations("LensList");
   const isDesktop = useBreakpoint("sm");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -69,17 +67,6 @@ export default function FocalCoverageChip({ value, mount, onChange }: Props) {
   function clear() {
     onChange(null);
     setOpen(false);
-  }
-
-  function selectReference(next: FocalReference) {
-    if (next === draftRef) {
-      return;
-    }
-    const parsed = parsePositiveDecimal(draftValue.trim());
-    if (parsed !== null) {
-      setDraftValue(String(roundMm(convertFocalLength(parsed, draftRef, next, mount))));
-    }
-    setDraftRef(next);
   }
 
   const referenceOptions: SegmentedOption<FocalReference>[] = [
@@ -144,7 +131,7 @@ export default function FocalCoverageChip({ value, mount, onChange }: Props) {
             ariaLabel={t("focalReference")}
             options={referenceOptions}
             value={draftRef}
-            onChange={selectReference}
+            onChange={setDraftRef}
             layout="fill"
           />
         </div>

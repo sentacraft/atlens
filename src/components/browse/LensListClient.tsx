@@ -111,7 +111,6 @@ export default function LensListClient({ lenses }: LensListClientProps) {
     <>
       <div className="pt-4">
         <LensFilters
-          mount={mount}
           filters={filters}
           available={available}
           onFiltersChange={setFilters}

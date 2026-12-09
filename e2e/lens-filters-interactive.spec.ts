@@ -14,9 +14,10 @@ test("custom equivalent focal lengths match nearby primes and survive history an
 
   await page.getByRole("button", { name: "Covering 40mm Equiv.", exact: true }).click();
   await page.getByRole("radio", { name: /^Actual/ }).click();
-  await expect(input).toHaveValue("26.7");
+  await expect(input).toHaveValue("40");
+  await input.fill("27");
   await page.getByRole("button", { name: "Apply", exact: true }).click();
-  await expect(page).toHaveURL(/fmm=26.7&fr=actual/);
+  await expect(page).toHaveURL(/fmm=27&fr=actual/);
   await expect(prime).toHaveCount(1);
   await page.goBack();
   const chip = page.getByRole("button", { name: "Covering 40mm Equiv.", exact: true });

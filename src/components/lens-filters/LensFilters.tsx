@@ -6,7 +6,7 @@ import { ChevronDown, type LucideIcon, RotateCcw, SlidersHorizontal } from "luci
 import { FEATURE_ICONS } from "@/lib/feature-icons";
 import type { AvailableFilterOptions, FilterState, FocusFilter, FocusMotorClass, LensType, FilterFeatureKey, FocalCategory } from "@/lib/lens/lens";
 import { APERTURE_FILTER_STOPS, WEIGHT_LIMIT_PRESETS } from "@/lib/lens/lens";
-import { OPTICAL_TRAITS, type Mount, type OpticalTrait } from "@/lib/types";
+import { OPTICAL_TRAITS, type OpticalTrait } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { brandLabel } from "@/lib/lens/format";
 import { PILL_INPUT_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
@@ -22,7 +22,6 @@ import { rowLabelClass } from "@/components/lens-filters/styles";
 import { useFiltersTelemetry } from "@/components/lens-filters/LensFilters.telemetry";
 
 interface Props {
-  mount: Mount;
   filters: FilterState;
   available: AvailableFilterOptions;
   onFiltersChange: (filters: FilterState) => void;
@@ -34,7 +33,6 @@ interface Props {
 }
 
 export default function LensFilters({
-  mount,
   filters,
   available,
   onFiltersChange,
@@ -183,7 +181,6 @@ export default function LensFilters({
         >
           <FocalCoverageChip
             value={customFocal}
-            mount={mount}
             onChange={(focalLength) => onFiltersChange({ ...filters, focalCategories: [], focalLength })}
           />
         </ToggleChipGroup>

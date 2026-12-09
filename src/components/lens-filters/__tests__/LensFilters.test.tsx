@@ -27,7 +27,7 @@ function Harness({ initial = defaultFilters }: { initial?: FilterState }) {
   const [filters, setFilters] = useState(initial);
   return (
     <NextIntlClientProvider locale="en" messages={messages}>
-      <LensFilters mount="X" filters={filters} available={available} onFiltersChange={setFilters} activeFilterCount={filters.focalLength?.value != null || filters.focalCategories.length ? 1 : 0} onReset={() => setFilters(defaultFilters)} assistSlot={null} />
+      <LensFilters filters={filters} available={available} onFiltersChange={setFilters} activeFilterCount={filters.focalLength?.value != null || filters.focalCategories.length ? 1 : 0} onReset={() => setFilters(defaultFilters)} assistSlot={null} />
       <output data-testid="filters">{JSON.stringify(filters)}</output>
     </NextIntlClientProvider>
   );
@@ -98,17 +98,16 @@ describe("LensFilters focal coverage popover", () => {
     expect(current().focalLength).toEqual({ value: 85, reference: "equivalent" });
   });
 
-  it("converts the draft when switching the reference and applies the rounded value", async () => {
+  it("keeps the draft number unchanged when switching the reference", async () => {
     render(<Harness />);
     const input = await openCoverage();
     fireEvent.change(input, { target: { value: "40" } });
     fireEvent.click(reference("Actual"));
     expect(reference("Actual").getAttribute("aria-checked")).toBe("true");
-    expect(input.value).toBe("26.7");
-    expect(Number(input.value)).toBeCloseTo(40 / 1.5, 1);
+    expect(input.value).toBe("40");
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(current().focalLength).toEqual({ value: 26.7, reference: "actual" });
-    expect(screen.getByRole("button", { name: "Covering 26.7mm Actual" })).toBeTruthy();
+    expect(current().focalLength).toEqual({ value: 40, reference: "actual" });
+    expect(screen.getByRole("button", { name: "Covering 40mm Actual" })).toBeTruthy();
   });
 
   it("switches the reference without touching an empty draft", async () => {
@@ -196,9 +195,9 @@ describe("LensFilters focal coverage popover", () => {
     expect(reference("Equiv. (FF)").getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByRole("button", { name: /cancel/i })).toBeNull();
     fireEvent.click(reference("Actual"));
-    expect(input.value).toBe("26.7");
+    expect(input.value).toBe("40");
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(current().focalLength).toEqual({ value: 26.7, reference: "actual" });
+    expect(current().focalLength).toEqual({ value: 40, reference: "actual" });
   });
 
   it("shows the chosen filter size on its menu trigger and counts it under more filters", () => {
@@ -211,7 +210,6 @@ describe("LensFilters focal coverage popover", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <LensFilters
-          mount="X"
           filters={defaultFilters}
           available={{ ...available, filterSizes: [] }}
           onFiltersChange={vi.fn()}
@@ -228,7 +226,6 @@ describe("LensFilters focal coverage popover", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <LensFilters
-          mount="X"
           filters={defaultFilters}
           available={available}
           onFiltersChange={vi.fn()}
