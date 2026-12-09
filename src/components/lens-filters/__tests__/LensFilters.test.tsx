@@ -37,7 +37,7 @@ function focalGroup() {
 }
 
 function openCoverage() {
-  fireEvent.click(screen.getByRole("button", { name: "Cover a focal length" }));
+  fireEvent.click(screen.getByRole("button", { name: "Match a focal length" }));
   return screen.getByRole("textbox", { name: "Custom focal length" });
 }
 
@@ -96,7 +96,7 @@ describe("LensFilters inline coverage", () => {
 
   it("keeps the convention menu and matching note inside the coverage control", async () => {
     render(<Harness initial={{ ...defaultFilters, focalLength: { value: 40, reference: "equivalent" } }} />);
-    const chip = within(screen.getByRole("group", { name: "Cover a focal length" }));
+    const chip = within(screen.getByRole("group", { name: "Match a focal length" }));
     fireEvent.click(chip.getByRole("button", { name: "Focal length convention" }));
     expect(await screen.findByText(messages.LensList.focalTolerance)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /clear|remove/i })).toBeNull();
