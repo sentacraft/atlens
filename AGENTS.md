@@ -84,6 +84,11 @@ Mockups on Open Artifacts must match the project's live design tokens (`src/conf
 existing UI primitives (`src/components/ui/*`). Check the real component before drawing a board, and
 reuse the real primitive in production code instead of hand-rolling a static clone.
 
+Keep semantically paired elements (a label and its action, a value and its unit, a heading and its
+inline links) adjacent with a tight gap rather than splitting them to opposite edges with
+`justify-between` or a stretched middle spacer; reserve opposite-edge alignment for independent
+toolbar ends.
+
 Device insets (iOS notch, home indicator, Window Controls Overlay) are consumed through the
 `--safe-inset-*` and `--titlebar-height` variables declared in `src/app/theme.css`. Never call
 `env(safe-area-inset-*)` directly in a component. Cover any new inset in
