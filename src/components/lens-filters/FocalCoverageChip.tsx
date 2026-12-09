@@ -71,8 +71,8 @@ export default function FocalCoverageChip({ value, onChange }: Props) {
 
   const placeholder = t("focalPlaceholder");
   const referenceOptions: SegmentedOption<FocalReference>[] = [
-    { value: "actual", label: { default: isDesktop ? t("focalActualShort") : t("focalActual") } },
-    { value: "equivalent", label: { default: isDesktop ? t("focalEquivalentShort") : t("focalEquivalent") } },
+    { value: "actual", label: { default: t("focalActual") } },
+    { value: "equivalent", label: { default: t("focalEquivalent") } },
   ];
 
   const triggerContent: ReactNode = applied ? (
@@ -95,52 +95,49 @@ export default function FocalCoverageChip({ value, onChange }: Props) {
   const triggerLabel = applied ? undefined : t("focalCover");
 
   const editor = (
-    <div className={cn("flex flex-col", isDesktop ? "gap-3" : "gap-3.5")}>
-      <div className={cn("flex", isDesktop ? "items-center gap-2" : "flex-col gap-3.5")}>
-        <label
-          className={cn(
-            "flex cursor-text items-center gap-1.5 rounded-xl border bg-white transition-colors",
-            isDesktop ? "h-9 min-w-0 flex-1 px-3" : "h-11 w-full shrink-0 px-3.5",
-            invalid ? "border-red-600" : "border-zinc-200 focus-within:border-zinc-900",
-          )}
-        >
-          <input
-            ref={inputRef}
-            aria-label={t("focalInput")}
-            aria-invalid={invalid || undefined}
-            aria-describedby={noteId}
-            title={invalid ? t("positiveNumber") : undefined}
-            inputMode="decimal"
-            value={draftValue}
-            placeholder={placeholder}
-            style={{ width: `${Math.max(2, Math.min(8, draftValue.length || placeholder.length))}ch` }}
-            className="min-w-0 max-w-full bg-transparent text-base font-semibold text-zinc-900 tabular-nums outline-none placeholder:font-normal placeholder:text-zinc-400 sm:text-sm"
-            onChange={(event) => {
-              setDraftValue(event.target.value);
-              setInvalid(false);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                apply();
-              }
-            }}
-          />
-          <span aria-hidden="true" className="shrink-0 text-sm text-zinc-500 sm:text-xs">mm</span>
-        </label>
-        <div className="shrink-0">
-          <SegmentedControl
-            ariaLabel={t("focalReference")}
-            options={referenceOptions}
-            value={draftRef}
-            onChange={setDraftRef}
-            layout="fill"
-          />
-        </div>
-      </div>
+    <div className={cn("flex flex-col", isDesktop ? "gap-2.5" : "gap-3.5")}>
+      <label
+        className={cn(
+          "flex cursor-text items-center gap-1.5 rounded-xl border bg-white transition-colors",
+          isDesktop ? "h-9 w-full px-3" : "h-11 w-full shrink-0 px-3.5",
+          invalid ? "border-red-600" : "border-zinc-200 focus-within:border-zinc-900",
+        )}
+      >
+        <span aria-hidden="true" className="shrink-0 whitespace-nowrap text-sm text-zinc-500 sm:text-xs">{t("focalPrefix")}</span>
+        <input
+          ref={inputRef}
+          aria-label={t("focalInput")}
+          aria-invalid={invalid || undefined}
+          aria-describedby={noteId}
+          title={invalid ? t("positiveNumber") : undefined}
+          inputMode="decimal"
+          value={draftValue}
+          placeholder={placeholder}
+          style={{ width: `${Math.max(2, Math.min(8, draftValue.length || placeholder.length))}ch` }}
+          className="min-w-0 max-w-full bg-transparent text-base font-semibold text-zinc-900 tabular-nums outline-none placeholder:font-normal placeholder:text-zinc-400 sm:text-sm"
+          onChange={(event) => {
+            setDraftValue(event.target.value);
+            setInvalid(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              apply();
+            }
+          }}
+        />
+        <span aria-hidden="true" className="shrink-0 text-sm text-zinc-500 sm:text-xs">mm</span>
+      </label>
+      <SegmentedControl
+        ariaLabel={t("focalReference")}
+        options={referenceOptions}
+        value={draftRef}
+        onChange={setDraftRef}
+        layout="stretch"
+      />
       <p
         id={noteId}
-        className={cn("text-zinc-500", isDesktop ? "border-t border-zinc-100 pt-2.5 text-[11px] leading-normal" : "text-xs leading-relaxed")}
+        className={cn("text-zinc-500", isDesktop ? "text-[11px] leading-normal" : "text-xs leading-relaxed")}
       >
         {t("focalTolerance")}
       </p>
