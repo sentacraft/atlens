@@ -34,6 +34,10 @@ const eslintConfig = defineConfig([
     ".open-next/**",
     ".wrangler/**",
     "worker-configuration.d.ts",
+    "playwright-report/**",
+    "test-results/**",
+    "coverage/**",
+    "poster-out/**",
   ]),
 ]);
 
