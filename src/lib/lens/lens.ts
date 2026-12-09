@@ -102,6 +102,22 @@ export function getFocalCategoriesOf(lens: {
   }).map((cat) => cat.key);
 }
 
+/** Physical focal range of a category on a mount, in whole mm, agreeing with `getFocalCategoriesOf` at integer lengths. */
+export function focalCategoryPhysicalRange(category: FocalCategory, mount: Mount): string {
+  const cat = FOCAL_CATEGORIES.find((c) => c.key === category)!;
+  const crop = CROP_FACTOR[mount];
+  // The epsilon keeps an exact quotient (24 / 1.5) from rounding up to the next integer.
+  const minMm = "equivMinInclusive" in cat ? Math.ceil(cat.equivMinInclusive / crop - 1e-9) : undefined;
+  const maxExclusiveMm = "equivMaxExclusive" in cat ? Math.ceil(cat.equivMaxExclusive / crop - 1e-9) : undefined;
+  if (minMm === undefined) {
+    return `<${maxExclusiveMm}mm`;
+  }
+  if (maxExclusiveMm === undefined) {
+    return `${minMm}mm+`;
+  }
+  return `${minMm}–${maxExclusiveMm - 1}mm`;
+}
+
 export const FOCUS_MOTOR_CLASSES = ["linear", "stepping", "dc", "other"] as const;
 export type FocusMotorClass = (typeof FOCUS_MOTOR_CLASSES)[number];
 

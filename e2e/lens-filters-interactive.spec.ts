@@ -29,7 +29,7 @@ test("custom focal lengths match nearby primes and survive history and reload", 
   await page.keyboard.press("Escape");
   await expect(input).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Standard", exact: true }).click();
+  await page.getByRole("button", { name: /^Standard/ }).click();
   await expect(page.getByRole("button", { name: "Match a focal length", exact: true })).toBeVisible();
   await expect(page).toHaveURL(/fc=standard/);
   expect(new URL(page.url()).searchParams.has("fmm")).toBe(false);
@@ -81,7 +81,7 @@ test("coverage chip follows focal presets and stays one unbroken control", { tag
     const focal = page.getByRole("group", { name: "Focal length", exact: true });
     const control = page.getByRole("button", { name: query.includes("fmm=") ? "Covering 40mm Equiv." : "Match a focal length", exact: true });
     await expect(control).toBeVisible();
-    await expect(focal.getByRole("button", { name: "Standard", exact: true })).toBeVisible();
+    await expect(focal.getByRole("button", { name: /^Standard/ })).toBeVisible();
     const bounds = await control.boundingBox();
     const groupBounds = await focal.boundingBox();
     expect(bounds).not.toBeNull();
@@ -90,9 +90,8 @@ test("coverage chip follows focal presets and stays one unbroken control", { tag
     expect(bounds!.x).toBeGreaterThanOrEqual(groupBounds!.x);
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(groupBounds!.x + groupBounds!.width + 1);
     if ((page.viewportSize()?.width ?? 1280) >= 1024) {
-      const last = await focal.getByRole("button", { name: "Super Tele", exact: true }).boundingBox();
-      expect(bounds!.x).toBeGreaterThanOrEqual(last!.x + last!.width);
-      expect(Math.abs(bounds!.y - last!.y)).toBeLessThanOrEqual(1);
+      const last = await focal.getByRole("button", { name: /^Super Tele/ }).boundingBox();
+      expect(bounds!.y > last!.y + 1 || (Math.abs(bounds!.y - last!.y) <= 1 && bounds!.x >= last!.x + last!.width)).toBe(true);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }

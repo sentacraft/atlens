@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { defaultFilters, type FilterState, type AvailableFilterOptions } from "@/lib/lens/lens";
+import type { Mount } from "@/lib/types";
 import messages from "@/messages/en.json";
 import LensFilters from "../LensFilters";
 
@@ -23,11 +24,11 @@ const available: AvailableFilterOptions = {
 
 const active40: FilterState = { ...defaultFilters, focalLength: { value: 40, reference: "equivalent" } };
 
-function Harness({ initial = defaultFilters }: { initial?: FilterState }) {
+function Harness({ initial = defaultFilters, mount = "X" }: { initial?: FilterState; mount?: Mount }) {
   const [filters, setFilters] = useState(initial);
   return (
     <NextIntlClientProvider locale="en" messages={messages}>
-      <LensFilters filters={filters} available={available} onFiltersChange={setFilters} activeFilterCount={filters.focalLength?.value != null || filters.focalCategories.length ? 1 : 0} onReset={() => setFilters(defaultFilters)} assistSlot={null} />
+      <LensFilters filters={filters} available={available} mount={mount} onFiltersChange={setFilters} activeFilterCount={filters.focalLength?.value != null || filters.focalCategories.length ? 1 : 0} onReset={() => setFilters(defaultFilters)} assistSlot={null} />
       <output data-testid="filters">{JSON.stringify(filters)}</output>
     </NextIntlClientProvider>
   );
@@ -65,8 +66,8 @@ describe("LensFilters focal coverage popover", () => {
     expect(reference("Actual").getAttribute("aria-checked")).toBe("true");
     await waitFor(() => expect(document.activeElement).toBe(input));
     expect(current()).toEqual(initial);
-    expect(focalGroup().getByRole("button", { name: "Standard" })).toBeTruthy();
-    expect(focalGroup().getByRole("button", { name: "Wide" }).getAttribute("aria-pressed")).toBe("true");
+    expect(focalGroup().getByRole("button", { name: /^Standard/ })).toBeTruthy();
+    expect(focalGroup().getByRole("button", { name: /^Wide/ }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("closes on Escape without applying the draft", async () => {
@@ -173,10 +174,18 @@ describe("LensFilters focal coverage popover", () => {
 
   it("uses a focal preset to exit coverage without a separate mode switch", () => {
     render(<Harness initial={active40} />);
-    fireEvent.click(focalGroup().getByRole("button", { name: "Standard" }));
+    fireEvent.click(focalGroup().getByRole("button", { name: /^Standard/ }));
     expect(current().focalLength).toBeNull();
     expect(current().focalCategories).toEqual(["standard"]);
     expect(screen.queryByRole("button", { name: /^Covering/ })).toBeNull();
+  });
+
+  it("shows each focal category's physical range for the mount", () => {
+    const { unmount } = render(<Harness mount="X" />);
+    expect(focalGroup().getByRole("button", { name: /^Standard/ }).textContent).toContain("24–46mm");
+    unmount();
+    render(<Harness mount="G" />);
+    expect(focalGroup().getByRole("button", { name: /^Standard/ }).textContent).toContain("45–88mm");
   });
 
   it("restores the idle chip on reset", () => {
@@ -212,6 +221,7 @@ describe("LensFilters focal coverage popover", () => {
         <LensFilters
           filters={defaultFilters}
           available={{ ...available, filterSizes: [] }}
+          mount="X"
           onFiltersChange={vi.fn()}
           activeFilterCount={0}
           onReset={vi.fn()}
@@ -228,6 +238,7 @@ describe("LensFilters focal coverage popover", () => {
         <LensFilters
           filters={defaultFilters}
           available={available}
+          mount="X"
           onFiltersChange={vi.fn()}
           activeFilterCount={1}
           onReset={vi.fn()}

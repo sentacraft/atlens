@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, type LucideIcon, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { FEATURE_ICONS } from "@/lib/feature-icons";
 import type { AvailableFilterOptions, FilterState, FocusFilter, FocusMotorClass, LensType, FilterFeatureKey, FocalCategory } from "@/lib/lens/lens";
-import { APERTURE_FILTER_STOPS, WEIGHT_LIMIT_PRESETS } from "@/lib/lens/lens";
-import { OPTICAL_TRAITS, type OpticalTrait } from "@/lib/types";
+import { APERTURE_FILTER_STOPS, WEIGHT_LIMIT_PRESETS, focalCategoryPhysicalRange } from "@/lib/lens/lens";
+import { OPTICAL_TRAITS, type Mount, type OpticalTrait } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { brandLabel } from "@/lib/lens/format";
 import { PILL_INPUT_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
@@ -24,6 +24,7 @@ import { useFiltersTelemetry } from "@/components/lens-filters/LensFilters.telem
 interface Props {
   filters: FilterState;
   available: AvailableFilterOptions;
+  mount: Mount;
   onFiltersChange: (filters: FilterState) => void;
   activeFilterCount: number;
   onReset: () => void;
@@ -35,6 +36,7 @@ interface Props {
 export default function LensFilters({
   filters,
   available,
+  mount,
   onFiltersChange,
   activeFilterCount,
   onReset,
@@ -164,7 +166,11 @@ export default function LensFilters({
     </FilterRow>
   );
 
-  const focalOptions: ToggleChipOption<FocalCategory>[] = available.focalCategories.map((key) => ({ key, label: t(`category-${key}`) }));
+  const focalOptions: ToggleChipOption<FocalCategory>[] = available.focalCategories.map((key) => ({
+    key,
+    label: t(`category-${key}`),
+    hint: focalCategoryPhysicalRange(key, mount),
+  }));
   const customFocal = filters.focalLength;
   const focalRow = (
     <FilterRow label={t("focalLength")}>

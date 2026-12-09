@@ -106,8 +106,8 @@ function Label<K extends string>({ option, selected }: { option: ToggleChipOptio
       {option.hint && (
         <span
           className={cn(
-            "text-[10px] font-normal",
-            selected ? "text-zinc-300" : "text-zinc-400",
+            "text-[11px] font-normal tabular-nums",
+            selected ? "text-zinc-300" : "text-zinc-500",
           )}
         >
           {option.hint}

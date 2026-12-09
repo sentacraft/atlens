@@ -113,6 +113,7 @@ export default function LensListClient({ lenses }: LensListClientProps) {
         <LensFilters
           filters={filters}
           available={available}
+          mount={mount}
           onFiltersChange={setFilters}
           activeFilterCount={activeFilterCount}
           onReset={clearAllFilters}
