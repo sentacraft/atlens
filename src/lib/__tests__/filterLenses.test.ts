@@ -37,6 +37,7 @@ const SAMPLES: Record<Refinement, Partial<FilterState>> = {
   focalLength: { focalLength: { value: 50, reference: "equivalent" } },
   maxAperture: { maxAperture: 2.8 },
   weightLimit: { weightLimit: 300 },
+  filterMm: { filterMm: opts.filterSizes[0] },
 };
 
 describe("filterLenses wires up every refinement dimension", () => {

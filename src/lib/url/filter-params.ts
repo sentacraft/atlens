@@ -15,7 +15,7 @@ import { isOneOf, parsePositiveDecimal } from "@/lib/utils";
 
 const FOCAL_KEYS = FOCAL_CATEGORIES.map((c) => c.key) as FocalCategory[];
 
-export const FILTER_PARAM_KEYS = ["b", "t", "f", "ot", "m", "feat", "fc", "fmm", "fr", "ap", "w", "sort", "dir"] as const;
+export const FILTER_PARAM_KEYS = ["b", "t", "f", "ot", "m", "feat", "fc", "fmm", "fr", "ap", "w", "filter", "sort", "dir"] as const;
 type FilterParamKey = (typeof FILTER_PARAM_KEYS)[number];
 
 export function serializeFilters(filters: FilterState): URLSearchParams {
@@ -50,6 +50,9 @@ export function serializeFilters(filters: FilterState): URLSearchParams {
   }
   if (filters.weightLimit !== null && Number.isFinite(filters.weightLimit) && filters.weightLimit > 0) {
     p.set("w", String(filters.weightLimit));
+  }
+  if (filters.filterMm !== null && Number.isFinite(filters.filterMm) && filters.filterMm > 0) {
+    p.set("filter", String(filters.filterMm));
   }
   if (filters.sort !== defaultFilters.sort) {
     p.set("sort", filters.sort);
@@ -91,6 +94,7 @@ export function parseFilters(params: URLSearchParams): FilterState {
     focalLength,
     maxAperture: aperture !== null && APERTURE_FILTER_STOPS.some((stop) => stop === aperture) ? aperture : null,
     weightLimit: parsePositiveDecimal(raw.w),
+    filterMm: parsePositiveDecimal(raw.filter),
     sort: raw.sort && isOneOf(raw.sort, SORT_KEYS) ? raw.sort : defaultFilters.sort,
     sortDir: raw.dir === "desc" ? "desc" : "asc",
   };

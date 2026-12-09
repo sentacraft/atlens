@@ -5,6 +5,7 @@ import {
   convertFocalLength,
   defaultFilters,
   filterLenses,
+  getAvailableFilterOptions,
   type FilterState,
 } from "../lens/lens";
 import type { Lens } from "../types";
@@ -106,6 +107,20 @@ describe("browse filter contracts", () => {
     expect(matches(makeLens({ weightG: [150, 301] }), { weightLimit: 300 })).toBe(false);
     expect(matches(makeLens({ weightG: 300 }), { weightLimit: 300 })).toBe(true);
     expect(matches(makeLens(), { weightLimit: 300 })).toBe(false);
+  });
+
+  it("filters filter size by an exact thread match and excludes N/A and missing values", () => {
+    expect(matches(makeLens({ filterMm: 62 }), { filterMm: 62 })).toBe(true);
+    expect(matches(makeLens({ filterMm: 58 }), { filterMm: 62 })).toBe(false);
+    expect(matches(makeLens({ filterMm: "N/A" }), { filterMm: 62 })).toBe(false);
+    expect(matches(makeLens(), { filterMm: 62 })).toBe(false);
+    expect(matches(makeLens({ filterMm: "N/A" }), {})).toBe(true);
+  });
+
+  it("lists distinct numeric filter sizes ascending, skipping N/A and missing values", () => {
+    const lenses = [62, 52, "N/A", 62, undefined, 105, 0].map((filterMm) => makeLens({ filterMm: filterMm as Lens["filterMm"] }));
+    expect(getAvailableFilterOptions(lenses).filterSizes).toEqual([52, 62, 105]);
+    expect(getAvailableFilterOptions([makeLens({ filterMm: "N/A" })]).filterSizes).toEqual([]);
   });
 
   it.each([0, -1, NaN, Infinity])("ignores invalid numeric constraints %s", (value) => {

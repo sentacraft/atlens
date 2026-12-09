@@ -160,6 +160,7 @@ export interface FilterState {
   focalLength: CustomFocalFilter | null;
   maxAperture: number | null;
   weightLimit: number | null;
+  filterMm: number | null; // front filter thread diameter; null = any
   sort: SortKey;
   sortDir: "asc" | "desc";
 }
@@ -175,6 +176,7 @@ export const defaultFilters: FilterState = {
   focalLength: null,
   maxAperture: null,
   weightLimit: null,
+  filterMm: null,
   sort: "focalLength",
   sortDir: "asc",
 };
@@ -258,6 +260,9 @@ export function filterLenses(lenses: Lens[], filters: FilterState): Lens[] {
         return false;
       }
     }
+    if (filters.filterMm !== null && !(typeof lens.filterMm === "number" && lens.filterMm === filters.filterMm)) {
+      return false;
+    }
     return true;
   });
 }
@@ -304,6 +309,7 @@ export interface AvailableFilterOptions {
   focalCategories: FocalCategory[];
   types: LensType[];
   focusModes: FocusFilter[];
+  filterSizes: number[];
 }
 
 // A control whose every value yields zero results in the current scope is hidden.
@@ -313,6 +319,7 @@ export function getAvailableFilterOptions(lenses: Lens[]): AvailableFilterOption
   const focals = new Set<FocalCategory>();
   const types = new Set<LensType>();
   const focusModes = new Set<FocusFilter>();
+  const filterSizes = new Set<number>();
 
   for (const lens of lenses) {
     for (const field of FILTER_FEATURE_KEYS) {
@@ -329,6 +336,9 @@ export function getAvailableFilterOptions(lenses: Lens[]): AvailableFilterOption
     }
     types.add(isZoom(lens) ? "zoom" : "prime");
     focusModes.add(lens.af ? "auto" : "manual");
+    if (typeof lens.filterMm === "number" && Number.isFinite(lens.filterMm) && lens.filterMm > 0) {
+      filterSizes.add(lens.filterMm);
+    }
   }
 
   return {
@@ -339,6 +349,7 @@ export function getAvailableFilterOptions(lenses: Lens[]): AvailableFilterOption
     focalCategories: FOCAL_CATEGORIES.map((c) => c.key).filter((k) => focals.has(k)),
     types: LENS_TYPES.filter((t) => types.has(t)),
     focusModes: FOCUS_FILTERS.filter((m) => focusModes.has(m)),
+    filterSizes: [...filterSizes].sort((a, b) => a - b),
   };
 }
 

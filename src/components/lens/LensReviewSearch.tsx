@@ -15,7 +15,7 @@ export default async function LensReviewSearch({ lens, locale }: { lens: Lens; l
   return (
     <div>
       {/* The findings render on the client, so the section's `group/reviews` selects by `:has()` which of the two layouts shows. */}
-      <div className="hidden flex-col gap-2.5 group-has-[#lens-review-findings]/reviews:flex sm:flex-row sm:items-center sm:justify-between">
+      <div className="hidden flex-col gap-2.5 group-has-[#lens-review-findings]/reviews:flex sm:flex-row sm:items-center sm:gap-4">
         <h3 className="text-[13px] font-medium text-zinc-600">{t("title")}</h3>
         <ReviewSearchLinks links={links} layout="pills" />
       </div>

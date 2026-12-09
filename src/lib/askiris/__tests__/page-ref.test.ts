@@ -17,6 +17,10 @@ describe("describeFilters", () => {
     ]);
   });
 
+  it("names the filter size", () => {
+    expect(describeFilters({ ...defaultFilters, filterMm: 62 }, labels)).toEqual(["Filter size ø62mm"]);
+  });
+
   it("does not describe an empty custom target as a constraint", () => {
     expect(describeFilters({ ...defaultFilters, focalLength: { value: null, reference: "actual" } }, labels)).toEqual([]);
   });

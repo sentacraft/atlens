@@ -20,7 +20,7 @@ export function usePageStarters(path: string | null, lenses: LensSummary[]): Pag
   const asStarters = (texts: (string | null)[]): PageStarter[] =>
     texts.filter((text): text is string => Boolean(text)).map((text) => ({ text, pool: "page" }));
   if (page.kind === "browse") {
-    return asStarters([questions.browse(page.filters)]);
+    return [];
   }
   const ids = page.kind === "compare" ? page.lensIds : [page.lensId];
   const names = ids
