@@ -220,7 +220,7 @@ function BrowseIrisPrompt() {
   const t = useTranslations("IrisEntry");
   const { openIris } = useIris();
   return (
-    <div className="flex items-center justify-start gap-2.5 sm:justify-end">
+    <div className="flex flex-wrap items-center justify-start gap-x-2.5 gap-y-1.5">
       <span className="text-xs text-zinc-500">{t("browseHint")}</span>
       <button
         type="button"

@@ -406,8 +406,8 @@ export default function LensFilters({
         {focalRow}
       </div>
 
-      <div className="mt-3.5 grid grid-cols-1 sm:mt-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-3">
-        <div className="sm:col-start-1 sm:row-start-1 sm:my-1.5">{filtersMetaRow}</div>
+      <div className="mt-3.5 grid grid-cols-1 sm:mt-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-x-3">
+        <div className={cn("sm:col-start-1 sm:row-start-1 sm:my-1.5", secondaryOpen && "sm:col-span-2")}>{filtersMetaRow}</div>
 
         <div
           id={secondaryId}
@@ -433,12 +433,32 @@ export default function LensFilters({
 
         <div
           className={cn(
-            "grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none sm:col-start-2 sm:row-start-1 sm:my-1.5 sm:block sm:overflow-visible sm:transition-none",
+            "grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none sm:block sm:overflow-visible sm:transition-none",
+            secondaryOpen
+              ? "sm:col-span-2 sm:row-start-3"
+              : "sm:col-start-2 sm:row-start-1 sm:my-1.5",
             assistSlot ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
           )}
         >
           <div className="min-h-0 overflow-hidden sm:overflow-visible">
-            {assistSlot ? <div className="pt-3 sm:pt-0">{assistSlot}</div> : null}
+            {assistSlot ? (
+              <div
+                className={cn(
+                  "pt-3",
+                  secondaryOpen
+                    ? "sm:pt-3.5"
+                    : "sm:flex sm:items-center sm:gap-3 sm:pt-0",
+                )}
+              >
+                {!secondaryOpen && (
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-3.5 w-px shrink-0 bg-zinc-200 sm:inline-block"
+                  />
+                )}
+                {assistSlot}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
