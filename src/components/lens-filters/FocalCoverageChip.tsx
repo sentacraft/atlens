@@ -1,104 +1,219 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { Drawer } from "@base-ui/react/drawer";
+import { Popover } from "@base-ui/react/popover";
 import { ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { PILL_ACTIVE_CLS, PILL_CUSTOM_ENTRY_CLS, PILL_INPUT_CLS, PILL_MENU_OPTION_CLS } from "@/config/ui-tokens";
-import { MenuPopup, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
-import { convertFocalLength, type CustomFocalFilter, type FocalReference } from "@/lib/lens/lens";
-import type { Mount } from "@/lib/types";
-import { cn } from "@/lib/utils";
-import FilterNumberInput from "./FilterNumberInput";
+import { ACTION_PRIMARY_CLS, MENU_POPUP_CLS, PILL_ACTIVE_CLS, PILL_CUSTOM_ENTRY_CLS } from "@/config/ui-tokens";
+import { MenuDrawerSheet } from "@/components/ui/menu";
+import SegmentedControl, { type SegmentedOption } from "@/components/ui/segmented-control";
+import { useBreakpoint } from "@/hooks/useViewport";
+import { type CustomFocalFilter, type FocalReference } from "@/lib/lens/lens";
+import { cn, parsePositiveDecimal } from "@/lib/utils";
 
 interface Props {
   value: CustomFocalFilter | null;
-  mount: Mount;
-  onChange: (value: CustomFocalFilter) => void;
+  onChange: (value: CustomFocalFilter | null) => void;
 }
 
-export default function FocalCoverageChip({ value, mount, onChange }: Props) {
+function roundMm(mm: number): number {
+  return Number(mm.toFixed(1));
+}
+
+function draftFromValue(mm: number): string {
+  return String(Number(mm.toPrecision(12)));
+}
+
+export default function FocalCoverageChip({ value, onChange }: Props) {
   const t = useTranslations("LensList");
+  const isDesktop = useBreakpoint("sm");
   const inputRef = useRef<HTMLInputElement>(null);
-  const focusOnOpen = useRef(false);
-  const descriptionId = useId();
+  const noteId = useId();
+  const [open, setOpen] = useState(false);
+  const [draftValue, setDraftValue] = useState("");
+  const [draftRef, setDraftRef] = useState<FocalReference>("actual");
+  const [invalid, setInvalid] = useState(false);
 
-  useEffect(() => {
-    if (value && focusOnOpen.current) {
-      inputRef.current?.focus();
-      focusOnOpen.current = false;
+  const applied = value !== null && value.value !== null ? { mm: value.value, reference: value.reference } : null;
+
+  function handleOpenChange(next: boolean) {
+    if (next) {
+      setDraftValue(applied ? draftFromValue(applied.mm) : "");
+      setDraftRef(applied ? applied.reference : "actual");
+      setInvalid(false);
     }
-  }, [value]);
+    setOpen(next);
+  }
 
-  if (!value) {
-    return (
-      <button
-        type="button"
-        aria-label={t("focalCover")}
-        className={PILL_CUSTOM_ENTRY_CLS}
-        onClick={() => {
-          focusOnOpen.current = true;
-          onChange({ value: null, reference: "equivalent" });
-        }}
+  function apply() {
+    const trimmed = draftValue.trim();
+    if (!trimmed) {
+      if (value !== null) {
+        onChange(null);
+      }
+      setOpen(false);
+      return;
+    }
+    const next = parsePositiveDecimal(trimmed);
+    if (next === null) {
+      setInvalid(true);
+      return;
+    }
+    onChange({ value: next, reference: draftRef });
+    setOpen(false);
+  }
+
+  function clear() {
+    onChange(null);
+    setOpen(false);
+  }
+
+  const placeholder = t("focalPlaceholder");
+  const referenceOptions: SegmentedOption<FocalReference>[] = [
+    { value: "actual", label: { default: isDesktop ? t("focalActualShort") : t("focalActual") } },
+    { value: "equivalent", label: { default: isDesktop ? t("focalEquivalentShort") : t("focalEquivalent") } },
+  ];
+
+  const triggerContent: ReactNode = applied ? (
+    <>
+      {t("focalChipActive", {
+        mm: roundMm(applied.mm),
+        reference: applied.reference === "equivalent" ? t("focalEquivalentShort") : t("focalActualShort"),
+      })}
+      <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+    </>
+  ) : (
+    <>
+      <Plus className="size-3 shrink-0" aria-hidden="true" />
+      {t("focalCustom")}
+    </>
+  );
+  const triggerClassName = applied
+    ? cn(PILL_ACTIVE_CLS, "shrink-0 gap-2 outline-none focus-visible:ring-2 focus-visible:ring-zinc-400")
+    : PILL_CUSTOM_ENTRY_CLS;
+  const triggerLabel = applied ? undefined : t("focalCover");
+
+  const editor = (
+    <div className={cn("flex flex-col", isDesktop ? "gap-3" : "gap-3.5")}>
+      <div className={cn("flex", isDesktop ? "items-center gap-2" : "flex-col gap-3.5")}>
+        <label
+          className={cn(
+            "flex cursor-text items-center gap-1.5 rounded-xl border bg-white transition-colors",
+            isDesktop ? "h-9 min-w-0 flex-1 px-3" : "h-11 w-full shrink-0 px-3.5",
+            invalid ? "border-red-600" : "border-zinc-200 focus-within:border-zinc-900",
+          )}
+        >
+          <input
+            ref={inputRef}
+            aria-label={t("focalInput")}
+            aria-invalid={invalid || undefined}
+            aria-describedby={noteId}
+            title={invalid ? t("positiveNumber") : undefined}
+            inputMode="decimal"
+            value={draftValue}
+            placeholder={placeholder}
+            style={{ width: `${Math.max(2, Math.min(8, draftValue.length || placeholder.length))}ch` }}
+            className="min-w-0 max-w-full bg-transparent text-base font-semibold text-zinc-900 tabular-nums outline-none placeholder:font-normal placeholder:text-zinc-400 sm:text-sm"
+            onChange={(event) => {
+              setDraftValue(event.target.value);
+              setInvalid(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                apply();
+              }
+            }}
+          />
+          <span aria-hidden="true" className="shrink-0 text-sm text-zinc-500 sm:text-xs">mm</span>
+        </label>
+        <div className="shrink-0">
+          <SegmentedControl
+            ariaLabel={t("focalReference")}
+            options={referenceOptions}
+            value={draftRef}
+            onChange={setDraftRef}
+            layout="fill"
+          />
+        </div>
+      </div>
+      <p
+        id={noteId}
+        className={cn("text-zinc-500", isDesktop ? "border-t border-zinc-100 pt-2.5 text-[11px] leading-normal" : "text-xs leading-relaxed")}
       >
-        <Plus className="size-3" aria-hidden="true" />
-        {t("focalCustom")}
-      </button>
+        {t("focalTolerance")}
+      </p>
+    </div>
+  );
+
+  const clearButton = applied ? (
+    <button
+      type="button"
+      onClick={clear}
+      className={cn(
+        "font-medium transition-colors",
+        isDesktop
+          ? "text-xs text-zinc-500 hover:text-zinc-900"
+          : "inline-flex h-[42px] items-center justify-center rounded-full border border-zinc-200 bg-white px-[18px] text-sm text-zinc-700 hover:bg-zinc-50",
+      )}
+    >
+      {t("focalClear")}
+    </button>
+  ) : null;
+  const applyButton = (
+    <button
+      type="button"
+      onClick={apply}
+      className={cn(
+        ACTION_PRIMARY_CLS,
+        "inline-flex items-center justify-center rounded-full font-medium",
+        isDesktop ? "ml-auto h-[30px] px-3.5 text-xs" : "h-[42px] flex-1 text-sm",
+      )}
+    >
+      {t("focalApply")}
+    </button>
+  );
+
+  if (isDesktop) {
+    return (
+      <Popover.Root open={open} onOpenChange={handleOpenChange}>
+        <Popover.Trigger type="button" aria-label={triggerLabel} className={triggerClassName}>
+          {triggerContent}
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner side="bottom" align="start" sideOffset={8} collisionPadding={12}>
+            <Popover.Popup
+              aria-label={t("focalCover")}
+              initialFocus={inputRef}
+              className={cn(MENU_POPUP_CLS, "w-80 max-w-[calc(100vw-24px)] rounded-xl outline-none")}
+            >
+              <div className="p-3.5">{editor}</div>
+              <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50 px-3.5 py-2.5">
+                {clearButton}
+                {applyButton}
+              </div>
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
     );
   }
 
-  const active = value.value !== null;
-  const references: { value: FocalReference; label: string }[] = [
-    { value: "equivalent", label: t("focalEquivalent") },
-    { value: "actual", label: t("focalActual") },
-  ];
-
   return (
-    <MenuRoot>
-      <div
-        role="group"
-        aria-label={t("focalCover")}
-        className={cn(PILL_INPUT_CLS, active && PILL_ACTIVE_CLS, "max-w-full shrink-0 text-xs font-medium")}
-      >
-        <label className="inline-flex min-w-0 items-center gap-1.5">
-          <span>{t("focalCovering")}</span>
-          <FilterNumberInput
-            key={`${value.value}:${value.reference}`}
-            label={t("focalInput")}
-            value={value.value}
-            placeholder={t("focalPlaceholder")}
-            invalidLabel={t("positiveNumber")}
-            width="content"
-            inputRef={inputRef}
-            onCommit={(next) => onChange({ ...value, value: next })}
-          />
-          <span className={active ? "text-white/70" : "text-zinc-500"}>mm</span>
-        </label>
-        <MenuTrigger
-          aria-label={t("focalReference")}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-current"
-        >
-          {value.reference === "equivalent" ? t("focalEquivalentShort") : t("focalActualShort")}
-          <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
-        </MenuTrigger>
-      </div>
-      <MenuPopup align="end" className="max-w-64 min-w-48" title={t("focalReference")}>
-        <MenuRadioGroup
-          value={value.reference}
-          aria-label={t("focalReference")}
-          aria-describedby={descriptionId}
-          onValueChange={(reference) => onChange({
-            reference,
-            value: value.value === null ? null : convertFocalLength(value.value, value.reference, reference, mount),
-          })}
-        >
-          {references.map((reference) => (
-            <MenuRadioItem key={reference.value} value={reference.value} className={PILL_MENU_OPTION_CLS}>
-              <span>{reference.label}</span>
-            </MenuRadioItem>
-          ))}
-        </MenuRadioGroup>
-        <p id={descriptionId} className="border-t border-zinc-100 px-5 py-3 text-xs leading-relaxed text-zinc-500 sm:px-3 sm:py-2">{t("focalTolerance")}</p>
-      </MenuPopup>
-    </MenuRoot>
+    <Drawer.Root open={open} onOpenChange={handleOpenChange} swipeDirection="down">
+      <Drawer.Trigger type="button" aria-label={triggerLabel} className={triggerClassName}>
+        {triggerContent}
+      </Drawer.Trigger>
+      <MenuDrawerSheet label={t("focalCover")} title={t("focalCover")}>
+        <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto overscroll-contain px-5 pt-4 pb-3">
+          {editor}
+          <div className="flex items-center gap-2.5 pt-1">
+            {clearButton}
+            {applyButton}
+          </div>
+        </div>
+      </MenuDrawerSheet>
+    </Drawer.Root>
   );
 }

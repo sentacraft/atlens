@@ -42,8 +42,8 @@ export function serializeFilters(filters: FilterState): URLSearchParams {
   if (focal !== null && (focal.value === null || (Number.isFinite(focal.value) && focal.value > 0))) {
     p.set("fmm", focal.value === null ? "custom" : String(focal.value));
     p.set("fr", focal.reference);
-  } else if (filters.focalCategories.length > 0) {
-    p.set("fc", filters.focalCategories.join(","));
+  } else if (filters.focalCategory) {
+    p.set("fc", filters.focalCategory);
   }
   if (filters.maxAperture !== null && Number.isFinite(filters.maxAperture) && filters.maxAperture > 0) {
     p.set("ap", String(filters.maxAperture));
@@ -90,7 +90,7 @@ export function parseFilters(params: URLSearchParams): FilterState {
     opticalTrait: raw.ot && isOneOf(raw.ot, OPTICAL_TRAITS) ? raw.ot : null,
     focusMotorClass: raw.m && isOneOf(raw.m, FOCUS_MOTOR_CLASSES) ? raw.m : null,
     features: raw.feat ? raw.feat.split(",").filter((k) => isOneOf(k, FILTER_FEATURE_KEYS)) : [],
-    focalCategories: focalLength === null && raw.fc ? raw.fc.split(",").filter((k) => isOneOf(k, FOCAL_KEYS)) : [],
+    focalCategory: focalLength === null && raw.fc ? (raw.fc.split(",").find((k): k is FocalCategory => isOneOf(k, FOCAL_KEYS)) ?? null) : null,
     focalLength,
     maxAperture: aperture !== null && APERTURE_FILTER_STOPS.some((stop) => stop === aperture) ? aperture : null,
     weightLimit: parsePositiveDecimal(raw.w),

@@ -67,9 +67,7 @@ export function describeFilters(filters: FilterState, { list, badge, brand }: Fi
     filters.brands.length > 0 ? filters.brands.map(brand).join(" / ") : undefined,
     filters.typeFilter ? list(TYPE_LABEL[filters.typeFilter]) : undefined,
     filters.focusFilter ? list(FOCUS_LABEL[filters.focusFilter]) : undefined,
-    filters.focalCategories.length > 0
-      ? filters.focalCategories.map((key) => list(`category-${key}`)).join(" / ")
-      : undefined,
+    filters.focalCategory ? list(`category-${filters.focalCategory}`) : undefined,
     filters.focalLength?.value != null
       ? list(filters.focalLength.reference === "equivalent" ? "focalNearEquivalent" : "focalNearActual", { mm: filters.focalLength.value })
       : undefined,

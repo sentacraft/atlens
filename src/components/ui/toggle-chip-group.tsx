@@ -9,25 +9,37 @@ export interface ToggleChipOption<K extends string> {
   label: string;
   /** Small secondary text after the label. */
   hint?: string;
-  /** Swapped for a check mark when selected; without one, the check slides in. */
+  /** In "multiple", swapped for a check mark when selected; without one, the check slides in. */
   icon?: LucideIcon;
   disabled?: boolean;
 }
 
-/** Pills that each toggle on and off; `allOption` adds a leading pill that clears them. */
-export default function ToggleChipGroup<K extends string>({
-  options,
-  selectedKeys,
-  onToggle,
-  allOption,
-  children,
-}: {
+type ToggleChipGroupProps<K extends string> = {
   options: ToggleChipOption<K>[];
-  selectedKeys: readonly K[];
-  onToggle: (key: K) => void;
   allOption?: { label: string; selected: boolean; onSelect: () => void };
   children?: ReactNode;
-}) {
+} & (
+  | { selection: "multiple"; selectedKeys: readonly K[]; onToggle: (key: K) => void }
+  | { selection: "single"; selectedKey: K | null; onSelect: (key: K | null) => void }
+);
+
+/**
+ * Pills that pick from `options`. "multiple": each pill toggles on and off and shows a check when
+ * selected. "single": one pill is active, pressing another moves it, pressing the active one
+ * clears it to null. `allOption` adds a leading pill that clears the selection.
+ */
+export default function ToggleChipGroup<K extends string>(props: ToggleChipGroupProps<K>) {
+  const { options, allOption, children } = props;
+  const isSelected = (key: K) =>
+    props.selection === "multiple" ? props.selectedKeys.includes(key) : props.selectedKey === key;
+  const press = (key: K, selected: boolean) => {
+    if (props.selection === "multiple") {
+      props.onToggle(key);
+    } else {
+      props.onSelect(selected ? null : key);
+    }
+  };
+  const single = props.selection === "single";
   return (
     <div className="flex min-w-0 flex-wrap gap-1.5">
       {allOption && (
@@ -41,7 +53,7 @@ export default function ToggleChipGroup<K extends string>({
         </button>
       )}
       {options.map((option) => {
-        const selected = selectedKeys.includes(option.key);
+        const selected = isSelected(option.key);
         const Icon = option.icon;
         return (
           <button
@@ -51,11 +63,16 @@ export default function ToggleChipGroup<K extends string>({
               selected ? PILL_ACTIVE_CLS : PILL_CLS,
               "relative shrink-0 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40",
             )}
-            onClick={() => onToggle(option.key)}
+            onClick={() => press(option.key, selected)}
             aria-pressed={selected}
             disabled={option.disabled}
           >
-            {Icon ? (
+            {single ? (
+              <span className="inline-flex items-center gap-1.5">
+                {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
+                <Label option={option} selected={selected} />
+              </span>
+            ) : Icon ? (
               <span className="inline-flex items-center gap-1.5">
                 <span className="relative inline-flex h-3.5 w-3.5 shrink-0">
                   <Icon
@@ -106,8 +123,8 @@ function Label<K extends string>({ option, selected }: { option: ToggleChipOptio
       {option.hint && (
         <span
           className={cn(
-            "text-[10px] font-normal",
-            selected ? "text-zinc-300" : "text-zinc-400",
+            "text-[11px] font-normal tabular-nums",
+            selected ? "text-zinc-300" : "text-zinc-500",
           )}
         >
           {option.hint}

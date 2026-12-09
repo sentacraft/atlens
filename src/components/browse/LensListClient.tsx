@@ -71,7 +71,7 @@ export default function LensListClient({ lenses }: LensListClientProps) {
     filters.focusFilter !== null,
     filters.opticalTrait !== null,
     filters.focusMotorClass !== null,
-    filters.focalCategories.length > 0 || filters.focalLength?.value != null,
+    filters.focalCategory !== null || filters.focalLength?.value != null,
     filters.maxAperture !== null,
     filters.weightLimit !== null,
     filters.filterMm !== null,
@@ -111,9 +111,9 @@ export default function LensListClient({ lenses }: LensListClientProps) {
     <>
       <div className="pt-4">
         <LensFilters
-          mount={mount}
           filters={filters}
           available={available}
+          mount={mount}
           onFiltersChange={setFilters}
           activeFilterCount={activeFilterCount}
           onReset={clearAllFilters}

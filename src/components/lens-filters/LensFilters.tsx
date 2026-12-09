@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, type LucideIcon, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { FEATURE_ICONS } from "@/lib/feature-icons";
 import type { AvailableFilterOptions, FilterState, FocusFilter, FocusMotorClass, LensType, FilterFeatureKey, FocalCategory } from "@/lib/lens/lens";
-import { APERTURE_FILTER_STOPS, WEIGHT_LIMIT_PRESETS } from "@/lib/lens/lens";
+import { APERTURE_FILTER_STOPS, WEIGHT_LIMIT_PRESETS, focalCategoryPhysicalRange } from "@/lib/lens/lens";
 import { OPTICAL_TRAITS, type Mount, type OpticalTrait } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { brandLabel } from "@/lib/lens/format";
@@ -22,9 +22,9 @@ import { rowLabelClass } from "@/components/lens-filters/styles";
 import { useFiltersTelemetry } from "@/components/lens-filters/LensFilters.telemetry";
 
 interface Props {
-  mount: Mount;
   filters: FilterState;
   available: AvailableFilterOptions;
+  mount: Mount;
   onFiltersChange: (filters: FilterState) => void;
   activeFilterCount: number;
   onReset: () => void;
@@ -34,9 +34,9 @@ interface Props {
 }
 
 export default function LensFilters({
-  mount,
   filters,
   available,
+  mount,
   onFiltersChange,
   activeFilterCount,
   onReset,
@@ -120,6 +120,7 @@ export default function LensFilters({
             <ToggleChipGroup
               allOption={{ label: allOptionLabel, selected: filters.brands.length === 0, onSelect: () => updateFilters("brands", []) }}
               options={brandOptions}
+              selection="multiple"
               selectedKeys={filters.brands}
               onToggle={(brand) =>
                 updateFilters("brands", toggleMultiFilter(filters.brands, brand, available.brands))
@@ -166,7 +167,11 @@ export default function LensFilters({
     </FilterRow>
   );
 
-  const focalOptions: ToggleChipOption<FocalCategory>[] = available.focalCategories.map((key) => ({ key, label: t(`category-${key}`) }));
+  const focalOptions: ToggleChipOption<FocalCategory>[] = available.focalCategories.map((key) => ({
+    key,
+    label: t(`category-${key}`),
+    hint: focalCategoryPhysicalRange(key, mount),
+  }));
   const customFocal = filters.focalLength;
   const focalRow = (
     <FilterRow label={t("focalLength")}>
@@ -174,17 +179,17 @@ export default function LensFilters({
         <ToggleChipGroup
           allOption={{
             label: allOptionLabel,
-            selected: filters.focalCategories.length === 0 && customFocal?.value == null,
-            onSelect: () => onFiltersChange({ ...filters, focalCategories: [], focalLength: null }),
+            selected: filters.focalCategory === null && customFocal?.value == null,
+            onSelect: () => onFiltersChange({ ...filters, focalCategory: null, focalLength: null }),
           }}
           options={focalOptions}
-          selectedKeys={filters.focalCategories}
-          onToggle={(key) => onFiltersChange({ ...filters, focalLength: null, focalCategories: toggleMultiFilter(filters.focalCategories, key, available.focalCategories) })}
+          selection="single"
+          selectedKey={filters.focalCategory}
+          onSelect={(focalCategory) => onFiltersChange({ ...filters, focalLength: null, focalCategory })}
         >
           <FocalCoverageChip
             value={customFocal}
-            mount={mount}
-            onChange={(focalLength) => onFiltersChange({ ...filters, focalCategories: [], focalLength })}
+            onChange={(focalLength) => onFiltersChange({ ...filters, focalCategory: null, focalLength })}
           />
         </ToggleChipGroup>
       </div>
@@ -286,6 +291,7 @@ export default function LensFilters({
       <FilterRow label={t("features")}>
         <ToggleChipGroup
           options={featureOptions}
+          selection="multiple"
           selectedKeys={filters.features}
           onToggle={(key) => updateFilters("features", toggleValue(filters.features, key))}
         />

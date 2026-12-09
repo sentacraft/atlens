@@ -102,6 +102,22 @@ export function getFocalCategoriesOf(lens: {
   }).map((cat) => cat.key);
 }
 
+/** Physical focal range of a category on a mount, in whole mm, agreeing with `getFocalCategoriesOf` at integer lengths. */
+export function focalCategoryPhysicalRange(category: FocalCategory, mount: Mount): string {
+  const cat = FOCAL_CATEGORIES.find((c) => c.key === category)!;
+  const crop = CROP_FACTOR[mount];
+  // The epsilon keeps an exact quotient (24 / 1.5) from rounding up to the next integer.
+  const minMm = "equivMinInclusive" in cat ? Math.ceil(cat.equivMinInclusive / crop - 1e-9) : undefined;
+  const maxExclusiveMm = "equivMaxExclusive" in cat ? Math.ceil(cat.equivMaxExclusive / crop - 1e-9) : undefined;
+  if (minMm === undefined) {
+    return `<${maxExclusiveMm}mm`;
+  }
+  if (maxExclusiveMm === undefined) {
+    return `${minMm}mm+`;
+  }
+  return `${minMm}–${maxExclusiveMm - 1}mm`;
+}
+
 export const FOCUS_MOTOR_CLASSES = ["linear", "stepping", "dc", "other"] as const;
 export type FocusMotorClass = (typeof FOCUS_MOTOR_CLASSES)[number];
 
@@ -156,7 +172,7 @@ export interface FilterState {
   opticalTrait: OpticalTrait | null; // null = no filter
   focusMotorClass: FocusMotorClass | null; // null = no filter
   features: FilterFeatureKey[]; // empty = no requirement
-  focalCategories: FocalCategory[]; // empty = all categories
+  focalCategory: FocalCategory | null; // null = all categories
   focalLength: CustomFocalFilter | null;
   maxAperture: number | null;
   weightLimit: number | null;
@@ -172,7 +188,7 @@ export const defaultFilters: FilterState = {
   opticalTrait: null,
   focusMotorClass: null,
   features: [],
-  focalCategories: [],
+  focalCategory: null,
   focalLength: null,
   maxAperture: null,
   weightLimit: null,
@@ -239,12 +255,8 @@ export function filterLenses(lenses: Lens[], filters: FilterState): Lens[] {
           return false;
         }
       }
-    } else if (filters.focalCategories.length > 0) {
-      const matchedCats = getFocalCategoriesOf(lens);
-      const hasOverlap = filters.focalCategories.some((cat) =>
-        matchedCats.includes(cat)
-      );
-      if (!hasOverlap) {
+    } else if (filters.focalCategory !== null) {
+      if (!getFocalCategoriesOf(lens).includes(filters.focalCategory)) {
         return false;
       }
     }
