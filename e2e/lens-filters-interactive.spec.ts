@@ -1,31 +1,31 @@
 import { test, expect } from "@playwright/test";
 import { openSecondaryFilters } from "./helpers";
 
-test("custom equivalent focal lengths match nearby primes and survive history and reload", { tag: "@local-only" }, async ({ page }) => {
+test("custom focal lengths match nearby primes and survive history and reload", { tag: "@local-only" }, async ({ page }) => {
   await page.goto("/en/lenses/x/browse?filter-test=preserved");
   await page.getByRole("button", { name: "Match a focal length", exact: true }).click();
   const input = page.getByRole("textbox", { name: "Custom focal length" });
-  await input.fill("40");
+  await input.fill("27");
   await input.press("Enter");
-  await expect(page).toHaveURL(/fmm=40&fr=equivalent/);
+  await expect(page).toHaveURL(/fmm=27&fr=actual/);
   const prime = page.locator('a[href$="/fujifilm-xf-27mmf28-r-wr-x"]');
   await expect(prime).toHaveCount(1);
   await expect(page.locator('a[href$="/fujifilm-xf-23mmf2-r-wr-x"]')).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Covering 40mm Equiv.", exact: true }).click();
-  await page.getByRole("radio", { name: /^Actual/ }).click();
-  await expect(input).toHaveValue("40");
-  await input.fill("27");
+  await page.getByRole("button", { name: "Covering 27mm Actual", exact: true }).click();
+  await page.getByRole("radio", { name: /^Equiv/ }).click();
+  await expect(input).toHaveValue("27");
+  await input.fill("40");
   await page.getByRole("button", { name: "Apply", exact: true }).click();
-  await expect(page).toHaveURL(/fmm=27&fr=actual/);
+  await expect(page).toHaveURL(/fmm=40&fr=equivalent/);
   await expect(prime).toHaveCount(1);
   await page.goBack();
-  const chip = page.getByRole("button", { name: "Covering 40mm Equiv.", exact: true });
+  const chip = page.getByRole("button", { name: "Covering 27mm Actual", exact: true });
   await expect(chip).toBeVisible();
   await page.reload();
   await expect(prime).toHaveCount(1);
   await chip.click();
-  await expect(input).toHaveValue("40");
+  await expect(input).toHaveValue("27");
   await page.keyboard.press("Escape");
   await expect(input).toHaveCount(0);
 
@@ -52,11 +52,11 @@ test("coverage editor shows every option on open, applies and clears, and never 
   await expect(page).toHaveURL(/\?b=fujifilm$/);
 
   await idle.click();
-  await input.fill("40");
+  await input.fill("27");
   await input.press("Enter");
   await expect(input).toHaveCount(0);
   await expect(focal.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "false");
-  const chip = page.getByRole("button", { name: "Covering 40mm Equiv.", exact: true });
+  const chip = page.getByRole("button", { name: "Covering 27mm Actual", exact: true });
   await expect(chip).toBeVisible();
   const geometry = await chip.evaluate((element) => ({
     height: element.getBoundingClientRect().height,
@@ -67,7 +67,7 @@ test("coverage editor shows every option on open, applies and clears, and never 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await chip.click();
-  await expect(input).toHaveValue("40");
+  await expect(input).toHaveValue("27");
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(input).toHaveCount(0);
   await expect(idle).toBeVisible();

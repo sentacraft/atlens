@@ -32,7 +32,7 @@ export default function FocalCoverageChip({ value, onChange }: Props) {
   const noteId = useId();
   const [open, setOpen] = useState(false);
   const [draftValue, setDraftValue] = useState("");
-  const [draftRef, setDraftRef] = useState<FocalReference>("equivalent");
+  const [draftRef, setDraftRef] = useState<FocalReference>("actual");
   const [invalid, setInvalid] = useState(false);
 
   const applied = value !== null && value.value !== null ? { mm: value.value, reference: value.reference } : null;
@@ -40,7 +40,7 @@ export default function FocalCoverageChip({ value, onChange }: Props) {
   function handleOpenChange(next: boolean) {
     if (next) {
       setDraftValue(applied ? draftFromValue(applied.mm) : "");
-      setDraftRef(applied ? applied.reference : "equivalent");
+      setDraftRef(applied ? applied.reference : "actual");
       setInvalid(false);
     }
     setOpen(next);
@@ -69,9 +69,10 @@ export default function FocalCoverageChip({ value, onChange }: Props) {
     setOpen(false);
   }
 
+  const placeholder = t("focalPlaceholder");
   const referenceOptions: SegmentedOption<FocalReference>[] = [
-    { value: "equivalent", label: { default: isDesktop ? t("focalEquivalentShort") : t("focalEquivalent") } },
     { value: "actual", label: { default: isDesktop ? t("focalActualShort") : t("focalActual") } },
+    { value: "equivalent", label: { default: isDesktop ? t("focalEquivalentShort") : t("focalEquivalent") } },
   ];
 
   const triggerContent: ReactNode = applied ? (
@@ -98,8 +99,8 @@ export default function FocalCoverageChip({ value, onChange }: Props) {
       <div className={cn("flex", isDesktop ? "items-center gap-2" : "flex-col gap-3.5")}>
         <label
           className={cn(
-            "flex items-center justify-between gap-2 rounded-xl border bg-white transition-colors",
-            isDesktop ? "h-9 min-w-0 flex-1 px-2.5" : "h-11 w-full shrink-0 px-3.5",
+            "flex cursor-text items-center gap-1.5 rounded-xl border bg-white transition-colors",
+            isDesktop ? "h-9 min-w-0 flex-1 px-3" : "h-11 w-full shrink-0 px-3.5",
             invalid ? "border-red-600" : "border-zinc-200 focus-within:border-zinc-900",
           )}
         >
@@ -111,8 +112,9 @@ export default function FocalCoverageChip({ value, onChange }: Props) {
             title={invalid ? t("positiveNumber") : undefined}
             inputMode="decimal"
             value={draftValue}
-            placeholder={t("focalPlaceholder")}
-            className="min-w-0 flex-1 bg-transparent text-base font-semibold text-zinc-900 tabular-nums outline-none placeholder:font-normal placeholder:text-zinc-400 sm:text-sm"
+            placeholder={placeholder}
+            style={{ width: `${Math.max(2, Math.min(8, draftValue.length || placeholder.length))}ch` }}
+            className="min-w-0 max-w-full bg-transparent text-base font-semibold text-zinc-900 tabular-nums outline-none placeholder:font-normal placeholder:text-zinc-400 sm:text-sm"
             onChange={(event) => {
               setDraftValue(event.target.value);
               setInvalid(false);
