@@ -1,9 +1,11 @@
 import {
+  classifyFocusMotor,
   isZoom,
   leadingValue,
   lensHasFeature,
   sortLenses,
   type FilterFeatureKey,
+  type FocusMotorClass,
   type SortKey,
 } from "@/lib/lens/lens";
 import { focalEquiv, lensDisplayName } from "@/lib/lens/format";
@@ -31,6 +33,7 @@ export type SortField =
   | "length"
   | "price"
   | "magnification"
+  | "minFocusDistance"
   | "zoomRatio"
   | "releaseYear";
 
@@ -46,6 +49,7 @@ export const RECALL_SORTS = {
   cheapest: ["price", "asc"],
   priciest: ["price", "desc"],
   mostMagnification: ["magnification", "desc"],
+  closestFocus: ["minFocusDistance", "asc"],
   widestZoomRange: ["zoomRatio", "desc"],
   newest: ["releaseYear", "desc"],
   oldest: ["releaseYear", "asc"],
@@ -104,8 +108,11 @@ export interface LensConstraints {
   // In the locale's currency (zh → CNY, en → USD).
   maxPrice?: number | null;
   minMagnification?: number | null;
+  maxMinFocusDistanceCm?: number | null;
   minApertureBladeCount?: number | null;
   minReleaseYear?: number | null;
+  filterMm?: number | null;
+  focusMotorClasses?: FocusMotorClass[] | null;
   sortBy?: RecallSort | null;
 }
 
@@ -370,6 +377,26 @@ function evaluate(lens: Lens, c: LensConstraints, locale: string): Verdict {
 
   const missingFields: string[] = [];
 
+  if (c.filterMm != null) {
+    if (lens.filterMm == null) {
+      missingFields.push("filterMm");
+    } else if (lens.filterMm === SPEC_NA || lens.filterMm !== c.filterMm) {
+      return EXCLUDE;
+    }
+  }
+
+  if (c.focusMotorClasses?.length) {
+    if (!lens.af || lens.focusMotor === SPEC_NA) {
+      return EXCLUDE;
+    }
+    const motor = classifyFocusMotor(lens);
+    if (!motor) {
+      missingFields.push("focusMotor");
+    } else if (!c.focusMotorClasses.includes(motor)) {
+      return EXCLUDE;
+    }
+  }
+
   if (c.maxWeightG != null) {
     const weight = leadingValue(lens.weightG);
     if (weight == null) {
@@ -411,6 +438,15 @@ function evaluate(lens: Lens, c: LensConstraints, locale: string): Verdict {
     }
   }
 
+  if (c.maxMinFocusDistanceCm != null) {
+    const mfdCm = shortestFocusDistanceCm(lens);
+    if (mfdCm == null) {
+      missingFields.push("minFocusDistance");
+    } else if (mfdCm > c.maxMinFocusDistanceCm) {
+      return EXCLUDE;
+    }
+  }
+
   if (c.minApertureBladeCount != null) {
     const blades = lens.apertureBladeCount;
     if (blades == null) {
@@ -435,6 +471,14 @@ function apertureEnds(value: ApertureValue): [number, number] {
   return Array.isArray(value) ? [value[0], value[1]] : [value, value];
 }
 
+function shortestFocusDistanceCm(lens: Lens): number | null {
+  const mfd = lens.minFocusDistance;
+  if (!mfd) {
+    return null;
+  }
+  return mfd.macro ? Math.min(mfd.normal.cm, mfd.macro.cm) : mfd.normal.cm;
+}
+
 const DELEGATED_SORTS = new Set<SortField>(["weightG", "maxAperture", "length"]);
 
 function recallComparable(lens: Lens, key: SortField, locale: string): number | null {
@@ -449,6 +493,8 @@ function recallComparable(lens: Lens, key: SortField, locale: string): number | 
       return pickPriceEntry(lens.pricing, locale)?.entry.price ?? null;
     case "magnification":
       return lens.maxMagnification?.value ?? null;
+    case "minFocusDistance":
+      return shortestFocusDistanceCm(lens);
     case "releaseYear":
       return lens.releaseYear ?? null;
     default:
@@ -460,6 +506,7 @@ function recallComparable(lens: Lens, key: SortField, locale: string): number | 
 const SORT_MISSING_FIELD: Partial<Record<SortField, string>> = {
   price: "price",
   magnification: "maxMagnification",
+  minFocusDistance: "minFocusDistance",
   releaseYear: "releaseYear",
 };
 

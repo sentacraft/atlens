@@ -1,6 +1,6 @@
 import { getToolName, isToolUIPart, tool, type UIMessage } from "ai";
 import { z } from "zod";
-import { FILTER_FEATURE_KEYS } from "@/lib/lens/lens";
+import { FILTER_FEATURE_KEYS, FOCUS_MOTOR_CLASSES } from "@/lib/lens/lens";
 import { getLensesByMount } from "@/lib/lens/data";
 import { buildLensSearchIndex, searchLensIndex } from "@/lib/lens/search";
 import {
@@ -113,6 +113,11 @@ const recallConstraintsSchema = z.object({
     .describe(
       "Minimum magnification ratio (1 = life-size); a hard lower bound.",
     ),
+  maxMinFocusDistanceCm: bound()
+    .nullish()
+    .describe(
+      "Minimum focus distance ceiling in cm (uses the shortest focus mode when a macro mode exists); a hard upper bound.",
+    ),
   minApertureBladeCount: bound()
     .nullish()
     .describe(
@@ -121,12 +126,24 @@ const recallConstraintsSchema = z.object({
   minReleaseYear: bound()
     .nullish()
     .describe("Only lenses released in or after this year; a hard lower bound."),
+  filterMm: bound()
+    .nullish()
+    .describe(
+      "Exact front filter thread diameter in mm (e.g. 58, 62, 67); excludes lenses without a filter thread.",
+    ),
+  focusMotorClasses: z
+    .array(z.enum(FOCUS_MOTOR_CLASSES))
+    .nullish()
+    .describe(
+      "Restrict to AF lenses whose focus motor matches any of these classes (linear = LM/HLA/VXD/VCM, stepping = STM/RXD, dc, other).",
+    ),
   sortBy: z
     .enum(RECALL_SORT_NAMES)
     .nullish()
     .describe(
       "Which lenses lead the results. It orders them, it never excludes any, so the " +
         "cap keeps the ones this names. fastest = widest maximum aperture; " +
+        "closestFocus = shortest minimum focus distance; " +
         "widestZoomRange = highest ratio of longest to shortest focal.",
     ),
   limit: z
