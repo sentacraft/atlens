@@ -3,7 +3,7 @@ import { openSecondaryFilters } from "./helpers";
 
 test("custom equivalent focal lengths match nearby primes and survive history and reload", { tag: "@local-only" }, async ({ page }) => {
   await page.goto("/en/lenses/x/browse?filter-test=preserved");
-  await page.getByRole("button", { name: "Cover a focal length", exact: true }).click();
+  await page.getByRole("button", { name: "Match a focal length", exact: true }).click();
   const input = page.getByRole("textbox", { name: "Custom focal length" });
   await input.fill("40");
   await input.press("Enter");
@@ -32,7 +32,7 @@ test("custom equivalent focal lengths match nearby primes and survive history an
 
 test("coverage is entered inline with a convention menu and no clear action", { tag: "@local-only" }, async ({ page }) => {
   await page.goto("/en/lenses/x/browse?b=fujifilm");
-  await page.getByRole("button", { name: "Cover a focal length", exact: true }).click();
+  await page.getByRole("button", { name: "Match a focal length", exact: true }).click();
   const input = page.getByRole("textbox", { name: "Custom focal length" });
   const focal = page.getByRole("group", { name: "Focal length", exact: true });
   await expect(input).toBeFocused();
@@ -41,11 +41,11 @@ test("coverage is entered inline with a convention menu and no clear action", { 
   await input.press("Enter");
   await expect(input).not.toBeFocused();
   await expect(focal.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "false");
-  const chip = page.getByRole("group", { name: "Cover a focal length", exact: true });
+  const chip = page.getByRole("group", { name: "Match a focal length", exact: true });
   await chip.getByRole("button", { name: "Focal length convention" }).click();
   await expect(page.getByRole("menuitemradio")).toHaveCount(2);
   await expect(page.getByRole("menuitem", { name: /clear|remove/i })).toHaveCount(0);
-  await expect(page.getByText("Primes and zooms within a 5% logarithmic window of this focal length match.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Matches primes and zooms within about ±5% of this focal length.", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(chip.getByRole("button", { name: "Focal length convention" })).toBeFocused();
   await expect(chip.getByRole("button")).toHaveCount(1);
@@ -73,8 +73,8 @@ test("coverage chip follows focal presets and stays one unbroken control", { tag
     await page.goto(`/en/lenses/x/browse?${query}`);
     const focal = page.getByRole("group", { name: "Focal length", exact: true });
     const control = query.includes("fmm=")
-      ? page.getByRole("group", { name: "Cover a focal length", exact: true })
-      : page.getByRole("button", { name: "Cover a focal length", exact: true });
+      ? page.getByRole("group", { name: "Match a focal length", exact: true })
+      : page.getByRole("button", { name: "Match a focal length", exact: true });
     await expect(control).toBeVisible();
     await expect(focal.getByRole("button", { name: "Standard", exact: true })).toBeVisible();
     const bounds = await control.boundingBox();
@@ -96,7 +96,7 @@ test("coverage chip follows focal presets and stays one unbroken control", { tag
 test("aperture and custom weight limits persist and reset together", { tag: "@local-only" }, async ({ page }) => {
   await page.goto("/en/lenses/x/browse");
   await openSecondaryFilters(page);
-  await page.getByRole("button", { name: "Max Aperture", exact: true }).click();
+  await page.getByRole("button", { name: "Max aperture", exact: true }).click();
   await page.getByRole("menuitemradio", { name: "F2.8 or faster", exact: true }).click();
   await page.getByRole("button", { name: "Weight limit", exact: true }).click();
   await page.getByRole("menuitemradio", { name: "Custom…", exact: true }).click();
@@ -117,9 +117,9 @@ test("aperture and custom weight limits persist and reset together", { tag: "@lo
 
 test("filter menus share pill geometry and leave room after the chevron", { tag: "@local-only" }, async ({ page }) => {
   await page.goto("/en/lenses/x/browse");
-  await page.getByRole("button", { name: "Cover a focal length", exact: true }).click();
+  await page.getByRole("button", { name: "Match a focal length", exact: true }).click();
   await openSecondaryFilters(page);
-  for (const name of ["Max Aperture", "Weight limit"]) {
+  for (const name of ["Max aperture", "Weight limit"]) {
     const trigger = page.getByRole("button", { name, exact: true });
     const dimensions = await trigger.evaluate((element) => {
       const styles = getComputedStyle(element);
@@ -142,7 +142,7 @@ test("phone limit filters share a row without a persistent aperture note", { tag
   test.skip((page.viewportSize()?.width ?? 1280) >= 640, "Phone layout only");
   await page.goto("/en/lenses/x/browse?b=fujifilm");
   await openSecondaryFilters(page);
-  const aperture = await page.getByRole("button", { name: "Max Aperture", exact: true }).boundingBox();
+  const aperture = await page.getByRole("button", { name: "Max aperture", exact: true }).boundingBox();
   const weight = await page.getByRole("button", { name: "Weight limit", exact: true }).boundingBox();
   expect(aperture).not.toBeNull();
   expect(weight).not.toBeNull();
