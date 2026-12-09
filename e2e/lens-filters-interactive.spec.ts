@@ -3,7 +3,7 @@ import { openSecondaryFilters } from "./helpers";
 
 test("custom focal lengths match nearby primes and survive history and reload", { tag: "@local-only" }, async ({ page }) => {
   await page.goto("/en/lenses/x/browse?filter-test=preserved");
-  await page.getByRole("button", { name: "Match a focal length", exact: true }).click();
+  await page.getByRole("button", { name: "By focal length", exact: true }).click();
   const input = page.getByRole("textbox", { name: "Custom focal length" });
   await input.fill("27");
   await input.press("Enter");
@@ -12,7 +12,7 @@ test("custom focal lengths match nearby primes and survive history and reload", 
   await expect(prime).toHaveCount(1);
   await expect(page.locator('a[href$="/fujifilm-xf-23mmf2-r-wr-x"]')).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Covering 27mm Actual", exact: true }).click();
+  await page.getByRole("button", { name: "Covers 27mm Actual", exact: true }).click();
   await page.getByRole("radio", { name: /^Equiv/ }).click();
   await expect(input).toHaveValue("27");
   await input.fill("40");
@@ -20,7 +20,7 @@ test("custom focal lengths match nearby primes and survive history and reload", 
   await expect(page).toHaveURL(/fmm=40&fr=equivalent/);
   await expect(prime).toHaveCount(1);
   await page.goBack();
-  const chip = page.getByRole("button", { name: "Covering 27mm Actual", exact: true });
+  const chip = page.getByRole("button", { name: "Covers 27mm Actual", exact: true });
   await expect(chip).toBeVisible();
   await page.reload();
   await expect(prime).toHaveCount(1);
@@ -30,7 +30,7 @@ test("custom focal lengths match nearby primes and survive history and reload", 
   await expect(input).toHaveCount(0);
 
   await page.getByRole("button", { name: /^Standard/ }).click();
-  await expect(page.getByRole("button", { name: "Match a focal length", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "By focal length", exact: true })).toBeVisible();
   await expect(page).toHaveURL(/fc=standard/);
   expect(new URL(page.url()).searchParams.has("fmm")).toBe(false);
   expect(new URL(page.url()).searchParams.get("filter-test")).toBe("preserved");
@@ -38,13 +38,13 @@ test("custom focal lengths match nearby primes and survive history and reload", 
 
 test("coverage editor shows every option on open, applies and clears, and never writes a draft to the URL", { tag: "@local-only" }, async ({ page }) => {
   await page.goto("/en/lenses/x/browse?b=fujifilm");
-  const idle = page.getByRole("button", { name: "Match a focal length", exact: true });
+  const idle = page.getByRole("button", { name: "By focal length", exact: true });
   const input = page.getByRole("textbox", { name: "Custom focal length" });
   const focal = page.getByRole("group", { name: "Focal length", exact: true });
   await idle.click();
   await expect(input).toBeFocused();
   await expect(page.getByRole("radiogroup", { name: "Focal length convention" }).getByRole("radio")).toHaveCount(2);
-  await expect(page.getByText("Matches primes and zooms covering this focal length, with ~5% tolerance.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Includes primes and zooms, with ~5% tolerance.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(input).toHaveCount(0);
@@ -56,7 +56,7 @@ test("coverage editor shows every option on open, applies and clears, and never 
   await input.press("Enter");
   await expect(input).toHaveCount(0);
   await expect(focal.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "false");
-  const chip = page.getByRole("button", { name: "Covering 27mm Actual", exact: true });
+  const chip = page.getByRole("button", { name: "Covers 27mm Actual", exact: true });
   await expect(chip).toBeVisible();
   const geometry = await chip.evaluate((element) => ({
     height: element.getBoundingClientRect().height,
@@ -79,7 +79,7 @@ test("coverage chip follows focal presets and stays one unbroken control", { tag
   for (const query of ["b=fujifilm", "b=fujifilm&fmm=40&fr=equivalent"]) {
     await page.goto(`/en/lenses/x/browse?${query}`);
     const focal = page.getByRole("group", { name: "Focal length", exact: true });
-    const control = page.getByRole("button", { name: query.includes("fmm=") ? "Covering 40mm Equiv." : "Match a focal length", exact: true });
+    const control = page.getByRole("button", { name: query.includes("fmm=") ? "Covers 40mm Equiv." : "By focal length", exact: true });
     await expect(control).toBeVisible();
     await expect(focal.getByRole("button", { name: /^Standard/ })).toBeVisible();
     const bounds = await control.boundingBox();

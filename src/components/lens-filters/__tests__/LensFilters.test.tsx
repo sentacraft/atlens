@@ -42,7 +42,7 @@ function focalGroup() {
   return within(screen.getByRole("group", { name: "Focal length" }));
 }
 
-async function openCoverage(trigger: string | RegExp = "Match a focal length") {
+async function openCoverage(trigger: string | RegExp = "By focal length") {
   fireEvent.click(screen.getByRole("button", { name: trigger }));
   return (await screen.findByRole("textbox", { name: "Custom focal length" })) as HTMLInputElement;
 }
@@ -88,7 +88,7 @@ describe("LensFilters focal coverage popover", () => {
     expect(current().focalLength).toEqual({ value: 40, reference: "actual" });
     expect(current().focalCategory).toBeNull();
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Custom focal length" })).toBeNull());
-    expect(screen.getByRole("button", { name: "Covering 40mm Actual" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Covers 40mm Actual" })).toBeTruthy();
     expect(focalGroup().getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("false");
   });
 
@@ -103,36 +103,36 @@ describe("LensFilters focal coverage popover", () => {
     render(<Harness />);
     const input = await openCoverage();
     fireEvent.change(input, { target: { value: "40" } });
-    fireEvent.click(reference("Equiv."));
-    expect(reference("Equiv.").getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(reference("Equiv. (FF)"));
+    expect(reference("Equiv. (FF)").getAttribute("aria-checked")).toBe("true");
     expect(input.value).toBe("40");
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(current().focalLength).toEqual({ value: 40, reference: "equivalent" });
-    expect(screen.getByRole("button", { name: "Covering 40mm Equiv." })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Covers 40mm Equiv." })).toBeTruthy();
   });
 
   it("switches the reference without touching an empty draft", async () => {
     render(<Harness />);
     const input = await openCoverage();
-    fireEvent.click(reference("Equiv."));
+    fireEvent.click(reference("Equiv. (FF)"));
     expect(input.value).toBe("");
     expect(current().focalLength).toBeNull();
   });
 
   it("reopens an applied coverage pre-filled and clears it", async () => {
     render(<Harness initial={{ ...defaultFilters, focalLength: { value: 40, reference: "equivalent" } }} />);
-    const input = await openCoverage("Covering 40mm Equiv.");
+    const input = await openCoverage("Covers 40mm Equiv.");
     expect(input.value).toBe("40");
-    expect(reference("Equiv.").getAttribute("aria-checked")).toBe("true");
+    expect(reference("Equiv. (FF)").getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(current().focalLength).toBeNull();
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Custom focal length" })).toBeNull());
-    expect(screen.getByRole("button", { name: "Match a focal length" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "By focal length" })).toBeTruthy();
   });
 
   it("clears an applied coverage when the draft is emptied and applied", async () => {
     render(<Harness initial={active40} />);
-    fireEvent.change(await openCoverage("Covering 40mm Equiv."), { target: { value: "  " } });
+    fireEvent.change(await openCoverage("Covers 40mm Equiv."), { target: { value: "  " } });
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(current().focalLength).toBeNull();
   });
@@ -145,7 +145,7 @@ describe("LensFilters focal coverage popover", () => {
 
   it("keeps the popover open on an invalid draft and the applied coverage unchanged", async () => {
     render(<Harness initial={active40} />);
-    const input = await openCoverage("Covering 40mm Equiv.");
+    const input = await openCoverage("Covers 40mm Equiv.");
     fireEvent.change(input, { target: { value: "-2" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(input.getAttribute("aria-invalid")).toBe("true");
@@ -157,11 +157,11 @@ describe("LensFilters focal coverage popover", () => {
 
   it("forgets an abandoned draft the next time it opens", async () => {
     render(<Harness initial={active40} />);
-    const input = await openCoverage("Covering 40mm Equiv.");
+    const input = await openCoverage("Covers 40mm Equiv.");
     fireEvent.change(input, { target: { value: "55" } });
     fireEvent.keyDown(input, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Custom focal length" })).toBeNull());
-    expect((await openCoverage("Covering 40mm Equiv.")).value).toBe("40");
+    expect((await openCoverage("Covers 40mm Equiv.")).value).toBe("40");
   });
 
   it("uses All to exit coverage", () => {
@@ -169,7 +169,7 @@ describe("LensFilters focal coverage popover", () => {
     fireEvent.click(focalGroup().getByRole("button", { name: "All" }));
     expect(current().focalLength).toBeNull();
     expect(current().focalCategory).toBeNull();
-    expect(screen.getByRole("button", { name: "Match a focal length" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "By focal length" })).toBeTruthy();
   });
 
   it("uses a focal preset to exit coverage without a separate mode switch", () => {
@@ -177,7 +177,7 @@ describe("LensFilters focal coverage popover", () => {
     fireEvent.click(focalGroup().getByRole("button", { name: /^Standard/ }));
     expect(current().focalLength).toBeNull();
     expect(current().focalCategory).toBe("standard");
-    expect(screen.queryByRole("button", { name: /^Covering/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Covers/ })).toBeNull();
   });
 
   it("switches the focal preset instead of accumulating", () => {
@@ -215,14 +215,14 @@ describe("LensFilters focal coverage popover", () => {
     render(<Harness initial={active40} />);
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(current().focalLength).toBeNull();
-    expect(screen.getByRole("button", { name: "Match a focal length" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "By focal length" })).toBeTruthy();
   });
 
   it("shows a bottom drawer on phones with full reference labels and no Cancel", async () => {
     viewport.desktop = false;
     render(<Harness initial={active40} />);
-    const input = await openCoverage("Covering 40mm Equiv.");
-    expect(await screen.findByRole("dialog", { name: "Match a focal length" })).toBeTruthy();
+    const input = await openCoverage("Covers 40mm Equiv.");
+    expect(await screen.findByRole("dialog", { name: "By focal length" })).toBeTruthy();
     expect(screen.getByText(messages.LensList.focalTolerance)).toBeTruthy();
     expect(reference("Equiv. (FF)").getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByRole("button", { name: /cancel/i })).toBeNull();
