@@ -37,7 +37,7 @@ export function PromoPoster({ deck, page, index, labels, endStyle }: {
     <article className={layout ? `${styles.poster} ${layout}` : styles.poster} lang="zh-CN">
       <header className={styles.header}>
         <span className={styles.wordmark}><Image src="/icons/icon-192.png" alt="" width={markSize} height={markSize} unoptimized loading="eager" />Atlens</span>
-        <span>{labels.brandLine}</span>
+        {!optical && <span>{labels.brandLine}</span>}
       </header>
       {page.kind === "cover" && <>
         <p className={styles.coverMount}>{labels.mount}</p>

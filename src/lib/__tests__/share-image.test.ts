@@ -11,6 +11,11 @@ const lib = vi.hoisted(() => ({
     return lib.context;
   }),
   destroyContext: vi.fn(),
+  domToJpeg: vi.fn(async (context: Context) => {
+    context.drawImageCount = 179;
+    context.onCreateForeignObjectSvg?.();
+    return "data:image/jpeg;base64,";
+  }),
   domToPng: vi.fn(async (context: Context) => {
     // As on WebKit: the library counts one redraw per embedded image, then calls the hook.
     context.drawImageCount = 179;
@@ -18,7 +23,12 @@ const lib = vi.hoisted(() => ({
     return "data:image/png;base64,";
   }),
 }));
-vi.mock("modern-screenshot", () => ({ createContext: lib.createContext, destroyContext: lib.destroyContext, domToPng: lib.domToPng }));
+vi.mock("modern-screenshot", () => ({
+  createContext: lib.createContext,
+  destroyContext: lib.destroyContext,
+  domToJpeg: lib.domToJpeg,
+  domToPng: lib.domToPng,
+}));
 
 import { rasterizePoster } from "@/lib/share-image";
 

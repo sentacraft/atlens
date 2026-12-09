@@ -1,4 +1,6 @@
-import { promoFileName, PROMO_WIDTH } from "@/lib/promo-collection";
+import { promoFileName, PROMO_EXPORT_WIDTH } from "@/lib/promo-collection";
+
+const PROMO_JPEG_QUALITY = 0.92;
 
 export async function exportPromoZip(nodes: readonly HTMLElement[], slug: string, onPage: (page: number) => void) {
   const [{ rasterizePoster }, { zipSync }] = await Promise.all([import("@/lib/share-image"), import("fflate")]);
@@ -7,8 +9,12 @@ export async function exportPromoZip(nodes: readonly HTMLElement[], slug: string
   for (const [index, node] of nodes.entries()) {
     onPage(index + 1);
     await Promise.all(Array.from(node.querySelectorAll("img"), (image) => image.decode()));
-    const png = await rasterizePoster(node, { maxWidth: PROMO_WIDTH });
-    files[promoFileName(slug, index + 1)] = new Uint8Array(await (await fetch(png)).arrayBuffer());
+    const image = await rasterizePoster(node, {
+      maxWidth: PROMO_EXPORT_WIDTH,
+      format: "jpeg",
+      quality: PROMO_JPEG_QUALITY,
+    });
+    files[promoFileName(slug, index + 1)] = new Uint8Array(await (await fetch(image)).arrayBuffer());
   }
   const buffer = Uint8Array.from(zipSync(files, { level: 0 })).buffer;
   const url = URL.createObjectURL(new Blob([buffer], { type: "application/zip" }));

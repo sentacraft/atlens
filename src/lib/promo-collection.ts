@@ -5,6 +5,9 @@ import type { Lens } from "@/lib/types";
 
 export const PROMO_WIDTH = 1080;
 export const PROMO_HEIGHT = 1440;
+export const PROMO_EXPORT_SCALE = 2;
+export const PROMO_EXPORT_WIDTH = PROMO_WIDTH * PROMO_EXPORT_SCALE;
+export const PROMO_EXPORT_HEIGHT = PROMO_HEIGHT * PROMO_EXPORT_SCALE;
 const MAX_ROWS = 6;
 
 type PromoSpec = "length" | "weight" | "aperture" | "angle" | "focal" | "referencePrice";
@@ -180,5 +183,5 @@ export function promoPageNumber(page: number): string {
 }
 
 export function promoFileName(slug: string, page: number): string {
-  return `${promoPageNumber(page)}-${slug}.png`;
+  return `${promoPageNumber(page)}-${slug}.jpg`;
 }

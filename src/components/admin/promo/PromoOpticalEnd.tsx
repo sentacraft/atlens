@@ -5,15 +5,33 @@ import type { PromoDeck } from "@/lib/promo-collection";
 import type { PromoLabels } from "./PromoPoster";
 import styles from "./promo-poster.module.css";
 
+const CALLOUT_DOTS = [
+  [466, 246],
+  [358, 294],
+  [626, 304],
+  [230, 608],
+  [678, 664],
+  [402, 756],
+  [544, 816],
+] as const;
+
 export function PromoOpticalEnd({ catalog, labels }: {
   catalog: PromoDeck["catalog"]; labels: PromoLabels;
 }) {
   return <section className={styles.opticalBody}>
     <div className={styles.opticalLayout}>
-      <svg className={styles.opticalLines} aria-hidden="true" viewBox="0 0 936 840" width="936" height="840" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M224 252h42l57 35M744 218h-65l-37 54M56 510h129l57-94M746 535h-51l-52-39M88 633h137l59-69M676 696h-65l-48-76M413 112v66l26 30" />
+      <svg className={styles.opticalLines} aria-hidden="true" viewBox="0 0 936 1060" width="936" height="1060" fill="none">
+        <path
+          d="M442 120v82l24 44M260 236h44l54 58M724 248h-52l-46 56M148 640h46l36-32M770 708h-52l-40-44M316 852h42l44-96M624 930h-46l-34-114"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        {CALLOUT_DOTS.map(([cx, cy]) => (
+          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="3.5" fill="#a1a1aa" />
+        ))}
       </svg>
       <h2 className={styles.opticalHost}>{SITE.host}</h2>
+      <p className={styles.opticalHostHint}>{labels.opticalHostHint}</p>
       <div className={`${styles.opticalPoint} ${styles.opticalWeight}`}>{labels.opticalWeight}</div>
       <div className={`${styles.opticalPoint} ${styles.opticalCatalog}`}>
         {labels.opticalCatalog}<small>{catalog.brands} {labels.brandUnit} · {catalog.lenses} {labels.lensUnit}</small>
@@ -25,7 +43,7 @@ export function PromoOpticalEnd({ catalog, labels }: {
       <div className={`${styles.opticalPoint} ${styles.opticalReviews}`}>{labels.opticalReviews}</div>
       <div className={`${styles.opticalPoint} ${styles.opticalMtf}`}>{labels.opticalMtf}</div>
       <div className={`${styles.opticalPoint} ${styles.opticalIris}`}>
-        <Image src="/icons/icon-192.png" alt="" width={27} height={27} unoptimized loading="eager" />
+        <Image src="/icons/icon-192.png" alt="" width={25} height={25} unoptimized loading="eager" />
         <span>Iris</span><AiTag className={styles.opticalAiTag} /><span>{labels.irisHelpEditorial}</span>
       </div>
     </div>
