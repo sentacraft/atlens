@@ -7,6 +7,7 @@ import {
   type RecalledLens,
 } from "../recall";
 import { lensRef } from "../lens-ref";
+import { classifyFocusMotor } from "@/lib/lens/lens";
 import { getLensesByMount } from "@/lib/lens/data";
 
 const refToId = new Map(getLensesByMount("X", "zh").map((l) => [lensRef(l.id), l.id]));
@@ -256,8 +257,11 @@ describe("recallLenses · null leaves an axis unrestricted", () => {
       maxApertureF: { wide: 2, tele: null },
       maxPrice: null,
       minMagnification: null,
+      maxMinFocusDistanceCm: null,
       minApertureBladeCount: null,
       minReleaseYear: null,
+      filterMm: null,
+      focusMotorClasses: null,
       sortBy: null,
     };
 
@@ -338,5 +342,67 @@ describe("recallLenses · truncation summary", () => {
     const exact = recall({ type: "prime" }, truncated.totalMatched);
     expect(exact.matches).toHaveLength(truncated.totalMatched);
     expect(exact.summary).toBeUndefined();
+  });
+});
+
+describe("recallLenses · filterMm, focusMotorClasses, and minFocusDistance", () => {
+  const catalog = getLensesByMount(MOUNT, LOCALE);
+  const byId = new Map(catalog.map((l) => [l.id, l]));
+
+  it("filterMm matches exact front thread size and excludes non-matching and N/A lenses", () => {
+    const result = recall({ filterMm: 62 }, ALL);
+    const ids = idsOf(result.matches);
+
+    expect(ids).toContain("fujifilm-xf-90mmf2-r-lm-wr-x");
+    expect(ids).toContain("fujifilm-xf-80mmf28-r-lm-ois-wr-macro-x");
+    expect(ids).not.toContain("fujifilm-xf-8-16mmf28-r-lm-wr-x"); // N/A
+    expect(ids).not.toContain("viltrox-af-90mm-f22-evo-x"); // 58mm
+    expect(result.matches.every((l) => byId.get(refToId.get(l.ref) ?? "")?.filterMm === 62)).toBe(true);
+    expect(result.maybe).toEqual([]);
+  });
+
+  it("focusMotorClasses restricts matches to requested AF motor classes and puts unknown-motor AF lenses in maybe", () => {
+    const result = recall({ focusMotorClasses: ["linear"] }, ALL);
+
+    expect(result.matches.length).toBeGreaterThan(0);
+    for (const recalled of result.matches) {
+      const raw = byId.get(refToId.get(recalled.ref) ?? "");
+      expect(raw?.af).toBe(true);
+      expect(raw ? classifyFocusMotor(raw) : undefined).toBe("linear");
+    }
+
+    // MF lenses must be excluded completely rather than treated as missing-motor maybe.
+    const maybeIds = result.maybe.map((m) => refToId.get(m.lens.ref));
+    for (const id of maybeIds) {
+      const raw = byId.get(id ?? "");
+      expect(raw?.af).toBe(true);
+    }
+    expect(result.maybe.every((m) => m.missingFields.includes("focusMotor"))).toBe(true);
+  });
+
+  it("maxMinFocusDistanceCm filters by shortest MFD including macro mode and routes missing MFD to maybe", () => {
+    const result = recall({ maxMinFocusDistanceCm: 15 }, ALL);
+
+    expect(result.matches.length).toBeGreaterThan(0);
+    for (const recalled of result.matches) {
+      const mfd = recalled.minFocusDistance;
+      expect(mfd).toBeDefined();
+      const shortest = mfd!.macro ? Math.min(mfd!.normal.cm, mfd!.macro.cm) : mfd!.normal.cm;
+      expect(shortest).toBeLessThanOrEqual(15);
+    }
+    expect(result.maybe.length).toBeGreaterThan(0);
+    expect(result.maybe.every((m) => m.lens.minFocusDistance == null && m.missingFields.includes("minFocusDistance"))).toBe(true);
+  });
+
+  it("closestFocus ranks shortest minimum focus distance first and moves missing MFD to maybe", () => {
+    const result = recall({ type: "prime", sortBy: "closestFocus" }, ALL);
+    const shortestValues = result.matches.map((l) => {
+      const mfd = l.minFocusDistance!;
+      return mfd.macro ? Math.min(mfd.normal.cm, mfd.macro.cm) : mfd.normal.cm;
+    });
+
+    expect(shortestValues[0]).toBe(Math.min(...shortestValues));
+    expect(shortestValues).toEqual([...shortestValues].sort((a, b) => a - b));
+    expect(result.maybe.every((m) => m.lens.minFocusDistance == null && m.missingFields.includes("minFocusDistance"))).toBe(true);
   });
 });
