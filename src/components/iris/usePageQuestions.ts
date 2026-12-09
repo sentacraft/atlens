@@ -25,11 +25,6 @@ export function usePageQuestions() {
       t("compareQuestion", { names: names(lensNames) }),
       t("compareDaily", { names: names(lensNames) }),
     ],
-    /** Empty when no filter is set: there is nothing on the page to ask about. */
-    browse: (state: FilterState) => {
-      const described = filters(state);
-      return described ? t("browseQuestion", { filters: described }) : null;
-    },
     noMatch: (state: FilterState) => t("emptyQuestion", { filters: filters(state) }),
   };
 }

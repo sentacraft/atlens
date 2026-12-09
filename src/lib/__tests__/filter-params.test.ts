@@ -163,9 +163,22 @@ describe("custom browse URL params", () => {
   });
 
   it.each([0, -1, NaN, Infinity])("does not serialize invalid maxima %s", (value) => {
-    const params = serializeFilters({ ...defaultFilters, maxAperture: value, weightLimit: value });
+    const params = serializeFilters({ ...defaultFilters, maxAperture: value, weightLimit: value, filterMm: value });
     expect(params.has("ap")).toBe(false);
     expect(params.has("w")).toBe(false);
+    expect(params.has("filter")).toBe(false);
+  });
+
+  it("round-trips the filter size as ?filter=", () => {
+    const state = { ...defaultFilters, filterMm: 62 };
+    const params = serializeFilters(state);
+    expect(params.toString()).toBe("filter=62");
+    expect(parseFilters(params)).toEqual(state);
+    expect(serializeFilters(defaultFilters).has("filter")).toBe(false);
+  });
+
+  it.each(["", "0", "-62", "abc", "Infinity"])("ignores invalid filter size %s", (filter) => {
+    expect(parseFilters(new URLSearchParams({ filter })).filterMm).toBeNull();
   });
 });
 
@@ -208,6 +221,9 @@ describe("FILTER_PARAM_KEYS", () => {
       focusMotorClass: "linear",
       features: ["ois"],
       focalCategories: ["wide"],
+      maxAperture: 2.8,
+      weightLimit: 500,
+      filterMm: 62,
       sort: "maxAperture",
       sortDir: "desc",
     };

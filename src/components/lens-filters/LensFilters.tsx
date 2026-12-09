@@ -248,6 +248,25 @@ export default function LensFilters({
     </FilterRow>
   );
 
+  const filterOptions = [
+    { value: "all", label: t("anyFilterSize") },
+    ...available.filterSizes.map((mm) => ({ value: String(mm), label: t("filterSizeMm", { mm }) })),
+  ];
+  const filterRow =
+    available.filterSizes.length > 0 ? (
+      <FilterRow label={t("filterSize")} className="min-w-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <FilterSelectMenu
+            label={t("filterSize")}
+            value={filters.filterMm === null ? "all" : String(filters.filterMm)}
+            options={filterOptions}
+            active={filters.filterMm !== null}
+            onChange={(value) => updateFilters("filterMm", value === "all" ? null : Number(value))}
+          />
+        </div>
+      </FilterRow>
+    ) : null;
+
   const featureMeta: Record<FilterFeatureKey, {label: string; icon: LucideIcon}> = {
     ois: { label: t("featureOis"), icon: FEATURE_ICONS.ois },
     wr: { label: t("featureWr"), icon: FEATURE_ICONS.wr },
@@ -317,6 +336,7 @@ export default function LensFilters({
   const moreFiltersCount = [
     filters.maxAperture !== null,
     filters.weightLimit !== null,
+    filters.filterMm !== null,
     filters.features.length > 0,
     filters.opticalTrait !== null,
     filters.focusMotorClass !== null,
@@ -402,6 +422,7 @@ export default function LensFilters({
               <div className="grid grid-cols-2 gap-2 max-sm:[&>div>span]:min-h-3.5 sm:flex sm:flex-col sm:gap-3">
                 {apertureRow}
                 {weightRow}
+                {filterRow}
               </div>
               {featuresRow}
               {opticalRow}

@@ -16,6 +16,7 @@ vi.mock("@/hooks/useViewport", async (importActual) => ({
 const available: AvailableFilterOptions = {
   brands: ["fujifilm"], types: ["prime", "zoom"], focusModes: ["auto", "manual"],
   focalCategories: ["wide", "standard"], features: [], opticalTraits: [], focusMotorClasses: [],
+  filterSizes: [52, 62],
 };
 
 function Harness({ initial = defaultFilters }: { initial?: FilterState }) {
@@ -129,6 +130,29 @@ describe("LensFilters inline coverage", () => {
     expect((openCoverage() as HTMLInputElement).value).toBe("");
   });
 
+  it("shows the chosen filter size on its menu trigger and counts it under more filters", () => {
+    render(<Harness initial={{ ...defaultFilters, filterMm: 62 }} />);
+    expect(screen.getByRole("button", { name: "Filter size" }).textContent).toContain("ø62mm");
+    expect(screen.getByRole("button", { name: /More filters/i }).textContent).toContain("1");
+  });
+
+  it("omits the filter size row when no lens has a filter thread", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <LensFilters
+          mount="X"
+          filters={defaultFilters}
+          available={{ ...available, filterSizes: [] }}
+          onFiltersChange={vi.fn()}
+          activeFilterCount={0}
+          onReset={vi.fn()}
+          assistSlot={null}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Filter size" })).toBeNull();
+  });
+
   it("mounts assistSlot only once in the DOM across desktop and mobile layouts", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -139,10 +163,10 @@ describe("LensFilters inline coverage", () => {
           onFiltersChange={vi.fn()}
           activeFilterCount={1}
           onReset={vi.fn()}
-          assistSlot={<button type="button">Pick for my filters</button>}
+          assistSlot={<button type="button">Assist</button>}
         />
       </NextIntlClientProvider>,
     );
-    expect(screen.getAllByRole("button", { name: "Pick for my filters" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Assist" })).toHaveLength(1);
   });
 });

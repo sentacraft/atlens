@@ -23,6 +23,10 @@ import LensFilters from "@/components/lens-filters/LensFilters";
 import LensSortControl from "@/components/browse/LensSortControl";
 import LensSearchDialog, { suggestMissingLens } from "@/components/browse/LensSearchDialog";
 import AskIrisEntry from "@/components/iris/AskIrisEntry";
+import Iris from "@/components/iris/Iris";
+import AiTag from "@/components/iris/AiTag";
+import { IRIS_NAV } from "@/config/iris-config";
+import { useIris } from "@/context/IrisPanelProvider";
 import { ArrowRight, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ACTION_OUTLINE_CLS, LENS_GRID_CLS, SEARCH_TRIGGER_CLS } from "@/config/ui-tokens";
@@ -47,7 +51,6 @@ export default function LensListClient({ lenses }: LensListClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
-  const browseQuestion = irisQuestions.browse(filters);
   const [searchOpen, setSearchOpen] = useState(false);
   const { compareIds, toggle } = useCompare();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -71,6 +74,7 @@ export default function LensListClient({ lenses }: LensListClientProps) {
     filters.focalCategories.length > 0 || filters.focalLength?.value != null,
     filters.maxAperture !== null,
     filters.weightLimit !== null,
+    filters.filterMm !== null,
     filters.features.length > 0,
   ].filter(Boolean).length;
 
@@ -113,17 +117,7 @@ export default function LensListClient({ lenses }: LensListClientProps) {
           onFiltersChange={setFilters}
           activeFilterCount={activeFilterCount}
           onReset={clearAllFilters}
-          assistSlot={
-            displayed.length > 0 &&
-            browseQuestion && (
-              <AskIrisEntry
-                id="browse"
-                label={tIris("browseLabel")}
-                question={browseQuestion}
-                className="h-8 px-3 text-[13px]"
-              />
-            )
-          }
+          assistSlot={displayed.length > 0 && <BrowseIrisPrompt />}
           searchSlot={
             <>
               <button type="button" onClick={() => setSearchOpen(true)} className={cn(SEARCH_TRIGGER_CLS, "sm:h-10")}>
@@ -219,6 +213,25 @@ export default function LensListClient({ lenses }: LensListClientProps) {
 
       <BackToTopButton />
     </>
+  );
+}
+
+function BrowseIrisPrompt() {
+  const t = useTranslations("IrisEntry");
+  const { openIris } = useIris();
+  return (
+    <div className="flex items-center justify-between gap-2 sm:justify-end">
+      <span className="text-xs text-zinc-500">{t("browseHint")}</span>
+      <button
+        type="button"
+        onClick={() => openIris({ from: "browse" })}
+        className={cn(ACTION_OUTLINE_CLS, "h-8 shrink-0 gap-2 whitespace-nowrap px-3 text-[13px]")}
+      >
+        <Iris config={IRIS_NAV} uid="entry-browse" size={16} />
+        {t("browseLabel")}
+        <AiTag />
+      </button>
+    </div>
   );
 }
 

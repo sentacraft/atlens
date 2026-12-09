@@ -88,6 +88,9 @@ export function formatFilterSnapshot(json: string): string {
   if (isPositiveFinite(f.weightLimit)) {
     parts.push(`Weight limit: ${f.weightLimit}g`);
   }
+  if (isPositiveFinite(f.filterMm)) {
+    parts.push(`Filter size: ${f.filterMm}mm`);
+  }
   if (typeof f.opticalTrait === "string" && f.opticalTrait) {
     parts.push(`Trait: ${f.opticalTrait}`);
   }
@@ -135,6 +138,7 @@ const FILTER_DIMENSIONS: {
   { label: "Focal range", isActive: (f) => (Array.isArray(f.focalCategories) && f.focalCategories.length > 0) || isFocalTarget(f.focalLength) },
   { label: "Max aperture", isActive: (f) => isPositiveFinite(f.maxAperture) },
   { label: "Weight limit", isActive: (f) => isPositiveFinite(f.weightLimit) },
+  { label: "Filter size", isActive: (f) => isPositiveFinite(f.filterMm) },
   { label: "Focus motor", isActive: (f) => typeof f.focusMotorClass === "string" && !!f.focusMotorClass },
   { label: "Features", isActive: (f) => Array.isArray(f.features) && f.features.length > 0 },
   { label: "Optical trait", isActive: (f) => typeof f.opticalTrait === "string" && !!f.opticalTrait },

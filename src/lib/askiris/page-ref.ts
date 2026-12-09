@@ -75,6 +75,7 @@ export function describeFilters(filters: FilterState, { list, badge, brand }: Fi
       : undefined,
     filters.maxAperture !== null ? list("apertureOrFaster", { aperture: filters.maxAperture }) : undefined,
     filters.weightLimit !== null ? list("weightAtMost", { grams: filters.weightLimit }) : undefined,
+    filters.filterMm !== null ? `${list("filterSize")} ${list("filterSizeMm", { mm: filters.filterMm })}` : undefined,
     ...filters.features.map((key) => list(FEATURE_LABEL[key])),
     filters.opticalTrait ? badge(filters.opticalTrait) : undefined,
     filters.focusMotorClass ? list(MOTOR_LABEL[filters.focusMotorClass]) : undefined,

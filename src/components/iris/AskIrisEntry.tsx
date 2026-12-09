@@ -19,7 +19,7 @@ export default function AskIrisEntry({
   question,
   className,
 }: {
-  id: Extract<IrisEntryPoint, "alternatives" | "browse" | "empty" | "compare">;
+  id: Extract<IrisEntryPoint, "alternatives" | "empty" | "compare">;
   label: string;
   question: string;
   className?: string;
