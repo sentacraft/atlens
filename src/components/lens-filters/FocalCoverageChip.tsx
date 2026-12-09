@@ -7,6 +7,7 @@ import { ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ACTION_PRIMARY_CLS, MENU_POPUP_CLS, PILL_ACTIVE_CLS, PILL_CUSTOM_ENTRY_CLS } from "@/config/ui-tokens";
 import { MenuDrawerSheet } from "@/components/ui/menu";
+import SegmentedControl, { type SegmentedOption } from "@/components/ui/segmented-control";
 import { useBreakpoint } from "@/hooks/useViewport";
 import { convertFocalLength, type CustomFocalFilter, type FocalReference } from "@/lib/lens/lens";
 import type { Mount } from "@/lib/types";
@@ -81,9 +82,9 @@ export default function FocalCoverageChip({ value, mount, onChange }: Props) {
     setDraftRef(next);
   }
 
-  const references: { value: FocalReference; label: string }[] = [
-    { value: "equivalent", label: isDesktop ? t("focalEquivalentShort") : t("focalEquivalent") },
-    { value: "actual", label: isDesktop ? t("focalActualShort") : t("focalActual") },
+  const referenceOptions: SegmentedOption<FocalReference>[] = [
+    { value: "equivalent", label: { default: isDesktop ? t("focalEquivalentShort") : t("focalEquivalent") } },
+    { value: "actual", label: { default: isDesktop ? t("focalActualShort") : t("focalActual") } },
   ];
 
   const triggerContent: ReactNode = applied ? (
@@ -110,8 +111,8 @@ export default function FocalCoverageChip({ value, mount, onChange }: Props) {
       <div className={cn("flex", isDesktop ? "items-center gap-2" : "flex-col gap-3.5")}>
         <label
           className={cn(
-            "flex min-w-0 flex-1 items-center justify-between gap-2 border bg-white transition-colors",
-            isDesktop ? "h-9 rounded-[10px] px-2.5" : "h-11 rounded-xl px-3.5",
+            "flex items-center justify-between gap-2 rounded-xl border bg-white transition-colors",
+            isDesktop ? "h-9 min-w-0 flex-1 px-2.5" : "h-11 w-full shrink-0 px-3.5",
             invalid ? "border-red-600" : "border-zinc-200 focus-within:border-zinc-900",
           )}
         >
@@ -138,33 +139,14 @@ export default function FocalCoverageChip({ value, mount, onChange }: Props) {
           />
           <span aria-hidden="true" className="shrink-0 text-sm text-zinc-500 sm:text-xs">mm</span>
         </label>
-        <div
-          role="radiogroup"
-          aria-label={t("focalReference")}
-          className={cn(
-            "bg-zinc-100 p-[3px]",
-            isDesktop ? "inline-flex h-9 shrink-0 items-center gap-0.5 rounded-[10px]" : "grid h-10 grid-cols-2 gap-[3px] rounded-xl",
-          )}
-        >
-          {references.map((reference) => {
-            const checked = draftRef === reference.value;
-            return (
-              <button
-                key={reference.value}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                onClick={() => selectReference(reference.value)}
-                className={cn(
-                  "inline-flex items-center justify-center font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-zinc-400",
-                  isDesktop ? "h-[30px] rounded-[7px] px-2.5 text-xs" : "rounded-[9px] text-[13px]",
-                  checked ? "bg-zinc-900 text-white" : "text-zinc-600 hover:text-zinc-900",
-                )}
-              >
-                {reference.label}
-              </button>
-            );
-          })}
+        <div className="shrink-0">
+          <SegmentedControl
+            ariaLabel={t("focalReference")}
+            options={referenceOptions}
+            value={draftRef}
+            onChange={selectReference}
+            layout="fill"
+          />
         </div>
       </div>
       <p
@@ -215,7 +197,7 @@ export default function FocalCoverageChip({ value, mount, onChange }: Props) {
             <Popover.Popup
               aria-label={t("focalCover")}
               initialFocus={inputRef}
-              className={cn(MENU_POPUP_CLS, "w-74 max-w-[calc(100vw-24px)] rounded-[14px] outline-none")}
+              className={cn(MENU_POPUP_CLS, "w-80 max-w-[calc(100vw-24px)] rounded-xl outline-none")}
             >
               <div className="p-3.5">{editor}</div>
               <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50 px-3.5 py-2.5">
