@@ -172,7 +172,7 @@ export interface FilterState {
   opticalTrait: OpticalTrait | null; // null = no filter
   focusMotorClass: FocusMotorClass | null; // null = no filter
   features: FilterFeatureKey[]; // empty = no requirement
-  focalCategories: FocalCategory[]; // empty = all categories
+  focalCategory: FocalCategory | null; // null = all categories
   focalLength: CustomFocalFilter | null;
   maxAperture: number | null;
   weightLimit: number | null;
@@ -188,7 +188,7 @@ export const defaultFilters: FilterState = {
   opticalTrait: null,
   focusMotorClass: null,
   features: [],
-  focalCategories: [],
+  focalCategory: null,
   focalLength: null,
   maxAperture: null,
   weightLimit: null,
@@ -255,12 +255,8 @@ export function filterLenses(lenses: Lens[], filters: FilterState): Lens[] {
           return false;
         }
       }
-    } else if (filters.focalCategories.length > 0) {
-      const matchedCats = getFocalCategoriesOf(lens);
-      const hasOverlap = filters.focalCategories.some((cat) =>
-        matchedCats.includes(cat)
-      );
-      if (!hasOverlap) {
+    } else if (filters.focalCategory !== null) {
+      if (!getFocalCategoriesOf(lens).includes(filters.focalCategory)) {
         return false;
       }
     }

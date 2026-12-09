@@ -739,14 +739,14 @@ describe("filterLenses", () => {
     expect(result[0].id).toBe("fuji-zoom");
   });
 
-  it("returns all lenses with empty focalCategories", () => {
+  it("returns all lenses with no focalCategory", () => {
     expect(filterLenses(lensPool, defaultFilters)).toHaveLength(4);
   });
 
   it("filters by focalCategory: wide", () => {
     const result = filterLenses(lensPool, {
       ...defaultFilters,
-      focalCategories: ["wide"],
+      focalCategory: "wide",
     });
     // fuji-prime: 35mm -> 52.5mm equiv, does NOT overlap [24, 35)
     // fuji-zoom: 18-55mm -> 27-82.5mm equiv, DOES overlap [24, 35)
@@ -757,7 +757,7 @@ describe("filterLenses", () => {
   it("filters by focalCategory: mediumTele", () => {
     const result = filterLenses(lensPool, {
       ...defaultFilters,
-      focalCategories: ["mediumTele"],
+      focalCategory: "mediumTele",
     });
     // fuji-zoom: 27-82.5 overlaps [70, 150) -> yes
     // sigma-prime: 75mm -> 112.5mm in [70, 150) -> yes
@@ -768,10 +768,10 @@ describe("filterLenses", () => {
     expect(result.map((l) => l.id)).toContain("mf-prime");
   });
 
-  it("filters by multiple focalCategories (OR)", () => {
+  it("filters by focalCategory: standard", () => {
     const result = filterLenses(lensPool, {
       ...defaultFilters,
-      focalCategories: ["wide", "standard"],
+      focalCategory: "standard",
     });
     // fuji-prime: standard -> matches
     // fuji-zoom: wide+standard+mediumTele -> matches

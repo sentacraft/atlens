@@ -38,9 +38,10 @@ describe("serializeFilters", () => {
     expect(p.get("feat")).toBe("wr,ois");
   });
 
-  it("serializes focalCategories as comma-separated", () => {
-    const p = serializeFilters({ ...defaultFilters, focalCategories: ["wide", "mediumTele"] });
-    expect(p.get("fc")).toBe("wide,mediumTele");
+  it("serializes focalCategory as a single key", () => {
+    const p = serializeFilters({ ...defaultFilters, focalCategory: "mediumTele" });
+    expect(p.get("fc")).toBe("mediumTele");
+    expect(serializeFilters(defaultFilters).has("fc")).toBe(false);
   });
 
   it("serializes sort only when non-default", () => {
@@ -102,9 +103,14 @@ describe("parseFilters", () => {
     expect(result.features).toEqual(["wr", "ois"]);
   });
 
-  it("filters invalid focalCategories", () => {
-    const result = parseFilters(new URLSearchParams("fc=wide,bogus,superTele"));
-    expect(result.focalCategories).toEqual(["wide", "superTele"]);
+  it("parses a single focalCategory and rejects unknown keys", () => {
+    expect(parseFilters(new URLSearchParams("fc=wide")).focalCategory).toBe("wide");
+    expect(parseFilters(new URLSearchParams("fc=bogus")).focalCategory).toBeNull();
+  });
+
+  it("keeps the first valid category of a legacy multi-category fc", () => {
+    expect(parseFilters(new URLSearchParams("fc=wide,bogus,superTele")).focalCategory).toBe("wide");
+    expect(parseFilters(new URLSearchParams("fc=bogus,superTele")).focalCategory).toBe("superTele");
   });
 
   it("validates sortKey", () => {
@@ -139,18 +145,18 @@ describe("custom browse URL params", () => {
     const params = new URLSearchParams({ fmm, fr: "invalid", fc: "wide" });
     expect(parseFilters(params)).toMatchObject({
       focalLength: { value: fmm === "custom" ? null : 40.5, reference: "equivalent" },
-      focalCategories: [],
+      focalCategory: null,
     });
     params.delete("fr");
     expect(parseFilters(params).focalLength?.reference).toBe("equivalent");
-    const serialized = serializeFilters({ ...defaultFilters, focalCategories: ["wide"],
+    const serialized = serializeFilters({ ...defaultFilters, focalCategory: "wide",
       focalLength: { value: null, reference: "actual" } });
     expect(serialized.has("fc")).toBe(false);
   });
 
   it.each(["", "0", "-2", "NaN", "Infinity", "1e309", "abc"])("ignores invalid custom value %s without losing categories", (fmm) => {
     expect(parseFilters(new URLSearchParams({ fmm, fc: "wide,bogus", fr: "actual", ap: fmm, w: fmm })))
-      .toMatchObject({ focalLength: null, focalCategories: ["wide"], maxAperture: null, weightLimit: null });
+      .toMatchObject({ focalLength: null, focalCategory: "wide", maxAperture: null, weightLimit: null });
   });
 
   it("accepts aperture stops only and positive custom weight limits", () => {
@@ -197,7 +203,7 @@ describe("round-trip", () => {
       opticalTrait: "macro",
       focusMotorClass: "stepping",
       features: ["wr", "ois"],
-      focalCategories: ["wide", "standard"],
+      focalCategory: "standard",
       sort: "maxAperture",
       sortDir: "desc",
     };
@@ -220,7 +226,7 @@ describe("FILTER_PARAM_KEYS", () => {
       opticalTrait: "macro",
       focusMotorClass: "linear",
       features: ["ois"],
-      focalCategories: ["wide"],
+      focalCategory: "wide",
       maxAperture: 2.8,
       weightLimit: 500,
       filterMm: 62,

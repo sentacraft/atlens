@@ -43,7 +43,7 @@ test("coverage editor shows every option on open, applies and clears, and never 
   const focal = page.getByRole("group", { name: "Focal length", exact: true });
   await idle.click();
   await expect(input).toBeFocused();
-  await expect(page.getByRole("radio")).toHaveCount(2);
+  await expect(page.getByRole("radiogroup", { name: "Focal length convention" }).getByRole("radio")).toHaveCount(2);
   await expect(page.getByText("Matches primes and zooms covering this focal length, with ~5% tolerance.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");

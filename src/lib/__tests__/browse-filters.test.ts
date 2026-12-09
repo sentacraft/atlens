@@ -90,10 +90,10 @@ describe("browse filter contracts", () => {
   it("gives custom mode precedence even when its input is blank", () => {
     for (const value of [null, 35]) {
       expect(matches(makeLens(), {
-        focalCategories: ["superTele"], focalLength: { value, reference: "actual" },
+        focalCategory: "superTele", focalLength: { value, reference: "actual" },
       })).toBe(true);
     }
-    expect(matches(makeLens(), { focalCategories: ["superTele"] })).toBe(false);
+    expect(matches(makeLens(), { focalCategory: "superTele" })).toBe(false);
   });
 
   it("filters aperture by the leading wide-end value and excludes missing values", () => {

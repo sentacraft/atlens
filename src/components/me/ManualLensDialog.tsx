@@ -352,6 +352,7 @@ function ManualLensForm({
                   icon: FEATURE_ICONS[FEATURE_ICON_KEY[feature]],
                   disabled: isZoomOnlyFeature(feature) && !zoom,
                 }))}
+                selection="multiple"
                 selectedKeys={draft.features}
                 onToggle={(key) => set("features", toggle(draft.features, key))}
               />
@@ -361,6 +362,7 @@ function ManualLensForm({
               {l("opticalTraitFilter")}
               <ToggleChipGroup<OpticalTrait>
                 options={OPTICAL_TRAITS.map((trait) => ({ key: trait, label: badge(trait) }))}
+                selection="multiple"
                 selectedKeys={draft.opticalTraits}
                 onToggle={(key) => set("opticalTraits", toggle(draft.opticalTraits, key))}
               />

@@ -28,7 +28,7 @@ function Harness({ initial = defaultFilters, mount = "X" }: { initial?: FilterSt
   const [filters, setFilters] = useState(initial);
   return (
     <NextIntlClientProvider locale="en" messages={messages}>
-      <LensFilters filters={filters} available={available} mount={mount} onFiltersChange={setFilters} activeFilterCount={filters.focalLength?.value != null || filters.focalCategories.length ? 1 : 0} onReset={() => setFilters(defaultFilters)} assistSlot={null} />
+      <LensFilters filters={filters} available={available} mount={mount} onFiltersChange={setFilters} activeFilterCount={filters.focalLength?.value != null || filters.focalCategory !== null ? 1 : 0} onReset={() => setFilters(defaultFilters)} assistSlot={null} />
       <output data-testid="filters">{JSON.stringify(filters)}</output>
     </NextIntlClientProvider>
   );
@@ -58,7 +58,7 @@ afterEach(() => {
 
 describe("LensFilters focal coverage popover", () => {
   it("opens with the tolerance note visible and leaves the filters untouched until applied", async () => {
-    const initial = { ...defaultFilters, focalCategories: ["wide" as const] };
+    const initial = { ...defaultFilters, focalCategory: "wide" as const };
     render(<Harness initial={initial} />);
     const input = await openCoverage();
     expect(screen.getByText(messages.LensList.focalTolerance)).toBeTruthy();
@@ -80,13 +80,13 @@ describe("LensFilters focal coverage popover", () => {
   });
 
   it("applies with Enter, deselects All and shows the active chip", async () => {
-    render(<Harness initial={{ ...defaultFilters, focalCategories: ["wide"] }} />);
+    render(<Harness initial={{ ...defaultFilters, focalCategory: "wide" }} />);
     const input = await openCoverage();
     fireEvent.change(input, { target: { value: "40" } });
     expect(current().focalLength).toBeNull();
     fireEvent.keyDown(input, { key: "Enter" });
     expect(current().focalLength).toEqual({ value: 40, reference: "actual" });
-    expect(current().focalCategories).toEqual([]);
+    expect(current().focalCategory).toBeNull();
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Custom focal length" })).toBeNull());
     expect(screen.getByRole("button", { name: "Covering 40mm Actual" })).toBeTruthy();
     expect(focalGroup().getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("false");
@@ -168,7 +168,7 @@ describe("LensFilters focal coverage popover", () => {
     render(<Harness initial={active40} />);
     fireEvent.click(focalGroup().getByRole("button", { name: "All" }));
     expect(current().focalLength).toBeNull();
-    expect(current().focalCategories).toEqual([]);
+    expect(current().focalCategory).toBeNull();
     expect(screen.getByRole("button", { name: "Match a focal length" })).toBeTruthy();
   });
 
@@ -176,8 +176,31 @@ describe("LensFilters focal coverage popover", () => {
     render(<Harness initial={active40} />);
     fireEvent.click(focalGroup().getByRole("button", { name: /^Standard/ }));
     expect(current().focalLength).toBeNull();
-    expect(current().focalCategories).toEqual(["standard"]);
+    expect(current().focalCategory).toBe("standard");
     expect(screen.queryByRole("button", { name: /^Covering/ })).toBeNull();
+  });
+
+  it("switches the focal preset instead of accumulating", () => {
+    render(<Harness initial={{ ...defaultFilters, focalCategory: "wide" }} />);
+    fireEvent.click(focalGroup().getByRole("button", { name: /^Standard/ }));
+    expect(current().focalCategory).toBe("standard");
+    expect(focalGroup().getByRole("button", { name: /^Wide/ }).getAttribute("aria-pressed")).toBe("false");
+    expect(focalGroup().getByRole("button", { name: /^Standard/ }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("clears the focal preset when the active one is pressed again", () => {
+    render(<Harness initial={{ ...defaultFilters, focalCategory: "standard" }} />);
+    expect(focalGroup().getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(focalGroup().getByRole("button", { name: /^Standard/ }));
+    expect(current().focalCategory).toBeNull();
+    expect(focalGroup().getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("renders the active focal preset without a check mark", () => {
+    render(<Harness initial={{ ...defaultFilters, focalCategory: "standard" }} />);
+    const pill = focalGroup().getByRole("button", { name: /^Standard/ });
+    expect(pill.getAttribute("aria-pressed")).toBe("true");
+    expect(pill.querySelector("svg")).toBeNull();
   });
 
   it("shows each focal category's physical range for the mount", () => {

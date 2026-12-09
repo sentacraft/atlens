@@ -27,6 +27,13 @@ describe("formatFilterSnapshot", () => {
     );
   });
 
+  it("renders the single focal category and the historical focalCategories list", () => {
+    expect(formatFilterSnapshot(JSON.stringify({ typeFilter: "prime", focalCategory: "standard" })))
+      .toBe("Prime · Focal: standard");
+    expect(formatFilterSnapshot(JSON.stringify({ focalCategory: null, focalCategories: ["wide", "standard"] })))
+      .toBe("Focal: wide,standard");
+  });
+
   it("returns (no filters) for an all-default snapshot", () => {
     const snap = JSON.stringify({ usage: "photo", brands: [], features: [] });
     expect(formatFilterSnapshot(snap)).toBe("(no filters)");
@@ -71,12 +78,14 @@ describe("aggregateFilterDimensions", () => {
       { filters: JSON.stringify({ typeFilter: "prime", focalCategories: ["standard"] }), n: 5 },
       { filters: JSON.stringify({ typeFilter: "zoom", focalCategories: ["wide"] }), n: 3 },
       { filters: JSON.stringify({ opticalTrait: "macro" }), n: 2 },
+      { filters: JSON.stringify({ focalCategory: "wide" }), n: 4 },
+      { filters: JSON.stringify({ focalCategory: null }), n: 6 },
     ];
     const result = aggregateFilterDimensions(rows);
     const get = (d: string) => result.find((r) => r.dimension === d)?.n;
 
     expect(get("Lens type (prime/zoom)")).toBe(8);
-    expect(get("Focal range")).toBe(8);
+    expect(get("Focal range")).toBe(12);
     expect(get("Optical trait")).toBe(2);
     expect(get("Brand")).toBe(0);
     // descending by count

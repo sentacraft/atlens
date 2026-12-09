@@ -140,6 +140,7 @@ export default function ResponseFeedback({ responseMessageId }: { responseMessag
                   <legend className="sr-only">{t("title")}</legend>
                   <ToggleChipGroup<ReasonCode>
                     options={REASONS.map((reason) => ({ key: reason, label: t(`reasons.${reason}`) }))}
+                    selection="multiple"
                     selectedKeys={reasons}
                     onToggle={(reason) =>
                       setReasons((prev) => (prev.includes(reason) ? prev.filter((r) => r !== reason) : [...prev, reason]))

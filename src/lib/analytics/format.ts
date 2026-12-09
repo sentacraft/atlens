@@ -75,6 +75,10 @@ export function formatFilterSnapshot(json: string): string {
   if (Array.isArray(features) && features.length > 0) {
     parts.push(`Features: ${features.join(",")}`);
   }
+  if (typeof f.focalCategory === "string" && f.focalCategory) {
+    parts.push(`Focal: ${f.focalCategory}`);
+  }
+  // Recorded before focal presets became single-select.
   const focal = f.focalCategories;
   if (Array.isArray(focal) && focal.length > 0) {
     parts.push(`Focal: ${focal.join(",")}`);
@@ -135,7 +139,13 @@ const FILTER_DIMENSIONS: {
   { label: "Brand", isActive: (f) => Array.isArray(f.brands) && f.brands.length > 0 },
   // Recorded until late October 2026, when the lens library dropped its photo/cine switch.
   { label: "Usage (photo/cine)", isActive: (f) => f.usage === "cine" },
-  { label: "Focal range", isActive: (f) => (Array.isArray(f.focalCategories) && f.focalCategories.length > 0) || isFocalTarget(f.focalLength) },
+  {
+    label: "Focal range",
+    isActive: (f) =>
+      (typeof f.focalCategory === "string" && !!f.focalCategory) ||
+      (Array.isArray(f.focalCategories) && f.focalCategories.length > 0) ||
+      isFocalTarget(f.focalLength),
+  },
   { label: "Max aperture", isActive: (f) => isPositiveFinite(f.maxAperture) },
   { label: "Weight limit", isActive: (f) => isPositiveFinite(f.weightLimit) },
   { label: "Filter size", isActive: (f) => isPositiveFinite(f.filterMm) },

@@ -120,6 +120,7 @@ export default function LensFilters({
             <ToggleChipGroup
               allOption={{ label: allOptionLabel, selected: filters.brands.length === 0, onSelect: () => updateFilters("brands", []) }}
               options={brandOptions}
+              selection="multiple"
               selectedKeys={filters.brands}
               onToggle={(brand) =>
                 updateFilters("brands", toggleMultiFilter(filters.brands, brand, available.brands))
@@ -178,16 +179,17 @@ export default function LensFilters({
         <ToggleChipGroup
           allOption={{
             label: allOptionLabel,
-            selected: filters.focalCategories.length === 0 && customFocal?.value == null,
-            onSelect: () => onFiltersChange({ ...filters, focalCategories: [], focalLength: null }),
+            selected: filters.focalCategory === null && customFocal?.value == null,
+            onSelect: () => onFiltersChange({ ...filters, focalCategory: null, focalLength: null }),
           }}
           options={focalOptions}
-          selectedKeys={filters.focalCategories}
-          onToggle={(key) => onFiltersChange({ ...filters, focalLength: null, focalCategories: toggleMultiFilter(filters.focalCategories, key, available.focalCategories) })}
+          selection="single"
+          selectedKey={filters.focalCategory}
+          onSelect={(focalCategory) => onFiltersChange({ ...filters, focalLength: null, focalCategory })}
         >
           <FocalCoverageChip
             value={customFocal}
-            onChange={(focalLength) => onFiltersChange({ ...filters, focalCategories: [], focalLength })}
+            onChange={(focalLength) => onFiltersChange({ ...filters, focalCategory: null, focalLength })}
           />
         </ToggleChipGroup>
       </div>
@@ -289,6 +291,7 @@ export default function LensFilters({
       <FilterRow label={t("features")}>
         <ToggleChipGroup
           options={featureOptions}
+          selection="multiple"
           selectedKeys={filters.features}
           onToggle={(key) => updateFilters("features", toggleValue(filters.features, key))}
         />
