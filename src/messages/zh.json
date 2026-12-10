@@ -1240,7 +1240,6 @@
     "alipayLaunchButton": "打开支付宝支持",
     "alipayFallbackHint": "未自动跳转？可保存收款码后用支付宝扫码",
     "alipaySave": "保存收款码",
-    "alipayDesktopHint": "打开手机支付宝「扫一扫」支持",
     "alipayWechatHint": "微信内不支持直接唤起支付宝，可保存后用支付宝扫码，或在浏览器中打开",
     "kofiBody": "Ko-fi 支持 Apple Pay、银行卡和 PayPal，无需注册。",
     "kofiButton": "用 Ko-fi 支持",

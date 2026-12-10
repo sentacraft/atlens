@@ -88,7 +88,6 @@ describe("SupportPanel", () => {
     fireEvent.click(screen.getByRole("tab", { name: zh.Support.alipayTitle }));
 
     expect(screen.getByRole("link", { name: zh.Support.alipayEnlarge })).toHaveAttribute("href", ALIPAY_QR_SRC);
-    expect(screen.getByText(zh.Support.alipayDesktopHint)).toBeInTheDocument();
   });
 
   it("opens on Alipay in a Chinese phone browser, launching the app with the code to fall back on", () => {

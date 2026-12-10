@@ -25,8 +25,8 @@ import { cn } from "@/lib/utils";
 
 // Every panel shares one height so switching tabs does not move the rest of the dialog; on a phone
 // the panels carry instructions around the code.
-const CHANNEL_PANEL_CLS = "flex flex-col items-center justify-center gap-4 text-center outline-none";
-const CHANNEL_PANEL_HEIGHT_CLS: Record<SupportDeviceMode, string> = { desktop: "min-h-72", phone: "min-h-74", wechat: "min-h-78" };
+const CHANNEL_PANEL_CLS = "flex flex-col items-center justify-center gap-4 py-4 text-center outline-none";
+const CHANNEL_PANEL_HEIGHT_CLS: Record<SupportDeviceMode, string> = { desktop: "min-h-72", phone: "min-h-76", wechat: "min-h-80" };
 
 function useSupportDeviceMode(): SupportDeviceMode {
   const mobile = useIsMobileDevice();
@@ -129,27 +129,24 @@ function AlipayPanel({ mode }: { mode: SupportDeviceMode }) {
       alt={t("alipayQrAlt")}
       width={523}
       height={720}
-      sizes={mode === "wechat" ? "176px" : "184px"}
+      sizes={mode === "wechat" ? "160px" : "176px"}
       className="h-auto w-full rounded-xl border border-zinc-200"
     />
   );
   if (mode === "wechat") {
     return (
       <>
-        <div className="w-44">{image}</div>
+        <div className="w-40">{image}</div>
         <p className="rounded-xl bg-zinc-100 px-3 py-1.5 text-xs leading-5 text-zinc-700">{t("alipayWechatHint")}</p>
       </>
     );
   }
   return (
-    <>
-      <div className="w-46">
-        <a href={ALIPAY_QR_SRC} target="_blank" rel="noopener" aria-label={t("alipayEnlarge")} onClick={trackClick} className="block">
-          {image}
-        </a>
-      </div>
-      <p className="text-xs text-zinc-500">{t("alipayDesktopHint")}</p>
-    </>
+    <div className="w-44">
+      <a href={ALIPAY_QR_SRC} target="_blank" rel="noopener" aria-label={t("alipayEnlarge")} onClick={trackClick} className="block">
+        {image}
+      </a>
+    </div>
   );
 }
 
