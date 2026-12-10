@@ -29,8 +29,3 @@ export async function getAccountEmail(request: Request): Promise<string | null |
   }
   return session.user.email ?? null;
 }
-
-/** Whether the request's session belongs to an account, not a guest; never extends the session. */
-export async function hasAccountSession(request: Request): Promise<boolean> {
-  return (await getAccountEmail(request)) !== undefined;
-}

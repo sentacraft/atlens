@@ -161,8 +161,6 @@
     "benefitChatsPlain": "Your chats with Iris are kept; without an account, only for 7 days",
     "benefitQuota": "Ask <iris>Iris</iris> more questions each day",
     "reasonQuotaTitle": "Sign in to keep asking Iris",
-    "reasonReviewsTitle": "Sign in to read every review finding",
-    "benefitReviews": "Read every finding from published reviews, with its sources",
     "freeBadge": "Free",
     "freeNote": "No charge, no subscription"
   },
@@ -744,9 +742,6 @@
       },
       "overallFrom": "Based on <reviews></reviews>",
       "conflict": "Mixed views",
-      "lockedTitle": "Sign in to see {count, plural, one {# finding} other {# findings}} by aspect",
-      "groupCount": "{group} {count}",
-      "signIn": "Sign in free",
       "reviewCount": "{count, plural, one {# review} other {# reviews}}",
       "namedMore": "{names} +{count}",
       "reviewSources": "{count, plural, one {# review} other {# reviews}} on {aspect}",

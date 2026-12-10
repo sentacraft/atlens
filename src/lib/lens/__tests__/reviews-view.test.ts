@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutReviews, previewReviews, toLensReviewsView } from "../reviews-view";
+import { layoutReviews, toLensReviewsView } from "../reviews-view";
 import type { LensReviewClaim, LensReviewSource } from "../reviews";
 
 const source = (id: string): LensReviewSource => ({
@@ -142,43 +142,5 @@ describe("layoutReviews", () => {
 
   it("numbers sources in the order the full view first cites them", () => {
     expect(layout.sourceOrder).toEqual(["d", "a", "b", "c"]);
-  });
-});
-
-describe("previewReviews", () => {
-  const row = {
-    sources: ["a", "b", "c", "d", "e", "f"].map(source),
-    claims: [
-      claim("overall", "positive", ["a"]),
-      claim("resolution_center", "positive", ["a", "b"], { details: [{ id: "b", text: "Sharp.", textZh: "锐。" }] }),
-      claim("bokeh", "positive", ["b"]),
-      claim("color", "positive", ["b"]),
-      claim("flare", "positive", ["b"]),
-      claim("sunstar", "positive", ["f"]),
-      claim("autofocus", "negative", ["c"]),
-      claim("vignetting", "mixed", ["d"]),
-      claim("manual_focus", "mixed", ["d", "e"], { agreement: "conflict" }),
-    ],
-  };
-  const full = toLensReviewsView(row, "en");
-  const preview = previewReviews(full);
-
-  it("keeps only the overall verdict, without its details", () => {
-    expect(preview.claims.map((c) => c.aspect)).toEqual(["overall"]);
-    expect(preview.claims[0].details).toEqual([]);
-  });
-
-  it("sends only the sources the overall verdict cites", () => {
-    expect(preview.sources.map((s) => s.id)).toEqual(["a"]);
-  });
-
-  it("counts the findings per group and names their aspects, never their text or lean", () => {
-    expect(preview.locked).toEqual({
-      groups: [
-        { group: "image", count: 6, aspects: ["resolution_center", "bokeh", "flare", "vignetting", "color", "sunstar"] },
-        { group: "focus", count: 2, aspects: ["manual_focus", "autofocus"] },
-      ],
-    });
-    expect(full.locked).toBeUndefined();
   });
 });

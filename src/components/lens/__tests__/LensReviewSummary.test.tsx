@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import LensReviewSummary from "../LensReviewSummary";
 import type { LensReviewsView } from "@/lib/lens/reviews-view";
 
 const view = vi.hoisted(() => ({ current: null as unknown }));
-const openSignIn = vi.hoisted(() => vi.fn());
-const session = vi.hoisted(() => ({ pending: false }));
 const queryFn = vi.hoisted(() => vi.fn());
 
 vi.mock("next-intl", () => ({
@@ -21,21 +19,12 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 vi.mock("@/lib/lens/reviews-client", () => ({
-  lensReviewsQuery: (id: string) => ({ queryKey: ["lens-reviews", id], queryFn }),
+  lensReviewsQuery: (id: string, locale: string) => ({ queryKey: ["lens-reviews", id, locale], queryFn }),
 }));
-
-vi.mock("@/lib/auth-client", () => ({
-  authClient: { useSession: () => ({ data: null, isPending: session.pending }) },
-  accountUser: () => undefined,
-}));
-vi.mock("@/context/SignInDialogProvider", () => ({ useSignInDialog: () => openSignIn }));
 
 afterEach(() => {
   cleanup();
-  session.pending = false;
   queryFn.mockClear();
-  openSignIn.mockClear();
-  scrollIntoView.mockClear();
   window.history.replaceState(null, "", "/");
 });
 
@@ -52,9 +41,6 @@ const claim = (aspect: string, polarity: string, text: string, sources: string[]
   otherMount: false,
 });
 
-const scrollIntoView = vi.fn();
-Element.prototype.scrollIntoView = scrollIntoView;
-
 function renderWith(data: LensReviewsView, client = new QueryClient()) {
   view.current = data;
   queryFn.mockImplementation(async () => view.current);
@@ -63,24 +49,6 @@ function renderWith(data: LensReviewsView, client = new QueryClient()) {
       <LensReviewSummary lensId="lens" />
     </QueryClientProvider>,
   );
-}
-
-const LOCKED_GROUPS = [
-  { group: "image", count: 2, aspects: ["bokeh", "vignetting"] },
-  { group: "focus", count: 2, aspects: ["autofocus", "manual_focus"] },
-];
-
-const LOCKED = {
-  sources: [DATA_SOURCES()[0]],
-  claims: [claim("overall", "positive", "Solid overall", ["a"])],
-  locked: { groups: LOCKED_GROUPS },
-} as LensReviewsView;
-
-function DATA_SOURCES() {
-  return [
-    { id: "a", url: "https://example.com/a", site: "Site A", kind: "measured" },
-    { id: "b", url: "https://example.com/b", site: "Site B", kind: "hands_on" },
-  ];
 }
 
 const DATA = {
@@ -211,87 +179,6 @@ describe("LensReviewSummary", () => {
       claims: [{ ...claim("autofocus", "positive", "Fast autofocus", ["a", "b"]), staleness: ["pre_x_trans_iv_body", "unknown_body"], otherMount: true }],
     } as LensReviewsView);
     expect(await screen.findByRole("button", { name: "staleNote(staleCause.pre_x_trans_iv_body, staleCause.unknown_body, staleCause.other_mount)" })).toBeTruthy();
-  });
-
-  it("shows a guest only the overall verdict, and counts what signing in adds per group", async () => {
-    renderWith(LOCKED);
-    expect(await screen.findByText("Solid overall")).toBeTruthy();
-    expect(screen.getByText("lockedTitle(4)")).toBeTruthy();
-    expect(screen.getByText("groupCount(groups.image,2)")).toBeTruthy();
-    expect(screen.getByText("groupCount(groups.focus,2)")).toBeTruthy();
-    expect(screen.getByText("aspects.vignetting")).toBeTruthy();
-
-    expect(screen.queryByText("groups.build")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "signIn" }));
-    expect(openSignIn).toHaveBeenCalledWith("reviews", { returnTo: expect.stringMatching(/#reviews$/) });
-  });
-
-  it("asks a guest to sign in even when the lens has no overall verdict", async () => {
-    renderWith({ sources: [], claims: [], locked: { groups: LOCKED_GROUPS } } as LensReviewsView);
-    expect(await screen.findByText("lockedTitle(4)")).toBeTruthy();
-    expect(screen.queryByText("summary")).toBeNull();
-  });
-
-  it("shows only the overall verdict when there are no findings to unlock", async () => {
-    renderWith({ ...LOCKED, locked: { groups: [] } });
-    expect(await screen.findByText("Solid overall")).toBeInTheDocument();
-    expect(screen.queryByText(/^lockedTitle/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "signIn" })).toBeNull();
-  });
-
-  it("opens the findings it asked to sign in for once the full set arrives", async () => {
-    const client = new QueryClient();
-    renderWith(LOCKED, client);
-    fireEvent.click(await screen.findByRole("button", { name: "signIn" }));
-
-    act(() => client.setQueryData(["lens-reviews", "lens"], DATA));
-    expect(await screen.findByText("Vignetting wide open")).toBeTruthy();
-    expect(scrollIntoView).toHaveBeenCalled();
-  });
-
-  it("leaves the scroll to the browser when a sign-in comes back to the findings by link", async () => {
-    window.history.replaceState(null, "", "/#reviews");
-    renderWith(DATA);
-    expect(await screen.findByText("Vignetting wide open")).toBeTruthy();
-    expect(scrollIntoView).not.toHaveBeenCalled();
-  });
-
-  it("scrolls to the findings once, however often the data refreshes", async () => {
-    const client = new QueryClient();
-    renderWith(LOCKED, client);
-    fireEvent.click(await screen.findByRole("button", { name: "signIn" }));
-
-    act(() => client.setQueryData(["lens-reviews", "lens"], DATA));
-    await screen.findByText("Vignetting wide open");
-    act(() => client.setQueryData(["lens-reviews", "lens"], { ...DATA, claims: DATA.claims.slice(0, 2) }));
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-  });
-
-  it("holds the request until the session has resolved", async () => {
-    session.pending = true;
-    const client = new QueryClient();
-    const { rerender } = renderWith(DATA, client);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(queryFn).not.toHaveBeenCalled();
-    expect(screen.queryByText("Vignetting wide open")).toBeNull();
-
-    session.pending = false;
-    rerender(
-      <QueryClientProvider client={client}>
-        <LensReviewSummary lensId="lens" />
-      </QueryClientProvider>,
-    );
-    expect(await screen.findByText("Vignetting wide open")).toBeTruthy();
-    expect(queryFn).toHaveBeenCalledTimes(1);
-  });
-
-  it("leaves a guest's findings locked even when linked to them", async () => {
-    window.history.replaceState(null, "", "/#reviews");
-    renderWith(LOCKED);
-    expect(await screen.findByText("Solid overall")).toBeTruthy();
-    expect(screen.queryByText("Vignetting wide open")).toBeNull();
-    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("renders nothing for a lens without findings", async () => {
