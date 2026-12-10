@@ -24,7 +24,7 @@ export default function SupportPitch({
   return (
     <div className={cn("flex flex-col items-start gap-2.5 text-left", className)}>
       <div className="flex items-start gap-2 text-sm font-semibold text-zinc-900">
-        <Heart className="mt-0.5 size-4 shrink-0 text-zinc-900" aria-hidden="true" />
+        <Heart className="mt-0.5 size-4 shrink-0 fill-rose-500 text-rose-500" aria-hidden="true" />
         <p>{title}</p>
       </div>
       <p className="max-w-2xl text-[13px] leading-relaxed text-zinc-600">{body}</p>

@@ -40,7 +40,7 @@ export function useIrisTurnsSupport(eligible: boolean): ReactNode {
 
   return (
     <div className="mt-1 flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
-      <Heart className="mt-0.5 size-4 shrink-0 text-zinc-900" aria-hidden="true" />
+      <Heart className="mt-0.5 size-4 shrink-0 fill-rose-500 text-rose-500" aria-hidden="true" />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         <p className="text-[12.5px] leading-relaxed text-zinc-700">{t("irisTurnsBody")}</p>
         <button

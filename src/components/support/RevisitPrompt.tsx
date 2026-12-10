@@ -173,7 +173,7 @@ export default function RevisitPrompt() {
     >
       <div className="flex items-start gap-3">
         <span className="hidden size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 sm:inline-flex">
-          <Heart className="size-4 text-zinc-900" aria-hidden="true" />
+          <Heart className="size-4 fill-rose-500 text-rose-500" aria-hidden="true" />
         </span>
         <div className="flex flex-1 flex-col gap-1">
           <h2 id="revisit-prompt-title" className="text-sm font-semibold text-zinc-900">
