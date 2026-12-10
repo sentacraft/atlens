@@ -10,7 +10,7 @@ export const ABOUT_FACT_SOURCES: Record<string, { facts: string[]; hash: string 
   rebrandNote: { facts: ["former-name"], hash: "13cd2dc9d69f" },
   backgroundBody1: { facts: ["origin"], hash: "84cf88f1af5b" },
   backgroundBody2: { facts: ["what-it-is"], hash: "79ae52e52c60" },
-  backgroundBody3: { facts: ["author", "author-values"], hash: "67a1d25aca36" },
+  backgroundBody3: { facts: ["author", "author-values"], hash: "0701d07a7345" },
   askIrisBody: { facts: ["capabilities", "iris-growing", "accuracy"], hash: "bd297eca0da3" },
   dataAccuracyCaveat: { facts: ["data-accuracy", "corrections"], hash: "656a7b395b5d" },
   dataAccuracyIntro: { facts: ["spec-source", "pipeline"], hash: "cf6cbe9fd289" },

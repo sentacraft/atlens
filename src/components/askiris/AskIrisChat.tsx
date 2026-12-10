@@ -13,6 +13,7 @@ import { useFitAboveKeyboard } from "@/hooks/useKeyboardViewport";
 import { useTestHookOption } from "@/context/TestHookProvider";
 import type { IrisPanelRequest } from "@/context/IrisPanelProvider";
 import { useSignInDialog } from "@/context/SignInDialogProvider";
+import { useSupportDialog } from "@/context/SupportDialogProvider";
 import { accountUser, authClient, ensureSession } from "@/lib/auth-client";
 import AskIrisThread from "@/components/askiris/AskIrisThread";
 import { ChatLinkProvider } from "@/components/askiris/ChatLinkContext";
@@ -43,7 +44,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ACTION_OUTLINE_CLS, ACTION_QUIET_CLS, ACTION_PRIMARY_CLS, FROSTED_OVERLAY_CHROME_CLS, ICON_CLOSE_BTN_CLS, ICON_NAV_BTN_CLS } from "@/config/ui-tokens";
-import { ArrowDown, ArrowRight, History, Maximize2, Minimize2, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowRight, Heart, History, Maximize2, Minimize2, Plus, X } from "lucide-react";
 import AiTag from "@/components/iris/AiTag";
 import { ConversationHistoryPopover, ConversationHistoryView } from "@/components/askiris/ConversationHistory";
 import { useBreakpoint } from "@/hooks/useViewport";
@@ -96,6 +97,8 @@ export default function AskIrisChat({
 }) {
   const entry = shell.variant === "page" ? shell.entry : NO_ENTRY;
   const t = useTranslations("AskIris");
+  const tSupport = useTranslations("Support");
+  const openSupport = useSupportDialog();
   const openSignIn = useSignInDialog();
   const locale = useLocale();
   const mount = useEffectiveMount();
@@ -387,6 +390,17 @@ export default function AskIrisChat({
       <ArrowRight className="size-4 shrink-0 text-zinc-500" />
     </button>
   ) : null;
+  const supportButton = (sizeCls: string) => (
+    <button
+      type="button"
+      onClick={() => openSupport("iris_bar")}
+      aria-label={tSupport("title")}
+      title={tSupport("title")}
+      className={cn(ICON_NAV_BTN_CLS, sizeCls)}
+    >
+      <Heart className="size-4" />
+    </button>
+  );
   const topBar = shell.variant === "panel" ? (
     <div className="-mx-1 flex h-12 shrink-0 items-center justify-between">
       <div className="flex min-w-0 items-center gap-1">
@@ -397,6 +411,7 @@ export default function AskIrisChat({
         {historyControl}
       </div>
       <div className="flex items-center gap-0.5">
+        {supportButton("h-8 w-8")}
         {messages.length > 0 && (
           <button type="button" onClick={startNewConversation} aria-label={t("newChat")} title={t("newChat")} className={cn(ICON_NAV_BTN_CLS, "h-8 w-8")}>
             <Plus className="size-4" />
@@ -425,12 +440,15 @@ export default function AskIrisChat({
       <div className="flex min-w-0 items-center gap-1">
         {historyControl}
       </div>
-      {messages.length > 0 && (
-        <button type="button" onClick={startNewConversation} className={TOP_BAR_BTN_CLS}>
-          <Plus className="size-4" />
-          {t("newChat")}
-        </button>
-      )}
+      <div className="flex items-center gap-1">
+        {supportButton("h-9 w-9")}
+        {messages.length > 0 && (
+          <button type="button" onClick={startNewConversation} className={TOP_BAR_BTN_CLS}>
+            <Plus className="size-4" />
+            {t("newChat")}
+          </button>
+        )}
+      </div>
     </div>
   );
 

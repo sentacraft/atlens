@@ -13,7 +13,7 @@ import { postResponseFeedback } from "@/lib/askiris/response-feedback-client";
 import { CHIP_BASE_CLS, CHIP_IDLE_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/analytics";
-import { browserPromptStore, claimPrompt } from "@/lib/support-prompts";
+import { browserPromptStore, claimPrompt, recordSupportAction } from "@/lib/support-prompts";
 import { useSupportDialog } from "@/context/SupportDialogProvider";
 
 type Rating = AskIrisResponseFeedbackInput["rating"];
@@ -116,6 +116,7 @@ export default function ResponseFeedback({ responseMessageId }: { responseMessag
               <button
                 type="button"
                 onClick={() => {
+                  recordSupportAction(browserPromptStore(), "opened");
                   track("support_prompt", { prompt: "iris_helpful", action: "opened" });
                   openSupport("iris_helpful");
                 }}

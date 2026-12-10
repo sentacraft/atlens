@@ -6,6 +6,7 @@ import { ArrowUpRight, CircleAlert, CircleCheck, Clock, MessagesSquare, type Luc
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Fragment, useMemo } from "react";
 import { SourceList, SourceNumber, useSourceFacts } from "@/components/askiris/ReviewSources";
+import SupportPitch from "@/components/support/SupportPitch";
 import {
   ANCHORED_SECTION_CLS,
   MENU_POPUP_CLS,
@@ -262,6 +263,7 @@ function AspectRow({ block, groupLabel, citations }: { block: ReviewAspectBlock;
 export default function LensReviewSummary({ lensId }: { lensId: string }) {
   const locale = useLocale();
   const t = useTranslations("LensReviews.findings");
+  const tSupport = useTranslations("Support");
   const { data } = useQuery(lensReviewsQuery(lensId, locale));
   const layout = useMemo(() => (data ? layoutReviews(data) : null), [data]);
   const citations = useMemo(
@@ -294,6 +296,12 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
         </>
       ) : null}
       <SourceList list={citations.list} className="border-t border-zinc-100 px-4 py-3 sm:px-6" />
+      <SupportPitch
+        entry="review_strip"
+        title={tSupport("reviewStripTitle")}
+        body={tSupport("reviewStripBody")}
+        className="border-t border-zinc-200 bg-zinc-50/70 px-4 py-4 sm:px-6"
+      />
     </div>
   );
 }

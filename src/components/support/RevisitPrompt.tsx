@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Heart, X } from "lucide-react";
+import { usePathname } from "@/i18n/navigation";
 import { useSupportDialog } from "@/context/SupportDialogProvider";
 import { ACTION_PRIMARY_CLS, ACTION_QUIET_CLS, ICON_CLOSE_BTN_CLS } from "@/config/ui-tokens";
 import { Z } from "@/config/ui";
@@ -11,28 +12,46 @@ import { track } from "@/lib/analytics/analytics";
 import { accountUser, authClient } from "@/lib/auth-client";
 import { patchUserSettings, userSettingsQuery } from "@/lib/me/settings-client";
 import {
+  accountSilencesPrompt,
+  adoptAccountResponse,
   browserPromptStore,
-  finishRevisitPrompt,
+  canShowProactivePrompt,
+  COMPARE_STAY_MS,
+  deepBrowseDue,
+  finishFloatingPrompt,
+  isComparePath,
+  lensDetailIdFromPath,
+  recordLensView,
+  recordProactiveShown,
   recordVisit,
   revisitPromptDone,
   revisitPromptDue,
+  sessionStoragePromptStore,
+  type PromptAction,
 } from "@/lib/support-prompts";
 import { cn } from "@/lib/utils";
 
 const SHOW_AFTER_MS = 4000;
+const DEEP_BROWSE_SETTLE_MS = 1500;
+
+const TITLE_KEYS = { revisit: "revisitTitle", deep_browse: "deepBrowseTitle" } as const;
+
+type FloatingPrompt = keyof typeof TITLE_KEYS;
 
 /**
- * A one-time card for a visitor on their third day of visits within 30 days. Visits count per
- * browser; an account also remembers the card was finished, so it shows once across devices.
+ * The floating support card: for a visitor on their second day of visits within 30 days, or one
+ * looking closely at lenses (several lens pages, or a stay on a comparison). Visits count per
+ * browser; an account also remembers the card was finished, across devices.
  */
 export default function RevisitPrompt() {
   const t = useTranslations("Support");
   const openSupport = useSupportDialog();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const account = accountUser(session);
   const settings = useQuery({ ...userSettingsQuery(account?.id ?? ""), enabled: Boolean(account) });
-  const [due, setDue] = useState(false);
+  const [trigger, setTrigger] = useState<FloatingPrompt | null>(null);
   const [finished, setFinished] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
 
@@ -44,6 +63,12 @@ export default function RevisitPrompt() {
     }
   }
 
+  // The first reason to ask wins; later ones leave the card as it is.
+  const offer = useEffectEvent((prompt: FloatingPrompt) => {
+    if (canShowProactivePrompt(browserPromptStore())) {
+      setTrigger((current) => current ?? prompt);
+    }
+  });
 
   useEffect(() => {
     const store = browserPromptStore();
@@ -51,32 +76,53 @@ export default function RevisitPrompt() {
     if (!revisitPromptDue(store)) {
       return;
     }
-    const timer = window.setTimeout(() => setDue(true), SHOW_AFTER_MS);
+    const timer = window.setTimeout(() => offer("revisit"), SHOW_AFTER_MS);
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    const lensId = lensDetailIdFromPath(pathname);
+    let delay: number;
+    if (lensId) {
+      const visit = sessionStoragePromptStore();
+      recordLensView(visit, lensId);
+      if (!deepBrowseDue(visit)) {
+        return;
+      }
+      delay = DEEP_BROWSE_SETTLE_MS;
+    } else if (isComparePath(pathname)) {
+      delay = COMPARE_STAY_MS;
+    } else {
+      return;
+    }
+    const timer = window.setTimeout(() => offer("deep_browse"), delay);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
+
   const accountRespondedAt = settings.data?.supportPromptRespondedAt;
-  const accountDone = accountRespondedAt === undefined ? undefined : accountRespondedAt !== null;
   useEffect(() => {
     if (!account || accountRespondedAt === undefined) {
       return;
     }
     const store = browserPromptStore();
     if (accountRespondedAt !== null) {
-      finishRevisitPrompt(store, accountRespondedAt);
-    } else if (revisitPromptDone(store)) {
+      adoptAccountResponse(store, accountRespondedAt);
+    }
+    if (!accountSilencesPrompt(accountRespondedAt) && revisitPromptDone(store)) {
       void markAccountDone(account.id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once the account's record is known
   }, [account?.id, accountRespondedAt]);
 
-  const visible = due && !finished && !sessionPending && (!account || accountDone === false);
+  const accountAllows = !account || (accountRespondedAt !== undefined && !accountSilencesPrompt(accountRespondedAt));
+  const visible = trigger !== null && !finished && !sessionPending && accountAllows;
 
   useEffect(() => {
-    if (visible) {
-      track("support_prompt", { prompt: "revisit", action: "shown" });
+    if (visible && trigger) {
+      recordProactiveShown(browserPromptStore());
+      track("support_prompt", { prompt: trigger, action: "shown" });
     }
-  }, [visible]);
+  }, [visible, trigger]);
 
   // Lifts the back-to-top button above the card, which sits in the same corner.
   useLayoutEffect(() => {
@@ -97,19 +143,19 @@ export default function RevisitPrompt() {
     };
   }, [visible]);
 
-  if (!visible) {
+  if (!visible || !trigger) {
     return null;
   }
 
-  const finish = (action: "dismissed" | "opened") => {
-    finishRevisitPrompt(browserPromptStore());
+  const finish = (action: PromptAction) => {
+    finishFloatingPrompt(browserPromptStore(), action);
     if (account) {
       void markAccountDone(account.id);
     }
-    track("support_prompt", { prompt: "revisit", action });
+    track("support_prompt", { prompt: trigger, action });
     setFinished(true);
     if (action === "opened") {
-      openSupport("revisit");
+      openSupport(trigger);
     }
   };
 
@@ -131,7 +177,7 @@ export default function RevisitPrompt() {
         </span>
         <div className="flex flex-1 flex-col gap-1">
           <h2 id="revisit-prompt-title" className="text-sm font-semibold text-zinc-900">
-            {t("revisitTitle")}
+            {t(TITLE_KEYS[trigger])}
           </h2>
           <p className="text-[13px] leading-relaxed text-zinc-500">{t("revisitBody")}</p>
         </div>

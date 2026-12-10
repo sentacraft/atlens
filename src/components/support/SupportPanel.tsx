@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { withSource } from "@/lib/url/source";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,18 +12,23 @@ import { SITE } from "@/config/site";
 import { useIsMobileDevice, useIsWeChatBrowser } from "@/hooks/useViewport";
 import { track } from "@/lib/analytics/analytics";
 import { saveImage } from "@/lib/share-image";
-import { donationChannels, KOFI_URL, WECHAT_QR_SRC, type DonationChannel } from "@/lib/support";
+import {
+  ALIPAY_QR_SRC,
+  alipayLaunchUrl,
+  donationChannels,
+  KOFI_URL,
+  WECHAT_QR_SRC,
+  type DonationChannel,
+  type SupportDeviceMode,
+} from "@/lib/support";
 import { cn } from "@/lib/utils";
 
-// Both panels share one height so switching tabs does not move the rest of the dialog; on a phone
-// the WeChat panel carries a line of instructions below the code.
+// Every panel shares one height so switching tabs does not move the rest of the dialog; on a phone
+// the panels carry instructions around the code.
 const CHANNEL_PANEL_CLS = "flex flex-col items-center justify-center gap-4 text-center outline-none";
-const CHANNEL_PANEL_HEIGHT_CLS = { desktop: "min-h-64", phone: "min-h-72", wechat: "min-h-72" } as const;
+const CHANNEL_PANEL_HEIGHT_CLS: Record<SupportDeviceMode, string> = { desktop: "min-h-72", phone: "min-h-74", wechat: "min-h-78" };
 
-/** How a WeChat code can be used here: scanned from another phone, saved and scanned from the album, or pressed in WeChat. */
-type WechatMode = keyof typeof CHANNEL_PANEL_HEIGHT_CLS;
-
-function useWechatMode(): WechatMode {
+function useSupportDeviceMode(): SupportDeviceMode {
   const mobile = useIsMobileDevice();
   const wechat = useIsWeChatBrowser();
   if (!mobile) {
@@ -43,7 +49,23 @@ function KofiMark() {
   );
 }
 
-function KofiPanel({ mode }: { mode: WechatMode }) {
+// The glyph is Alipay's one-character logo, drawn as strokes so it does not depend on a CJK font.
+function AlipayMark() {
+  return (
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <rect width="40" height="40" rx="9" fill="#1677ff" />
+      <path
+        d="M10.5 13h19M20 8v10M12.5 21h14.5c-2.8 5.8-8.6 9.8-17 11.5M14.5 23.5c3.4 4.6 8.8 7.6 16 9"
+        stroke="#fff"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function KofiPanel({ mode }: { mode: SupportDeviceMode }) {
   const t = useTranslations("Support");
   return (
     <>
@@ -63,7 +85,81 @@ function KofiPanel({ mode }: { mode: WechatMode }) {
   );
 }
 
-function WechatPanel({ mode }: { mode: WechatMode }) {
+function AlipayPanel({ mode }: { mode: SupportDeviceMode }) {
+  const t = useTranslations("Support");
+  const trackClick = () => track("support_channel", { channel: "alipay", action: "clicked", device: mode });
+  if (mode === "phone") {
+    return (
+      <>
+        <AlipayMark />
+        <p className="text-[13px] leading-relaxed text-zinc-600">{t("alipayLaunchHint")}</p>
+        <a
+          href={alipayLaunchUrl()}
+          onClick={trackClick}
+          className={cn(ACTION_PRIMARY_CLS, "inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg px-5 text-sm font-medium")}
+        >
+          {t("alipayLaunchButton")}
+          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+        </a>
+        {/* A page cannot tell whether the app opened, so the code stays at hand. */}
+        <div className="flex w-full items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-left">
+          <Image
+            src={ALIPAY_QR_SRC}
+            alt={t("alipayQrAlt")}
+            width={523}
+            height={720}
+            sizes="54px"
+            className="h-18 w-auto shrink-0 rounded-lg border border-zinc-200"
+          />
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+            <p className="text-[11px] leading-snug text-zinc-500">{t("alipayFallbackHint")}</p>
+            <button
+              type="button"
+              onClick={() => {
+                trackClick();
+                saveImage(ALIPAY_QR_SRC, "atlens-alipay.png").catch(console.error);
+              }}
+              className={cn(ACTION_OUTLINE_CLS, "h-7 gap-1 rounded-full px-2.5 text-xs")}
+            >
+              <Download className="size-3.5" aria-hidden="true" />
+              {t("alipaySave")}
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
+  const image = (
+    <Image
+      src={ALIPAY_QR_SRC}
+      alt={t("alipayQrAlt")}
+      width={523}
+      height={720}
+      sizes={mode === "wechat" ? "176px" : "184px"}
+      className="h-auto w-full rounded-xl border border-zinc-200"
+    />
+  );
+  if (mode === "wechat") {
+    return (
+      <>
+        <div className="w-44">{image}</div>
+        <p className="rounded-xl bg-zinc-100 px-3 py-1.5 text-xs leading-5 text-zinc-700">{t("alipayWechatHint")}</p>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="w-46">
+        <a href={ALIPAY_QR_SRC} target="_blank" rel="noopener" aria-label={t("alipayEnlarge")} onClick={trackClick} className="block">
+          {image}
+        </a>
+      </div>
+      <p className="text-xs text-zinc-500">{t("alipayDesktopHint")}</p>
+    </>
+  );
+}
+
+function WechatPanel({ mode }: { mode: SupportDeviceMode }) {
   const t = useTranslations("Support");
   const image = (
     <Image
@@ -119,7 +215,8 @@ function WechatPanel({ mode }: { mode: WechatMode }) {
   );
 }
 
-const CHANNEL_PANELS: Record<DonationChannel, (props: { mode: WechatMode }) => React.ReactNode> = {
+const CHANNEL_PANELS: Record<DonationChannel, (props: { mode: SupportDeviceMode }) => React.ReactNode> = {
+  alipay: AlipayPanel,
   kofi: KofiPanel,
   wechat: WechatPanel,
 };
@@ -143,24 +240,30 @@ async function shareSite(url: string, text: string, copiedLabel: string) {
   }
 }
 
-/** The ways to support Atlens: a tab per tipping channel, this locale's usual one first and open, then free ways to help. */
+/** The ways to support Atlens: a tab per tipping channel, this visitor's likeliest first and open, then free ways to help. */
 export default function SupportPanel({ className }: { className?: string }) {
   const t = useTranslations("Support");
   const locale = useLocale();
-  const channels = donationChannels(locale);
-  const mode = useWechatMode();
+  const mode = useSupportDeviceMode();
+  const channels = donationChannels(locale, mode);
+  // Until a tab is picked, follow the first channel: it changes when hydration learns the device.
+  const [pickedChannel, setPickedChannel] = useState<DonationChannel | null>(null);
+  const channelLabels: Record<DonationChannel, string> = { alipay: t("alipayTitle"), wechat: t("wechatTitle"), kofi: "Ko-fi" };
   return (
     <div className={cn("flex flex-col gap-4", className)}>
       <p className="text-sm leading-relaxed text-zinc-500">{t("body")}</p>
       <Tabs.Root
-        defaultValue={channels[0]}
-        onValueChange={(channel) => track("support_channel", { channel: String(channel), action: "switched", device: mode })}
+        value={pickedChannel ?? channels[0]}
+        onValueChange={(channel: DonationChannel) => {
+          setPickedChannel(channel);
+          track("support_channel", { channel, action: "switched", device: mode });
+        }}
       >
         <Tabs.List className={SEGMENTED_LIST_CLS}>
           <Tabs.Indicator className={SEGMENTED_INDICATOR_CLS} />
           {channels.map((channel) => (
-            <Tabs.Tab key={channel} value={channel} className={SEGMENTED_TAB_CLS}>
-              {channel === "wechat" ? t("wechatTitle") : "Ko-fi"}
+            <Tabs.Tab key={channel} value={channel} className={cn(SEGMENTED_TAB_CLS, "whitespace-nowrap max-sm:px-2 max-sm:text-[13px]")}>
+              {channelLabels[channel]}
             </Tabs.Tab>
           ))}
         </Tabs.List>

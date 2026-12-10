@@ -92,11 +92,12 @@ function priceSources(locale: string): string[] {
 
 function commercialTies(locale: string): string[] {
   const m = MESSAGES[locale];
-  const channels = donationChannels(locale).map((channel) => (channel === "wechat" ? m.Support.wechatTitle : "Ko-fi"));
+  const names = { alipay: m.Support.alipayTitle, wechat: m.Support.wechatTitle, kofi: "Ko-fi" };
+  const channels = donationChannels(locale).map((channel) => names[channel]);
   return [
     withLinks(
       locale,
-      `Visitors who want to support Atlens can tip with ${channels.join(" or ")}, from "${m.Nav.support}" in the site menu or the "${m.About.supportTitle}" section of the "${m.Nav.about}" page.`,
+      `Visitors who want to support Atlens can tip with ${channels.slice(0, -1).join(", ")} or ${channels.at(-1)}, from the "${m.Nav.supportShort}" button in the site header, "${m.Nav.support}" in the site menu or the "${m.About.supportTitle}" section of the "${m.Nav.about}" page.`,
       ["page:aboutSupport"],
     ),
     `Store links on this site: ${isPurchaseLocale(locale) ? en.Purchase.disclosureDetail : en.Purchase.disclosureNoAffiliate}`,

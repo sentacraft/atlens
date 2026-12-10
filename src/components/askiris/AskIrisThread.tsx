@@ -17,6 +17,7 @@ import LensTable from "@/components/askiris/LensTable";
 import LensImageBlock from "@/components/askiris/LensImageBlock";
 import type { LensDetailDisplayImage } from "@/lib/ai/lens-detail-images";
 import ResponseFeedback from "@/components/askiris/ResponseFeedback";
+import { useIrisTurnsSupport } from "@/components/askiris/IrisTurnsSupport";
 import FeedbackCard from "@/components/feedback/FeedbackCard";
 import type { FeedbackDraft } from "@/lib/feedback/feedback-draft";
 import ChoiceCard from "@/components/askiris/ChoiceCard";
@@ -314,22 +315,30 @@ export default function AskIrisThread({
   const targets = useChatLinkTargets();
   const activeKey = useHeldKey(activityKey(messages, busy, debug));
   const activity = activeKey ? t(activeKey) : null;
+  const latestId = messages[messages.length - 1]?.id;
+  // A reply that finished: it can be rated, and it counts toward the support card.
+  const isCompletedReply = (message: AskIrisUIMessage) =>
+    message.role !== "user" &&
+    Boolean(message.metadata?.turnId) &&
+    !((busy || failed) && message.id === latestId) &&
+    !message.parts.some(isAwaitingUserToolPart);
+  const completedReplies = messages.filter(isCompletedReply);
+  const support = useIrisTurnsSupport(!busy && completedReplies.length >= 2);
+  const supportAfterId = completedReplies.at(-1)?.id;
 
   return (
     <>
       {messages.map((message, index) => {
         const isUser = message.role === "user";
         const citations = isUser ? null : messageCitations(messages, index);
-        const turnId = isUser ? null : (message.metadata?.turnId ?? null);
-        const isLatest = message.id === messages[messages.length - 1]?.id;
+        const isLatest = message.id === latestId;
         const isStreamingResponse = busy && isLatest;
         const isFailedResponse = failed && isLatest;
-        const awaitingUser = message.parts.some(isAwaitingUserToolPart);
         const hasCatalog = citations ? usedCatalog(message) : false;
         const showSources = Boolean(
           citations && !isStreamingResponse && !isFailedResponse && (citations.list.length > 0 || hasCatalog),
         );
-        const showFeedback = Boolean(!isUser && turnId && !isStreamingResponse && !isFailedResponse && !awaitingUser);
+        const showFeedback = isCompletedReply(message);
         const modelLabel = !isUser && !isStreamingResponse && !isFailedResponse ? (message.metadata?.model ?? null) : null;
         const rawActions: ReplyAction[] = [];
         const canResolve = targets
@@ -392,6 +401,7 @@ export default function AskIrisThread({
               <div className="mt-2.5 flex w-full flex-col gap-2.5 border-t border-zinc-100 px-1 pt-2.5">
                 {showSources && citations ? <SourceList list={citations.list} catalog={hasCatalog} /> : null}
                 {showFeedback ? <ResponseFeedback responseMessageId={message.id} /> : null}
+                {message.id === supportAfterId ? support : null}
                 {modelLabel ? <span className="font-mono text-[10px] text-zinc-400">{modelLabel}</span> : null}
               </div>
             ) : null}

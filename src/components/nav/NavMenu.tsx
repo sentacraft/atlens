@@ -179,7 +179,6 @@ function NavMenuItems({
       <MenuItem
         render={<a href={SITE.repoUrl} target="_blank" rel="noopener noreferrer" />}
         onClick={() => trackMenu("github")}
-        className="sm:hidden"
       >
         <GitHubMark size={16} className="shrink-0" />
         GitHub
