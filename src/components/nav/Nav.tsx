@@ -15,13 +15,13 @@ import MountSwitcher from "@/components/mount/MountSwitcher";
 import FeedbackDialog from "@/components/feedback/FeedbackDialog";
 import { createFeedbackDraft } from "@/lib/feedback/feedback-draft";
 import { useFeedback } from "@/lib/feedback/use-feedback";
-import GitHubMark from "@/components/logos/GitHubMark";
 import NavMenu from "@/components/nav/NavMenu";
 import TabBar from "@/components/nav/TabBar";
 import { useIris } from "@/context/IrisPanelProvider";
+import { useSupportDialog } from "@/context/SupportDialogProvider";
 import AiTag from "@/components/iris/AiTag";
-import { SITE } from "@/config/site";
-import { PAGE_GUTTER_CLS } from "@/config/ui-tokens";
+import { Heart } from "lucide-react";
+import { PAGE_GUTTER_CLS, SUPPORT_HEART_CLS } from "@/config/ui-tokens";
 
 export default function Nav() {
   const t = useTranslations("Nav");
@@ -30,6 +30,7 @@ export default function Nav() {
   const { navLocked, lockNav, setNavHidden } = useNav();
   const { openIris, closeIris, irisShown } = useIris();
   const isPwa = usePwa();
+  const openSupport = useSupportDialog();
   const [scrolledDown, setScrolledDown] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackSeed, setFeedbackSeed] = useState(() => createFeedbackDraft({ type: "general" }));
@@ -127,17 +128,17 @@ export default function Nav() {
           <Link href={chartsHref} onClick={() => trackBar("charts")} className={cn(linkCls(section === "charts"), "hidden whitespace-nowrap sm:inline")}>
             {t("charts")}
           </Link>
-          <a
-            href={SITE.repoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t("starOnGitHub")}
-            onClick={() => trackBar("github")}
-            className={cn(linkCls(false), "hidden items-center gap-1.5 whitespace-nowrap sm:inline-flex")}
+          <button
+            type="button"
+            onClick={() => {
+              trackBar("support");
+              openSupport("nav");
+            }}
+            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-zinc-100 px-2.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200/70 sm:h-8 sm:px-3 sm:text-[13px]"
           >
-            <GitHubMark size={15} />
-            {t("github")}
-          </a>
+            <Heart className={cn("size-3.5", SUPPORT_HEART_CLS)} aria-hidden="true" />
+            {t("supportShort")}
+          </button>
           <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-zinc-200 sm:block" />
           <button
             type="button"

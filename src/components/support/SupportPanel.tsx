@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { withSource } from "@/lib/url/source";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,18 +12,23 @@ import { SITE } from "@/config/site";
 import { useIsMobileDevice, useIsWeChatBrowser } from "@/hooks/useViewport";
 import { track } from "@/lib/analytics/analytics";
 import { saveImage } from "@/lib/share-image";
-import { donationChannels, KOFI_URL, WECHAT_QR_SRC, type DonationChannel } from "@/lib/support";
+import {
+  ALIPAY_QR_SRC,
+  alipayLaunchUrl,
+  donationChannels,
+  KOFI_URL,
+  WECHAT_QR_SRC,
+  type DonationChannel,
+  type SupportDeviceMode,
+} from "@/lib/support";
 import { cn } from "@/lib/utils";
 
-// Both panels share one height so switching tabs does not move the rest of the dialog; on a phone
-// the WeChat panel carries a line of instructions below the code.
-const CHANNEL_PANEL_CLS = "flex flex-col items-center justify-center gap-4 text-center outline-none";
-const CHANNEL_PANEL_HEIGHT_CLS = { desktop: "min-h-64", phone: "min-h-72", wechat: "min-h-72" } as const;
+// Every panel shares one height so switching tabs does not move the rest of the dialog; on a phone
+// the panels carry instructions around the code.
+const CHANNEL_PANEL_CLS = "flex flex-col items-center justify-center gap-4 py-4 text-center outline-none";
+const CHANNEL_PANEL_HEIGHT_CLS: Record<SupportDeviceMode, string> = { desktop: "min-h-72", phone: "min-h-76", wechat: "min-h-84" };
 
-/** How a WeChat code can be used here: scanned from another phone, saved and scanned from the album, or pressed in WeChat. */
-type WechatMode = keyof typeof CHANNEL_PANEL_HEIGHT_CLS;
-
-function useWechatMode(): WechatMode {
+function useSupportDeviceMode(): SupportDeviceMode {
   const mobile = useIsMobileDevice();
   const wechat = useIsWeChatBrowser();
   if (!mobile) {
@@ -43,7 +49,18 @@ function KofiMark() {
   );
 }
 
-function KofiPanel({ mode }: { mode: WechatMode }) {
+function AlipayMark() {
+  return (
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M16.076 13.732a19.299 19.299 0 0 0 2.003-5.045h-4.731V6.988h5.795V6.04h-5.795V3.207h-2.365c-.415 0-.415.408-.415.408V6.04H4.707v.948h5.861v1.699H5.729v.948h9.386a16.63 16.63 0 0 1-1.352 3.294c-3.045-1.002-6.295-1.814-8.337-1.314-1.305.321-2.146.893-2.641 1.493-2.267 2.751-.641 6.929 4.147 6.929 2.831 0 5.559-1.574 7.673-4.168C17.758 17.381 24 19.976 24 19.976v.157a3.837 3.837 0 0 1-3.843 3.833H3.845A3.839 3.839 0 0 1 0 20.132V3.868A3.838 3.838 0 0 1 3.845.034h16.312A3.837 3.837 0 0 1 24 3.868v12.409s-.784-.062-4.24-1.216c-.96-.321-2.249-.811-3.684-1.329zm-10.242-.698c-.6.059-1.725.324-2.341.866-1.845 1.604-.741 4.537 2.993 4.537 2.17 0 4.339-1.384 6.042-3.599-2.424-1.179-4.476-2.022-6.694-1.804z"
+        fill="#1677FF"
+      />
+    </svg>
+  );
+}
+
+function KofiPanel({ mode }: { mode: SupportDeviceMode }) {
   const t = useTranslations("Support");
   return (
     <>
@@ -63,7 +80,77 @@ function KofiPanel({ mode }: { mode: WechatMode }) {
   );
 }
 
-function WechatPanel({ mode }: { mode: WechatMode }) {
+function AlipayPanel({ mode }: { mode: SupportDeviceMode }) {
+  const t = useTranslations("Support");
+  const trackClick = () => track("support_channel", { channel: "alipay", action: "clicked", device: mode });
+  if (mode === "phone") {
+    return (
+      <>
+        <AlipayMark />
+        <a
+          href={alipayLaunchUrl()}
+          onClick={trackClick}
+          className={cn(ACTION_PRIMARY_CLS, "inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg px-5 text-sm font-medium")}
+        >
+          {t("alipayLaunchButton")}
+          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+        </a>
+        {/* A page cannot tell whether the app opened, so the code stays at hand. */}
+        <div className="flex w-full items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-left">
+          <Image
+            src={ALIPAY_QR_SRC}
+            alt={t("alipayQrAlt")}
+            width={523}
+            height={720}
+            sizes="54px"
+            className="h-18 w-auto shrink-0 rounded-lg border border-zinc-200"
+          />
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+            <p className="text-[11px] leading-snug text-zinc-500">{t("alipayFallbackHint")}</p>
+            <button
+              type="button"
+              onClick={() => {
+                trackClick();
+                saveImage(ALIPAY_QR_SRC, "atlens-alipay.png").catch(console.error);
+              }}
+              className={cn(ACTION_OUTLINE_CLS, "h-7 gap-1 rounded-full px-2.5 text-xs")}
+            >
+              <Download className="size-3.5" aria-hidden="true" />
+              {t("alipaySave")}
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
+  const image = (
+    <Image
+      src={ALIPAY_QR_SRC}
+      alt={t("alipayQrAlt")}
+      width={523}
+      height={720}
+      sizes={mode === "wechat" ? "168px" : "176px"}
+      className="h-auto w-full rounded-xl border border-zinc-200"
+    />
+  );
+  if (mode === "wechat") {
+    return (
+      <>
+        <div className="w-42">{image}</div>
+        <p className="rounded-xl bg-zinc-100 px-3 py-1.5 text-[13px] leading-5 text-zinc-700">{t("alipayWechatHint")}</p>
+      </>
+    );
+  }
+  return (
+    <div className="w-44">
+      <a href={ALIPAY_QR_SRC} target="_blank" rel="noopener" aria-label={t("alipayEnlarge")} onClick={trackClick} className="block">
+        {image}
+      </a>
+    </div>
+  );
+}
+
+function WechatPanel({ mode }: { mode: SupportDeviceMode }) {
   const t = useTranslations("Support");
   const image = (
     <Image
@@ -119,7 +206,8 @@ function WechatPanel({ mode }: { mode: WechatMode }) {
   );
 }
 
-const CHANNEL_PANELS: Record<DonationChannel, (props: { mode: WechatMode }) => React.ReactNode> = {
+const CHANNEL_PANELS: Record<DonationChannel, (props: { mode: SupportDeviceMode }) => React.ReactNode> = {
+  alipay: AlipayPanel,
   kofi: KofiPanel,
   wechat: WechatPanel,
 };
@@ -143,24 +231,30 @@ async function shareSite(url: string, text: string, copiedLabel: string) {
   }
 }
 
-/** The ways to support Atlens: a tab per tipping channel, this locale's usual one first and open, then free ways to help. */
+/** The ways to support Atlens: a tab per tipping channel, this visitor's likeliest first and open, then free ways to help. */
 export default function SupportPanel({ className }: { className?: string }) {
   const t = useTranslations("Support");
   const locale = useLocale();
-  const channels = donationChannels(locale);
-  const mode = useWechatMode();
+  const mode = useSupportDeviceMode();
+  const channels = donationChannels(locale, mode);
+  // Until a tab is picked, follow the first channel: it changes when hydration learns the device.
+  const [pickedChannel, setPickedChannel] = useState<DonationChannel | null>(null);
+  const channelLabels: Record<DonationChannel, string> = { alipay: t("alipayTitle"), wechat: t("wechatTitle"), kofi: "Ko-fi" };
   return (
     <div className={cn("flex flex-col gap-4", className)}>
       <p className="text-sm leading-relaxed text-zinc-500">{t("body")}</p>
       <Tabs.Root
-        defaultValue={channels[0]}
-        onValueChange={(channel) => track("support_channel", { channel: String(channel), action: "switched", device: mode })}
+        value={pickedChannel ?? channels[0]}
+        onValueChange={(channel: DonationChannel) => {
+          setPickedChannel(channel);
+          track("support_channel", { channel, action: "switched", device: mode });
+        }}
       >
         <Tabs.List className={SEGMENTED_LIST_CLS}>
           <Tabs.Indicator className={SEGMENTED_INDICATOR_CLS} />
           {channels.map((channel) => (
-            <Tabs.Tab key={channel} value={channel} className={SEGMENTED_TAB_CLS}>
-              {channel === "wechat" ? t("wechatTitle") : "Ko-fi"}
+            <Tabs.Tab key={channel} value={channel} className={cn(SEGMENTED_TAB_CLS, "whitespace-nowrap max-sm:px-2 max-sm:text-[13px]")}>
+              {channelLabels[channel]}
             </Tabs.Tab>
           ))}
         </Tabs.List>

@@ -22,7 +22,7 @@ export const HANDWRITTEN_FACTS: SiteFact[] = [
   {
     id: "author",
     topic: "project",
-    text: "Atlens is built and maintained by one independent developer, {About.authorName}, whose GitHub is linked at the top right of the site.",
+    text: "Atlens is built and maintained by one independent developer, {About.authorName}, whose GitHub is linked in the menu at the top right of the site.",
   },
   {
     id: "former-name",

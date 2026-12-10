@@ -287,6 +287,7 @@ export default function AskIrisChat({
   const renderMessages = useFixtureMessages(messages);
 
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const { canScrollUp, canScrollDown } = useScrollAffordance(scrollElement, [renderMessages]);
 
   const pinnedRef = useRef(true);
@@ -306,6 +307,20 @@ export default function AskIrisChat({
       scrollElement.scrollTo({ top: scrollElement.scrollHeight });
     }
   }, [renderMessages, scrollElement]);
+
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!scrollElement || !content || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const ro = new ResizeObserver(() => {
+      if (pinnedRef.current) {
+        scrollElement.scrollTo({ top: scrollElement.scrollHeight });
+      }
+    });
+    ro.observe(content);
+    return () => ro.disconnect();
+  }, [scrollElement]);
 
   useEffect(() => {
     pinnedRef.current = true;
@@ -481,32 +496,34 @@ export default function AskIrisChat({
           <div
             ref={setScrollElement}
             onScroll={handleScroll}
-            className="h-full space-y-4 overflow-y-auto pt-4 pr-3 pb-6 [scrollbar-width:thin] [scrollbar-color:rgb(212_212_216)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-300/70"
+            className="h-full overflow-y-auto pt-4 pr-3 pb-6 [scrollbar-width:thin] [scrollbar-color:rgb(212_212_216)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-300/70"
           >
-            <AskIrisThread
-              messages={renderMessages}
-              debug={debug}
-              busy={isBusy}
-              failed={status === "error"}
-              onExpand={
-                shell.variant === "panel" && shell.layout === "side" && !shell.expanded
-                  ? () => shell.onExpandedChange(true)
-                  : undefined
-              }
-              cards={{
-                lenses,
-                answerGear: (toolCallId, output) =>
-                  void addToolOutput({ tool: ASK_FOR_GEAR, toolCallId, output, options: { body: turnBody() } }),
-                answerChoices: (toolCallId, output) =>
-                  void addToolOutput({ tool: ASK_CHOICES, toolCallId, output, options: { body: turnBody() } }),
-                answerApproval: (id, approved) => completeApproval(chat, id, approved, turnBody()),
-                signInReturnTo: () =>
-                  shell.variant === "page" ? window.location.href : panelReturnUrl(conversationId),
-              }}
-            />
-            {chatError && (
-              <AskIrisError error={chatError} onRetry={() => void retryChat(chat, turnBody())} />
-            )}
+            <div ref={contentRef} className="space-y-4">
+              <AskIrisThread
+                messages={renderMessages}
+                debug={debug}
+                busy={isBusy}
+                failed={status === "error"}
+                onExpand={
+                  shell.variant === "panel" && shell.layout === "side" && !shell.expanded
+                    ? () => shell.onExpandedChange(true)
+                    : undefined
+                }
+                cards={{
+                  lenses,
+                  answerGear: (toolCallId, output) =>
+                    void addToolOutput({ tool: ASK_FOR_GEAR, toolCallId, output, options: { body: turnBody() } }),
+                  answerChoices: (toolCallId, output) =>
+                    void addToolOutput({ tool: ASK_CHOICES, toolCallId, output, options: { body: turnBody() } }),
+                  answerApproval: (id, approved) => completeApproval(chat, id, approved, turnBody()),
+                  signInReturnTo: () =>
+                    shell.variant === "page" ? window.location.href : panelReturnUrl(conversationId),
+                }}
+              />
+              {chatError && (
+                <AskIrisError error={chatError} onRetry={() => void retryChat(chat, turnBody())} />
+              )}
+            </div>
           </div>
           <div
             aria-hidden

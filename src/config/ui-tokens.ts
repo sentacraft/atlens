@@ -244,3 +244,5 @@ export const OWNED_MARK_DOT_CLS =
 export const OWNED_MARK_INLINE_CLS =
   "inline-flex h-[18px] shrink-0 items-center gap-[3px] rounded-md border border-zinc-300 bg-white px-1.5 " +
   "text-[10px] leading-none font-semibold whitespace-nowrap text-zinc-900";
+
+export const SUPPORT_HEART_CLS = "text-rose-500";

@@ -10,7 +10,7 @@ import { resolveAnalyticsRange } from "@/lib/url/admin-analytics";
 export const dynamic = "force-dynamic";
 
 /** The entries that also show a prompt on their own; the prompt's name is the entry's. */
-const PROMPTED = new Set<string>(["revisit", "poster_toast", "iris_helpful"]);
+const PROMPTED = new Set<string>(["revisit", "deep_browse", "poster_toast", "iris_turns", "iris_helpful"]);
 
 export default async function AnalyticsSupportPage({
   searchParams,
@@ -84,9 +84,9 @@ export default async function AnalyticsSupportPage({
       >
         <Funnel steps={funnel} unit="Unique visitors" nested previous={null} />
         <p className="mt-3 text-xs text-zinc-500">
-          Clicking through is pressing Ko-fi&apos;s button, or saving or enlarging the WeChat code. Visitors who click on the About
-          page without opening the dialog are not in this funnel; the Channels card counts them. Scanning a code from another
-          screen is not visible to the site, so WeChat tips are undercounted.
+          Clicking through is pressing Ko-fi&apos;s or Alipay&apos;s button, or saving or enlarging a tip code. Visitors who click on
+          the About page without opening the dialog are not in this funnel; the Channels card counts them. Scanning a code from
+          another screen is not visible to the site, so WeChat and Alipay tips are undercounted.
         </p>
       </Card>
       <Card
@@ -98,8 +98,8 @@ export default async function AnalyticsSupportPage({
             <EventDefinitions event="support_open" fields={["entry"]} />
             <EventDefinitions event="support_prompt" fields={["prompt", "action"]} />
             <p>
-              Only the three prompts that appear on their own have a Shown count. For the menu, the page-end line and the Iris
-              limit card, compare Opened with the page views of that place.
+              Only the prompts that appear on their own have a Shown count. For the other entries, compare Dialog opens with the
+              page views of that place.
             </p>
           </div>
         }
@@ -117,14 +117,14 @@ export default async function AnalyticsSupportPage({
       </Card>
       <Card
         title="Channels"
-        subtitle="Switches to the other tab and clicks, by channel"
+        subtitle="Switches to another tab and clicks, by channel"
         info={<EventDefinitions event="support_channel" fields={["channel", "action"]} />}
       >
         <BreakdownTree nodes={channels} unit="Actions" />
       </Card>
       <Card
         title="Devices"
-        subtitle="By how a WeChat code can be used on the device, then by channel"
+        subtitle="By how a tip code can be used on the device, then by channel"
         info={<EventDefinitions event="support_channel" fields={["device"]} />}
       >
         <BreakdownTree nodes={devices} unit="Actions" />

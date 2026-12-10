@@ -3,17 +3,17 @@
 import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { Heart, ThumbsDown, ThumbsUp } from "lucide-react";
 import ToggleChipGroup from "@/components/ui/toggle-chip-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogCancel, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import type { AskIrisResponseFeedbackInput } from "@/lib/askiris/response-feedback-contract";
 import { postResponseFeedback } from "@/lib/askiris/response-feedback-client";
-import { CHIP_BASE_CLS, CHIP_IDLE_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
+import { CHIP_BASE_CLS, CHIP_IDLE_CLS, SUPPORT_HEART_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/analytics";
-import { browserPromptStore, claimPrompt } from "@/lib/support-prompts";
+import { browserPromptStore, claimPrompt, recordSupportAction } from "@/lib/support-prompts";
 import { useSupportDialog } from "@/context/SupportDialogProvider";
 
 type Rating = AskIrisResponseFeedbackInput["rating"];
@@ -116,11 +116,13 @@ export default function ResponseFeedback({ responseMessageId }: { responseMessag
               <button
                 type="button"
                 onClick={() => {
+                  recordSupportAction(browserPromptStore(), "opened");
                   track("support_prompt", { prompt: "iris_helpful", action: "opened" });
                   openSupport("iris_helpful");
                 }}
                 className={cn(TEXT_LINK_CLS, "underline-offset-2")}
               >
+                <Heart className={cn("mr-1 inline-block size-3.5 align-[-2px]", SUPPORT_HEART_CLS)} aria-hidden="true" />
                 {chunks}
               </button>
             ),

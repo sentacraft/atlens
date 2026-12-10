@@ -5,8 +5,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RevisitPrompt from "../RevisitPrompt";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-vi.mock("@/context/SupportDialogProvider", () => ({ useSupportDialog: () => vi.fn() }));
-vi.mock("@/lib/analytics/analytics", () => ({ track: vi.fn() }));
+const openSupport = vi.hoisted(() => vi.fn());
+vi.mock("@/context/SupportDialogProvider", () => ({ useSupportDialog: () => openSupport }));
+const track = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics/analytics", () => ({ track }));
+const route = vi.hoisted(() => ({ pathname: "/" }));
+vi.mock("@/i18n/navigation", () => ({ usePathname: () => route.pathname }));
 
 const auth = vi.hoisted(() => ({ account: undefined as { id: string } | undefined }));
 vi.mock("@/lib/auth-client", () => ({
@@ -35,71 +39,182 @@ function memoryStorage(entries: Record<string, string> = {}) {
   };
 }
 
-/** Two earlier visit days, so today's makes the third. */
+/** One earlier visit day, so today's makes the second. */
 function returningVisitor(extra: Record<string, string> = {}) {
   const today = new Date();
   const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-  return memoryStorage({ atlens_visit_days: JSON.stringify([midnight - 2 * DAY, midnight - DAY]), ...extra });
+  return memoryStorage({ atlens_visit_days: JSON.stringify([midnight - DAY]), ...extra });
 }
 
-async function renderPrompt() {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <RevisitPrompt />
-    </QueryClientProvider>,
-  );
+async function advance(ms: number) {
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(ms);
   });
 }
 
+function renderPrompt() {
+  const client = new QueryClient();
+  const tree = () => (
+    <QueryClientProvider client={client}>
+      <RevisitPrompt />
+    </QueryClientProvider>
+  );
+  const view = render(tree());
+  return {
+    async visit(pathname: string) {
+      route.pathname = pathname;
+      view.rerender(tree());
+      await advance(0);
+    },
+  };
+}
+
+const card = (title: "revisitTitle" | "deepBrowseTitle" = "revisitTitle") => screen.queryByRole("heading", { name: title });
+
 beforeEach(() => {
   vi.useFakeTimers();
+  route.pathname = "/";
   auth.account = undefined;
   settings.respondedAt = null;
-  settings.patch.mockReset().mockResolvedValue({ defaultMount: "X", locale: null, supportPromptRespondedAt: 1 });
+  settings.patch.mockReset().mockImplementation(async () => ({ defaultMount: "X", locale: null, supportPromptRespondedAt: Date.now() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("sessionStorage", memoryStorage());
 });
 
 afterEach(() => {
   cleanup();
+  openSupport.mockClear();
+  track.mockClear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
-describe("RevisitPrompt", () => {
-  it("shows a guest on their third visit day", async () => {
+describe("RevisitPrompt on a returning visit", () => {
+  it("shows a guest on their second visit day, and records it", async () => {
     vi.stubGlobal("localStorage", returningVisitor());
-    await renderPrompt();
-    expect(screen.getByRole("heading", { name: "revisitTitle" })).toBeInTheDocument();
+    renderPrompt();
+    await advance(5000);
+
+    expect(card()).toBeInTheDocument();
+    expect(track).toHaveBeenCalledWith("support_prompt", { prompt: "revisit", action: "shown" });
   });
 
-  it("stays hidden for an account that finished it on another device", async () => {
+  it("stays hidden on a first visit", async () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    renderPrompt();
+    await advance(20_000);
+
+    expect(card()).toBeNull();
+  });
+
+  it.each([
+    ["a prompt was shown within a day", "atlens_support_last_shown_at", DAY / 2],
+    ["one was dismissed within 14 days", "atlens_support_last_dismissed_at", 13 * DAY],
+    ["support was opened from one within 60 days", "atlens_support_last_opened_at", 59 * DAY],
+  ])("stays hidden when %s", async (_case, key, age) => {
+    vi.stubGlobal("localStorage", returningVisitor({ [key]: String(Date.now() - age) }));
+    renderPrompt();
+    await advance(5000);
+
+    expect(card()).toBeNull();
+  });
+
+  it("opens support from its button", async () => {
+    vi.stubGlobal("localStorage", returningVisitor());
+    renderPrompt();
+    await advance(5000);
+
+    fireEvent.click(screen.getByRole("button", { name: "revisitSupport" }));
+
+    expect(openSupport).toHaveBeenCalledWith("revisit");
+    expect(card()).toBeNull();
+  });
+});
+
+describe("RevisitPrompt while browsing", () => {
+  it("shows after three different lens pages", async () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    const page = renderPrompt();
+
+    await page.visit("/lenses/x/a");
+    await page.visit("/lenses/x/b");
+    await advance(2000);
+    expect(card("deepBrowseTitle")).toBeNull();
+
+    await page.visit("/lenses/x/c");
+    await advance(1500);
+
+    expect(card("deepBrowseTitle")).toBeInTheDocument();
+    expect(track).toHaveBeenCalledWith("support_prompt", { prompt: "deep_browse", action: "shown" });
+  });
+
+  it("shows after 15 seconds on a comparison", async () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    route.pathname = "/lenses/x/compare";
+    renderPrompt();
+
+    await advance(14_000);
+    expect(card("deepBrowseTitle")).toBeNull();
+    await advance(1000);
+
+    expect(card("deepBrowseTitle")).toBeInTheDocument();
+  });
+
+  it("does not show to a visitor who left the comparison sooner", async () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    route.pathname = "/lenses/x/compare";
+    const page = renderPrompt();
+
+    await advance(10_000);
+    await page.visit("/about");
+    await advance(10_000);
+
+    expect(card("deepBrowseTitle")).toBeNull();
+  });
+});
+
+describe("RevisitPrompt for an account", () => {
+  beforeEach(() => {
+    auth.account = { id: "u1" };
+  });
+
+  it("stays hidden for one that finished it on another device within 60 days", async () => {
     const storage = returningVisitor();
     vi.stubGlobal("localStorage", storage);
-    auth.account = { id: "u1" };
-    settings.respondedAt = 1234;
-    await renderPrompt();
+    settings.respondedAt = Date.now() - 30 * DAY;
+    renderPrompt();
+    await advance(5000);
 
-    expect(screen.queryByRole("heading", { name: "revisitTitle" })).toBeNull();
-    expect(storage.data.get("atlens_support_revisit_done")).toBe("1234");
+    expect(card()).toBeNull();
+    expect(storage.data.get("atlens_support_revisit_done")).toBe(String(settings.respondedAt));
+    expect(settings.patch).not.toHaveBeenCalled();
+  });
+
+  it("asks again once 60 days have passed", async () => {
+    vi.stubGlobal("localStorage", returningVisitor());
+    settings.respondedAt = Date.now() - 61 * DAY;
+    renderPrompt();
+    await advance(5000);
+
+    expect(card()).toBeInTheDocument();
   });
 
   it("records on the account when a signed-in visitor closes it", async () => {
     vi.stubGlobal("localStorage", returningVisitor());
-    auth.account = { id: "u1" };
-    await renderPrompt();
+    renderPrompt();
+    await advance(5000);
 
     fireEvent.click(screen.getByRole("button", { name: "revisitLater" }));
+
     expect(settings.patch).toHaveBeenCalledWith({ supportPromptResponded: true });
   });
 
   it("carries a close from before sign-in over to the account", async () => {
     vi.stubGlobal("localStorage", returningVisitor({ atlens_support_revisit_done: "1" }));
-    auth.account = { id: "u1" };
-    await renderPrompt();
+    renderPrompt();
+    await advance(5000);
 
     expect(settings.patch).toHaveBeenCalledWith({ supportPromptResponded: true });
-    expect(screen.queryByRole("heading", { name: "revisitTitle" })).toBeNull();
+    expect(card()).toBeNull();
   });
 });

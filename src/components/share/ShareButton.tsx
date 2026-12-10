@@ -16,7 +16,7 @@ import { useShareCapabilities } from "@/hooks/useShareCapabilities";
 import { useLightbox } from "@/hooks/useLightbox";
 import { LightboxDialog } from "./LightboxDialog";
 import { useSupportDialog } from "@/context/SupportDialogProvider";
-import { browserPromptStore, claimPrompt } from "@/lib/support-prompts";
+import { browserPromptStore, claimPrompt, recordSupportAction } from "@/lib/support-prompts";
 import { aboutPath } from "@/lib/url/routes";
 import { withSource } from "@/lib/url/source";
 
@@ -134,6 +134,7 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
         action: {
           label: tSupport("posterAction"),
           onClick: () => {
+            recordSupportAction(browserPromptStore(), "opened");
             track("support_prompt", { prompt: "poster_toast", action: "opened" });
             openSupport("poster_toast");
           },
