@@ -1240,7 +1240,7 @@
     "alipayLaunchButton": "Support with Alipay",
     "alipayFallbackHint": "Didn’t open? Save the code and scan it in Alipay.",
     "alipaySave": "Save QR code",
-    "alipayWechatHint": "WeChat blocks launching Alipay directly. Save the code to scan in Alipay, or open this page in your browser.",
+    "alipayWechatHint": "Press and hold to save the code, then scan it in Alipay.",
     "kofiBody": "Ko-fi takes Apple Pay, cards, PayPal, and Venmo — no account needed.",
     "kofiButton": "Support on Ko-fi",
     "wechatTitle": "WeChat Pay",

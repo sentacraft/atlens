@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 // Every panel shares one height so switching tabs does not move the rest of the dialog; on a phone
 // the panels carry instructions around the code.
 const CHANNEL_PANEL_CLS = "flex flex-col items-center justify-center gap-4 py-4 text-center outline-none";
-const CHANNEL_PANEL_HEIGHT_CLS: Record<SupportDeviceMode, string> = { desktop: "min-h-72", phone: "min-h-76", wechat: "min-h-80" };
+const CHANNEL_PANEL_HEIGHT_CLS: Record<SupportDeviceMode, string> = { desktop: "min-h-72", phone: "min-h-76", wechat: "min-h-84" };
 
 function useSupportDeviceMode(): SupportDeviceMode {
   const mobile = useIsMobileDevice();
@@ -129,15 +129,15 @@ function AlipayPanel({ mode }: { mode: SupportDeviceMode }) {
       alt={t("alipayQrAlt")}
       width={523}
       height={720}
-      sizes={mode === "wechat" ? "160px" : "176px"}
+      sizes={mode === "wechat" ? "168px" : "176px"}
       className="h-auto w-full rounded-xl border border-zinc-200"
     />
   );
   if (mode === "wechat") {
     return (
       <>
-        <div className="w-40">{image}</div>
-        <p className="rounded-xl bg-zinc-100 px-3 py-1.5 text-xs leading-5 text-zinc-700">{t("alipayWechatHint")}</p>
+        <div className="w-42">{image}</div>
+        <p className="rounded-xl bg-zinc-100 px-3 py-1.5 text-[13px] leading-5 text-zinc-700">{t("alipayWechatHint")}</p>
       </>
     );
   }

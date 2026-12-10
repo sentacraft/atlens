@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Heart, X } from "lucide-react";
 import { usePathname } from "@/i18n/navigation";
 import { useSupportDialog } from "@/context/SupportDialogProvider";
-import { ACTION_PRIMARY_CLS, ACTION_QUIET_CLS, ICON_CLOSE_BTN_CLS } from "@/config/ui-tokens";
+import { ACTION_PRIMARY_CLS, ACTION_QUIET_CLS, ICON_CLOSE_BTN_CLS, SUPPORT_HEART_CLS } from "@/config/ui-tokens";
 import { Z } from "@/config/ui";
 import { track } from "@/lib/analytics/analytics";
 import { accountUser, authClient } from "@/lib/auth-client";
@@ -173,7 +173,7 @@ export default function RevisitPrompt() {
     >
       <div className="flex items-start gap-3">
         <span className="hidden size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 sm:inline-flex">
-          <Heart className="size-4 fill-rose-500 text-rose-500" aria-hidden="true" />
+          <Heart className={cn("size-4", SUPPORT_HEART_CLS)} aria-hidden="true" />
         </span>
         <div className="flex flex-1 flex-col gap-1">
           <h2 id="revisit-prompt-title" className="text-sm font-semibold text-zinc-900">

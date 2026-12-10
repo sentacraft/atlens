@@ -21,7 +21,7 @@ import { useIris } from "@/context/IrisPanelProvider";
 import { useSupportDialog } from "@/context/SupportDialogProvider";
 import AiTag from "@/components/iris/AiTag";
 import { Heart } from "lucide-react";
-import { PAGE_GUTTER_CLS } from "@/config/ui-tokens";
+import { PAGE_GUTTER_CLS, SUPPORT_HEART_CLS } from "@/config/ui-tokens";
 
 export default function Nav() {
   const t = useTranslations("Nav");
@@ -136,7 +136,7 @@ export default function Nav() {
             }}
             className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-zinc-100 px-2.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200/70 sm:h-8 sm:px-3 sm:text-[13px]"
           >
-            <Heart className="size-3.5 fill-rose-500 text-rose-500" aria-hidden="true" />
+            <Heart className={cn("size-3.5", SUPPORT_HEART_CLS)} aria-hidden="true" />
             {t("supportShort")}
           </button>
           <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-zinc-200 sm:block" />

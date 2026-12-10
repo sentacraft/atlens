@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Heart, X } from "lucide-react";
 import { useSupportDialog } from "@/context/SupportDialogProvider";
-import { ACTION_PRIMARY_CLS, ICON_CLOSE_BTN_CLS } from "@/config/ui-tokens";
+import { ACTION_PRIMARY_CLS, ICON_CLOSE_BTN_CLS, SUPPORT_HEART_CLS } from "@/config/ui-tokens";
 import { track } from "@/lib/analytics/analytics";
 import { browserPromptStore, claimPrompt, recordSupportAction, type PromptAction } from "@/lib/support-prompts";
 import { cn } from "@/lib/utils";
@@ -40,7 +40,7 @@ export function useIrisTurnsSupport(eligible: boolean): ReactNode {
 
   return (
     <div className="mt-1 flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
-      <Heart className="mt-0.5 size-4 shrink-0 fill-rose-500 text-rose-500" aria-hidden="true" />
+      <Heart className={cn("mt-0.5 size-4 shrink-0", SUPPORT_HEART_CLS)} aria-hidden="true" />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         <p className="text-[12.5px] leading-relaxed text-zinc-700">{t("irisTurnsBody")}</p>
         <button

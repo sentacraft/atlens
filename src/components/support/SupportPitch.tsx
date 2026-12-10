@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Heart } from "lucide-react";
 import { useSupportDialog } from "@/context/SupportDialogProvider";
-import { ACTION_PRIMARY_CLS } from "@/config/ui-tokens";
+import { ACTION_PRIMARY_CLS, SUPPORT_HEART_CLS } from "@/config/ui-tokens";
 import type { SupportEntry } from "@/lib/support";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,7 @@ export default function SupportPitch({
   return (
     <div className={cn("flex flex-col items-start gap-2.5 text-left", className)}>
       <div className="flex items-start gap-2 text-sm font-semibold text-zinc-900">
-        <Heart className="mt-0.5 size-4 shrink-0 fill-rose-500 text-rose-500" aria-hidden="true" />
+        <Heart className={cn("mt-0.5 size-4 shrink-0", SUPPORT_HEART_CLS)} aria-hidden="true" />
         <p>{title}</p>
       </div>
       <p className="max-w-2xl text-[13px] leading-relaxed text-zinc-600">{body}</p>
