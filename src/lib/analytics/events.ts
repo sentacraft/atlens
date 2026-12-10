@@ -424,7 +424,6 @@ export const EVENT_DOCS: EventDocs = {
           poster_toast: { label: "Poster toast", description: "The button on the toast after saving or sharing a poster" },
           revisit: { label: "Returning visit", description: "The card shown to a visitor on their second day of visits; the third day before December 2026" },
           deep_browse: { label: "Deep browsing", description: "The card shown after several lens pages or a stay on a comparison" },
-          iris_bar: { label: "Iris top bar", description: "The heart button in Iris's top bar" },
           iris_turns: { label: "Iris, after a few turns", description: "The card under an Iris answer from the second one on" },
           iris_helpful: { label: "Iris, after Helpful", description: "The line under an Iris answer just rated helpful" },
           iris_limit: { label: "Iris, out of questions", description: "The card when an account or the whole site has used today's Iris questions" },

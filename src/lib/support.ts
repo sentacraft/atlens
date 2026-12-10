@@ -35,7 +35,6 @@ export const SUPPORT_ENTRIES = [
   "poster_toast",
   "revisit",
   "deep_browse",
-  "iris_bar",
   "iris_turns",
   "iris_helpful",
   "iris_limit",
