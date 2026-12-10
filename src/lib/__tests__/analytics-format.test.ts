@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 
 import {
+  aggregateExternalReferrers,
   aggregateFilterDimensions,
   formatFilterSnapshot,
+  parseExternalReferrer,
   topFilterSnapshots,
 } from "../analytics/format";
 
@@ -177,5 +179,76 @@ describe("topFilterSnapshots", () => {
     ];
 
     expect(topFilterSnapshots(rows, 1).map((r) => r.display)).toEqual(["Prime"]);
+  });
+});
+
+describe("parseExternalReferrer", () => {
+  it.each([
+    "",
+    "   ",
+    "not-a-url",
+    "ftp://example.com/",
+    "https://atlens.app/zh",
+    "http://atlens.app/en/lenses/x/browse",
+    "https://www.atlens.app/",
+    "https://localhost:3000/en",
+    "http://127.0.0.1:8787/",
+    "https://publish-123.workers.dev/en/recently-added",
+    "https://accounts.google.com/",
+  ])("drops empty, invalid, own-site, preview, local, and OAuth referrers: %j", (raw) => {
+    expect(parseExternalReferrer(raw)).toBeNull();
+  });
+
+  it("maps known search, AI, and social hosts cleanly and strips www from fallback domains", () => {
+    expect(parseExternalReferrer("https://cn.bing.com/")).toEqual({ source: "Bing", host: "cn.bing.com" });
+    expect(parseExternalReferrer("https://www.bing.com/")).toEqual({ source: "Bing", host: "www.bing.com" });
+    expect(parseExternalReferrer("https://noai.duckduckgo.com/")).toEqual({ source: "DuckDuckGo", host: "noai.duckduckgo.com" });
+    expect(parseExternalReferrer("https://www.google.co.jp/")).toEqual({ source: "Google", host: "www.google.co.jp" });
+    expect(parseExternalReferrer("https://chatgpt.com/")).toEqual({ source: "ChatGPT", host: "chatgpt.com" });
+    expect(parseExternalReferrer("https://weixin110.qq.com/")).toEqual({ source: "WeChat", host: "weixin110.qq.com" });
+    expect(parseExternalReferrer("https://github.com/sentacraft/atlens")).toEqual({ source: "GitHub", host: "github.com" });
+    expect(parseExternalReferrer("https://www.dpreview.com/forums/1")).toEqual({ source: "dpreview.com", host: "www.dpreview.com" });
+  });
+});
+
+describe("aggregateExternalReferrers", () => {
+  it("groups hosts under their source, keeps total before limit, and omits redundant single-host children", () => {
+    const result = aggregateExternalReferrers(
+      [
+        { referrer: "https://atlens.app/zh", n: 99 },
+        { referrer: "https://accounts.google.com/", n: 12 },
+        { referrer: "https://cn.bing.com/", n: 50 },
+        { referrer: "https://www.bing.com/", n: 20 },
+        { referrer: "https://weixin110.qq.com/", n: 15 },
+        { referrer: "https://dpreview.com/article", n: 8 },
+        { referrer: "https://duckduckgo.com/", n: 4 },
+      ],
+      3,
+    );
+
+    expect(result.total).toBe(97);
+    expect(result.nodes).toEqual([
+      {
+        value: "Bing",
+        label: "Bing",
+        count: 70,
+        children: [
+          { value: "cn.bing.com", label: "cn.bing.com", count: 50, children: [] },
+          { value: "www.bing.com", label: "www.bing.com", count: 20, children: [] },
+        ],
+      },
+      {
+        value: "WeChat",
+        label: "WeChat",
+        count: 15,
+        children: [{ value: "weixin110.qq.com", label: "weixin110.qq.com", count: 15, children: [] }],
+      },
+      {
+        value: "dpreview.com",
+        label: "dpreview.com",
+        count: 8,
+        children: [],
+      },
+    ]);
   });
 });
