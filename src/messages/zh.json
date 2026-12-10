@@ -1237,7 +1237,6 @@
     "alipayTitle": "支付宝",
     "alipayQrAlt": "支付宝收款码",
     "alipayEnlarge": "查看支付宝收款码大图",
-    "alipayLaunchHint": "点击直接唤起支付宝，免保存扫码（金额随意）",
     "alipayLaunchButton": "打开支付宝支持",
     "alipayFallbackHint": "未自动跳转？可保存收款码后用支付宝扫码",
     "alipaySave": "保存收款码",

@@ -1237,7 +1237,6 @@
     "alipayTitle": "Alipay",
     "alipayQrAlt": "Alipay tip QR code",
     "alipayEnlarge": "Open the Alipay code full size",
-    "alipayLaunchHint": "Opens Alipay directly — no need to save and scan.",
     "alipayLaunchButton": "Support with Alipay",
     "alipayFallbackHint": "Didn’t open? Save the code and scan it in Alipay.",
     "alipaySave": "Save QR code",

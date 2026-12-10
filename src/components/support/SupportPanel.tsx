@@ -49,17 +49,12 @@ function KofiMark() {
   );
 }
 
-// The glyph is Alipay's one-character logo, drawn as strokes so it does not depend on a CJK font.
 function AlipayMark() {
   return (
-    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <rect width="40" height="40" rx="9" fill="#1677ff" />
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M10.5 13h19M20 8v10M12.5 21h14.5c-2.8 5.8-8.6 9.8-17 11.5M14.5 23.5c3.4 4.6 8.8 7.6 16 9"
-        stroke="#fff"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M16.076 13.732a19.299 19.299 0 0 0 2.003-5.045h-4.731V6.988h5.795V6.04h-5.795V3.207h-2.365c-.415 0-.415.408-.415.408V6.04H4.707v.948h5.861v1.699H5.729v.948h9.386a16.63 16.63 0 0 1-1.352 3.294c-3.045-1.002-6.295-1.814-8.337-1.314-1.305.321-2.146.893-2.641 1.493-2.267 2.751-.641 6.929 4.147 6.929 2.831 0 5.559-1.574 7.673-4.168C17.758 17.381 24 19.976 24 19.976v.157a3.837 3.837 0 0 1-3.843 3.833H3.845A3.839 3.839 0 0 1 0 20.132V3.868A3.838 3.838 0 0 1 3.845.034h16.312A3.837 3.837 0 0 1 24 3.868v12.409s-.784-.062-4.24-1.216c-.96-.321-2.249-.811-3.684-1.329zm-10.242-.698c-.6.059-1.725.324-2.341.866-1.845 1.604-.741 4.537 2.993 4.537 2.17 0 4.339-1.384 6.042-3.599-2.424-1.179-4.476-2.022-6.694-1.804z"
+        fill="#1677FF"
       />
     </svg>
   );
@@ -92,7 +87,6 @@ function AlipayPanel({ mode }: { mode: SupportDeviceMode }) {
     return (
       <>
         <AlipayMark />
-        <p className="text-[13px] leading-relaxed text-zinc-600">{t("alipayLaunchHint")}</p>
         <a
           href={alipayLaunchUrl()}
           onClick={trackClick}
