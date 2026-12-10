@@ -1248,7 +1248,7 @@
     "wechatEnlarge": "查看微信赞赏码大图",
     "wechatSave": "保存",
     "wechatSaveHint": "保存后打开微信「扫一扫」，从相册选这张图",
-    "wechatPressHint": "长按赞赏码，选「识别图中的小程序码」",
+    "wechatPressHint": "长按赞赏码，选「识别图中的赞赏码」",
     "otherWays": "其他支持方式",
     "star": "Star on GitHub",
     "share": "分享给朋友",
