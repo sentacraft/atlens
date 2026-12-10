@@ -2,6 +2,7 @@ import "server-only";
 
 import { buildBreakdown, type BreakdownNode, type CountRow, type FunnelStep, type LabelFor } from "@/lib/analytics/breakdown";
 import { ASKIRIS_TURN_EVENT, EVENT_DOCS, SIGN_IN_COMPLETE_EVENT, valueLabel } from "@/lib/analytics/events";
+import { aggregateExternalReferrers } from "@/lib/analytics/format";
 import type { AnalyticsRange } from "@/lib/url/admin-analytics";
 
 /** A half-open time window in epoch milliseconds. */
@@ -751,4 +752,51 @@ export async function loadSessionSources(db: D1Database, window: TimeWindow): Pr
     byCountry: buildBreakdown(counted, ["country"], label),
     byNetwork: buildBreakdown(counted, ["network"], label),
   };
+}
+
+export interface ExternalReferrers {
+  sessions: number;
+  bySource: BreakdownNode[];
+}
+
+/** Sessions attributed to their earliest external `document.referrer` across page and lens views. */
+export async function loadExternalReferrers(db: D1Database, window: TimeWindow, limit = 20): Promise<ExternalReferrers> {
+  const counted = await rows<{ referrer: string | null; n: number }>(
+    db,
+    `SELECT ref AS referrer, COUNT(*) AS n
+     FROM (
+       SELECT
+         session_id,
+         json_extract(props, '$.referrer') AS ref,
+         ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY ts, id) AS rn
+       FROM event_sessions
+       WHERE ${IN_WINDOW}
+         AND event IN ('page_view', 'lens_view')
+         AND json_extract(props, '$.referrer') IS NOT NULL
+         AND json_extract(props, '$.referrer') != ''
+     )
+     WHERE rn = 1
+     GROUP BY ref`,
+    window.from,
+    window.to,
+  );
+  const { total, nodes } = aggregateExternalReferrers(counted, limit);
+  return { sessions: total, bySource: nodes };
+}
+
+/** Lens detail page views grouped by external `document.referrer` source. */
+export async function loadLensExternalReferrers(db: D1Database, window: TimeWindow, limit = 15): Promise<BreakdownNode[]> {
+  const counted = await rows<{ referrer: string | null; n: number }>(
+    db,
+    `SELECT json_extract(props, '$.referrer') AS referrer, SUM(weight) AS n
+     FROM events
+     WHERE ${IN_WINDOW}
+       AND event = 'lens_view'
+       AND json_extract(props, '$.referrer') IS NOT NULL
+       AND json_extract(props, '$.referrer') != ''
+     GROUP BY referrer`,
+    window.from,
+    window.to,
+  );
+  return aggregateExternalReferrers(counted, limit).nodes;
 }

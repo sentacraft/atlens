@@ -9,6 +9,7 @@ import {
   dashboardWindows,
   dayOf,
   loadDaily,
+  loadExternalReferrers,
   loadOverview,
   loadSessionFunnel,
   loadSessionSources,
@@ -28,7 +29,7 @@ export default async function AnalyticsOverviewPage({
   const events = getCloudflareContext().env.ANALYTICS_DB;
   const { current, previous } = await dashboardWindows(events, range);
 
-  const [overview, previousOverview, paddedDaily, funnel, previousFunnel, sources] = await Promise.all([
+  const [overview, previousOverview, paddedDaily, funnel, previousFunnel, sources, externalReferrers] = await Promise.all([
     loadOverview(events, current),
     previous ? loadOverview(events, previous) : null,
     // The days before the range warm up the trailing average, so it starts on the range's first day.
@@ -36,6 +37,7 @@ export default async function AnalyticsOverviewPage({
     loadSessionFunnel(events, current),
     previous ? loadSessionFunnel(events, previous) : null,
     loadSessionSources(events, current),
+    loadExternalReferrers(events, current),
   ]);
 
   const smooth = range !== "7d";
@@ -195,6 +197,30 @@ export default async function AnalyticsOverviewPage({
               <BreakdownTree nodes={sources.byNetwork} unit="Sessions" />
             </div>
           </div>
+        </Card>
+        <Card
+          title="External referrers"
+          subtitle={`${fmtCompact(externalReferrers.sessions)} sessions from external sites`}
+          className="lg:col-span-3"
+          info={
+            <Definitions
+              items={[
+                {
+                  term: "Session referrer",
+                  description:
+                    "The earliest external document.referrer recorded on a page view or lens view in each session; direct visits, internal atlens.app hops, and OAuth redirects are excluded",
+                },
+                {
+                  term: "Grouping",
+                  description:
+                    "Subdomains and regional hosts (such as cn.bing.com and www.bing.com, or weixin110.qq.com for WeChat) are grouped under one source; expand a row to see exact hosts",
+                },
+                { term: "Coverage", description: "Bots and internal traffic are excluded across the full selected range" },
+              ]}
+            />
+          }
+        >
+          <BreakdownTree nodes={externalReferrers.bySource} unit="Sessions" />
         </Card>
       </div>
     </main>

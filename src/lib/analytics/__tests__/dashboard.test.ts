@@ -9,11 +9,13 @@ const {
   dayOf,
   loadAccounts,
   loadDaily,
+  loadExternalReferrers,
   loadFirstEventTs,
   loadBreakdown,
   loadConversationsPerVisitor,
   loadIris,
   loadIrisFunnel,
+  loadLensExternalReferrers,
   loadSearchFunnel,
   loadSessionFunnel,
   loadSignInFunnel,
@@ -552,5 +554,52 @@ describe("dashboard sign_in_open docs", () => {
 
     const [opened] = await loadSignInFunnel(analytics.d1, WINDOW);
     expect(opened.breakdown.map((node) => [node.label, node.count])).toEqual([["Reviews", 1]]);
+  });
+});
+
+describe("external referrers", () => {
+  it("counts the earliest external referrer per session and excludes bots, internal, own-site, and OAuth hops", async () => {
+    seed([
+      // Session 1 (v1): lands via cn.bing.com page_view, then navigates internally to lens_view -> 1 Bing session.
+      { ts: T0, event: "page_view", vid: "v1", uaClass: "browser", props: { referrer: "https://cn.bing.com/" } },
+      { ts: T0 + MIN, event: "lens_view", vid: "v1", uaClass: "browser", props: { lens_slug: "a", referrer: "https://atlens.app/zh" } },
+      // Session 2 (v2): direct landing (empty referrer), then internal hop -> excluded.
+      { ts: T0, event: "page_view", vid: "v2", uaClass: "browser", props: {} },
+      { ts: T0 + MIN, event: "lens_view", vid: "v2", uaClass: "browser", props: { lens_slug: "a", referrer: "https://atlens.app/zh/lenses/x/browse" } },
+      // Session 3 (v3): landed via OAuth redirect -> excluded.
+      { ts: T0, event: "page_view", vid: "v3", uaClass: "browser", props: { referrer: "https://accounts.google.com/" } },
+      // Session 4 (v4): WeChat in-app link redirect -> 1 WeChat session.
+      { ts: T0, event: "lens_view", vid: "v4", uaClass: "wechat", props: { lens_slug: "b", referrer: "https://weixin110.qq.com/" } },
+      // Bot and internal traffic -> excluded.
+      { ts: T0, event: "page_view", vid: "bot", uaClass: "bot", props: { referrer: "https://duckduckgo.com/" } },
+      { ts: T0, event: "page_view", vid: "dev", internal: 1, uaClass: "browser", props: { referrer: "https://duckduckgo.com/" } },
+    ]);
+
+    const sessions = await loadExternalReferrers(analytics.d1, WINDOW);
+    expect(sessions.sessions).toBe(2);
+    expect(sessions.bySource).toEqual([
+      {
+        value: "Bing",
+        label: "Bing",
+        count: 1,
+        children: [{ value: "cn.bing.com", label: "cn.bing.com", count: 1, children: [] }],
+      },
+      {
+        value: "WeChat",
+        label: "WeChat",
+        count: 1,
+        children: [{ value: "weixin110.qq.com", label: "weixin110.qq.com", count: 1, children: [] }],
+      },
+    ]);
+
+    const lensRefs = await loadLensExternalReferrers(analytics.d1, WINDOW);
+    expect(lensRefs).toEqual([
+      {
+        value: "WeChat",
+        label: "WeChat",
+        count: 1,
+        children: [{ value: "weixin110.qq.com", label: "weixin110.qq.com", count: 1, children: [] }],
+      },
+    ]);
   });
 });

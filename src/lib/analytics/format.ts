@@ -1,3 +1,5 @@
+import { SITE } from "@/config/site";
+import type { BreakdownNode } from "@/lib/analytics/breakdown";
 import { getAllLenses } from "@/lib/lens/data";
 import { lensDisplayName } from "@/lib/lens/format";
 
@@ -191,4 +193,118 @@ export function formatHref(href: string): string {
   return href
     .replace(/^https?:\/\//, "")
     .replace(/\/$/, "");
+}
+
+const SITE_HOST = new URL(SITE.url).hostname.toLowerCase();
+
+const REFERRER_SOURCES: Array<{ label: string; domains?: string[]; pattern?: RegExp }> = [
+  { label: "Bing", domains: ["bing.com"] },
+  { label: "DuckDuckGo", domains: ["duckduckgo.com"] },
+  { label: "Google", pattern: /^(?:[a-z0-9-]+\.)*google\.[a-z.]+$/ },
+  { label: "ChatGPT", domains: ["chatgpt.com", "chat.openai.com"] },
+  { label: "Perplexity", domains: ["perplexity.ai"] },
+  { label: "Claude", domains: ["claude.ai"] },
+  { label: "WeChat", domains: ["weixin110.qq.com", "mp.weixin.qq.com"] },
+  { label: "GitHub", domains: ["github.com"] },
+  { label: "Baidu", domains: ["baidu.com"] },
+  { label: "Sogou", domains: ["sogou.com"] },
+  { label: "Ecosia", domains: ["ecosia.org"] },
+  { label: "Brave Search", domains: ["search.brave.com"] },
+  { label: "Qwant", domains: ["qwant.com"] },
+  { label: "Kagi", domains: ["kagi.com"] },
+  { label: "Startpage", domains: ["startpage.com"] },
+  { label: "Yahoo", domains: ["search.yahoo.com"] },
+  { label: "Hacker News", domains: ["news.ycombinator.com"] },
+  { label: "Reddit", domains: ["reddit.com"] },
+  { label: "Xiaohongshu", domains: ["xiaohongshu.com", "xhslink.com"] },
+  { label: "Zhihu", domains: ["zhihu.com"] },
+  { label: "Bilibili", domains: ["bilibili.com"] },
+];
+
+function sourceLabel(host: string): string {
+  for (const entry of REFERRER_SOURCES) {
+    if (entry.pattern?.test(host)) {
+      return entry.label;
+    }
+    if (entry.domains?.some((domain) => host === domain || host.endsWith(`.${domain}`))) {
+      return entry.label;
+    }
+  }
+  return host.replace(/^www\./, "");
+}
+
+/** Parse a `document.referrer` URL into a grouped source and host, dropping internal/local/OAuth hops. */
+export function parseExternalReferrer(raw: string): { source: string; host: string } | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return null;
+  }
+  const host = url.hostname.toLowerCase();
+  if (
+    !host ||
+    host === SITE_HOST ||
+    host.endsWith(`.${SITE_HOST}`) ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host.endsWith(".workers.dev") ||
+    host === "accounts.google.com"
+  ) {
+    return null;
+  }
+  return { source: sourceLabel(host), host };
+}
+
+/** Group raw referrer counts into source -> host trees, returning total external count before limiting. */
+export function aggregateExternalReferrers(
+  rows: Array<{ referrer?: unknown; n?: unknown }>,
+  limit = 20,
+): { total: number; nodes: BreakdownNode[] } {
+  const groups = new Map<string, { count: number; hosts: Map<string, number> }>();
+  let total = 0;
+
+  for (const row of rows) {
+    const parsed = parseExternalReferrer(String(row.referrer ?? ""));
+    if (!parsed) {
+      continue;
+    }
+    const weight = typeof row.n === "number" ? row.n : Number(row.n);
+    if (!Number.isFinite(weight) || weight <= 0) {
+      continue;
+    }
+    total += weight;
+    const entry = groups.get(parsed.source) ?? { count: 0, hosts: new Map<string, number>() };
+    entry.count += weight;
+    entry.hosts.set(parsed.host, (entry.hosts.get(parsed.host) ?? 0) + weight);
+    groups.set(parsed.source, entry);
+  }
+
+  const nodes: BreakdownNode[] = [...groups.entries()]
+    .sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([source, { count, hosts }]) => {
+      const sortedHosts = [...hosts.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([host, hostCount]) => ({ host, count: hostCount }));
+      const children: BreakdownNode[] =
+        sortedHosts.length > 1 || sortedHosts[0].host !== source
+          ? sortedHosts.map(({ host, count: hostCount }) => ({
+              value: host,
+              label: host,
+              count: hostCount,
+              children: [],
+            }))
+          : [];
+      return { value: source, label: source, count, children };
+    });
+
+  return { total, nodes };
 }

@@ -1,9 +1,9 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import Card from "@/components/admin/AnalyticsCard";
 import { COUNT_WIDTH, EventDefinitions, Table } from "@/components/admin/AnalyticsUi";
-import { Funnel } from "@/components/admin/Breakdown";
-import { countBy, dashboardWindows, dayOf, loadFirstEventTs, loadSearchFunnel } from "@/lib/analytics/dashboard";
-import { aggregateFilterDimensions, formatHref, formatLensSlug, formatLensSlugList, topFilterSnapshots } from "@/lib/analytics/format";
+import { BreakdownTree, Funnel } from "@/components/admin/Breakdown";
+import { countBy, dashboardWindows, dayOf, loadFirstEventTs, loadLensExternalReferrers, loadSearchFunnel } from "@/lib/analytics/dashboard";
+import { aggregateFilterDimensions, formatLensSlug, formatLensSlugList, topFilterSnapshots } from "@/lib/analytics/format";
 import { resolveAnalyticsRange } from "@/lib/url/admin-analytics";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export default async function AnalyticsDiscoveryPage({
       countBy(events, current, "search", ["query"], { where: { results_count: 0 } }),
       countBy(events, current, "search", ["query"]),
       countBy(events, current, "lens_view", ["lens_slug"]),
-      countBy(events, current, "lens_view", ["referrer"], { limit: 15 }),
+      loadLensExternalReferrers(events, current, 15),
       countBy(events, current, "compare_view", ["lens_slugs"]),
       countBy(events, current, "filter_apply", ["filters_json"], { limit: 1000 }),
       loadSearchFunnel(events, pickWindow),
@@ -100,14 +100,11 @@ export default async function AnalyticsDiscoveryPage({
         />
       </Card>
       <Card
-        title="Lens pages · referrers"
-        subtitle="Lens page views, by the page before; top 15"
+        title="Lens pages · external referrers"
+        subtitle="Lens page views arriving from external sites, grouped by source; top 15"
         info={<EventDefinitions event="lens_view" fields={["referrer"]} />}
       >
-        <Table
-          rows={referrers.filter((r) => r.referrer).map((r) => ({ ...r, display: formatHref(String(r.referrer)) }))}
-          columns={[{ key: "display", label: "Referrer", titleKey: "referrer" }, { key: "n", label: "Views", align: "right", widthClass: COUNT_WIDTH }]}
-        />
+        <BreakdownTree nodes={referrers} unit="Views" />
       </Card>
       <Card title="Optical images · viewer opens" subtitle="Viewer opens by page and image type" info={<EventDefinitions event="optical_image_open" />}>
         <Table rows={opticalImageOpens} columns={[{ key: "surface", label: "Page" }, { key: "role", label: "Image type" }, { key: "n", label: "Opens", align: "right", widthClass: COUNT_WIDTH }]} />
