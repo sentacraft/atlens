@@ -139,7 +139,7 @@ function features(locale: string): string[] {
       named(m.Nav.getApp, "install Atlens as a web app"),
     ])}.`,
     "Lens pages show product photos in a swipeable gallery. Opening a photo shows a zoomable lightbox, full-screen on phones and centered on desktop, with thumbnails for multiple images. Close with the close button, Escape, or a vertical drag while not zoomed in.",
-    `A lens page's "${m.LensDetail.sectionReviews}" section sums up what published reviews say about the lens, where Atlens has findings for it, each finding with the reviews it comes from; signed out, it shows the overall verdict and how many findings each group has, and signing in shows them all. Below that, "${m.LensReviews.title}" links search ${list(reviewSearchChannels(locale).map((channel) => m.LensReviews.channel[channel]))} for the lens's reviews and sample photos.`,
+    `A lens page's "${m.LensDetail.sectionReviews}" section sums up what published reviews say about the lens, where Atlens has findings for it, each finding with the reviews it comes from. Below that, "${m.LensReviews.title}" links search ${list(reviewSearchChannels(locale).map((channel) => m.LensReviews.channel[channel]))} for the lens's reviews and sample photos.`,
     `A lens page's "${m.LensDetail.sectionAlternatives}" section lists lenses from any brand at about the same focal length.`,
     "When available, MTF charts and optical construction diagrams appear in the lens specifications. The comparison page opens the same types of images side by side when more than one compared lens has them.",
     `The site is available in ${list(routing.locales.map(languageName))}.`,

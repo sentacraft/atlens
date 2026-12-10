@@ -2,23 +2,20 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, CircleAlert, CircleCheck, Clock, Lock, MessagesSquare, type LucideProps } from "lucide-react";
+import { ArrowUpRight, CircleAlert, CircleCheck, Clock, MessagesSquare, type LucideProps } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { Fragment, useEffect, useMemo, useRef } from "react";
+import { Fragment, useMemo } from "react";
 import { SourceList, SourceNumber, useSourceFacts } from "@/components/askiris/ReviewSources";
 import {
-  ACTION_PRIMARY_CLS,
   ANCHORED_SECTION_CLS,
   MENU_POPUP_CLS,
   REVIEW_NEGATIVE_CLS,
   REVIEW_POSITIVE_CLS,
   REVIEW_VERDICT_CHIP_CLS,
 } from "@/config/ui-tokens";
-import { useSignInDialog } from "@/context/SignInDialogProvider";
 import { numberSources, sourceHref, type Citations } from "@/lib/askiris/review-citations";
-import { accountUser, authClient } from "@/lib/auth-client";
 import { lensReviewsQuery } from "@/lib/lens/reviews-client";
-import { layoutReviews, type LensReviewsView, type ReviewAspectBlock, type ReviewClaimView } from "@/lib/lens/reviews-view";
+import { layoutReviews, type ReviewAspectBlock, type ReviewClaimView } from "@/lib/lens/reviews-view";
 import { cn } from "@/lib/utils";
 
 // A ring with its right half filled, drawn like the Lucide circles beside it; Lucide's Contrast nests a second ring.
@@ -261,122 +258,42 @@ function AspectRow({ block, groupLabel, citations }: { block: ReviewAspectBlock;
   );
 }
 
-const REVIEWS_ANCHOR = "reviews";
-
-const SKELETON_WIDTHS = ["w-4/5", "w-3/5", "w-11/12", "w-1/2", "w-3/4", "w-2/3"];
-
-/**
- * What a guest sees past the overall verdict: the groups and aspect names over placeholder bars, blurred, under a card that
- * counts the findings per group and asks them to sign in. Nothing of what the findings say, or which way they lean, is sent.
- */
-function LockedFindings({ groups, onSignIn }: { groups: NonNullable<LensReviewsView["locked"]>["groups"]; onSignIn: () => void }) {
-  const t = useTranslations("LensReviews.findings");
-  const total = groups.reduce((sum, { count }) => sum + count, 0);
-  return (
-    <div className="relative overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-0 grid gap-6 px-4 pt-4 opacity-75 blur-[3px] sm:grid-cols-3 sm:px-6">
-        {groups.map(({ group, aspects }) => (
-          <div key={group} className="flex flex-col">
-            <h3 className="border-b border-zinc-200 pb-2 text-sm font-semibold text-zinc-900">{t(`groups.${group}`)}</h3>
-            {aspects.map((aspect, i) => (
-              <div key={aspect} className="flex flex-col gap-2 border-b border-zinc-100 py-2.5">
-                <span className="text-xs text-zinc-500">{t(`aspects.${aspect}`)}</span>
-                <div className={cn("h-2.5 rounded-full bg-zinc-200", SKELETON_WIDTHS[i % SKELETON_WIDTHS.length])} />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/10 via-white/45 via-[68%] to-white" />
-      <div className="relative flex justify-center px-1 pt-10 pb-5 sm:px-4 sm:pt-9 sm:pb-6">
-        <div className="flex w-full flex-col items-center gap-2.5 rounded-2xl border border-zinc-200 bg-white p-5 text-center shadow-lg sm:w-[400px]">
-          <div className="flex size-9 items-center justify-center rounded-full bg-zinc-100">
-            <Lock className="size-4 text-zinc-900" aria-hidden />
-          </div>
-          <p className="text-[15px] font-semibold text-zinc-900">{t("lockedTitle", { count: total })}</p>
-          <ul className="flex flex-wrap justify-center gap-1.5">
-            {groups.map(({ group, count }) => (
-              <li key={group} className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-700">
-                {t("groupCount", { group: t(`groups.${group}`), count: String(count) })}
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className={cn(ACTION_PRIMARY_CLS, "mt-1 h-11 self-stretch rounded-lg px-5 text-sm font-medium sm:h-10 sm:self-center")}
-          >
-            {t("signIn")}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /** What published reviews say about the lens, by aspect. Renders nothing without findings. */
 export default function LensReviewSummary({ lensId }: { lensId: string }) {
   const locale = useLocale();
   const t = useTranslations("LensReviews.findings");
-  const { data: session, isPending } = authClient.useSession();
-  const openSignIn = useSignInDialog();
-  // The payload depends on the account, so the query waits for the session rather than fetching as a guest and again as a member.
-  const { data } = useQuery({ ...lensReviewsQuery(lensId, locale, Boolean(accountUser(session))), enabled: !isPending });
-  // The browser scrolls a `#reviews` link to the section itself; only a sign-in made on this page needs to bring the findings into view.
-  const scrollOnUnlock = useRef(false);
-  const sectionRef = useRef<HTMLDivElement>(null);
+  const { data } = useQuery(lensReviewsQuery(lensId, locale));
   const layout = useMemo(() => (data ? layoutReviews(data) : null), [data]);
   const citations = useMemo(
     () => (data && layout ? numberSources(layout.sourceOrder, data.sources) : null),
     [data, layout],
   );
-  const locked = data?.locked;
-  const unlocked = Boolean(data && !locked);
-  useEffect(() => {
-    if (unlocked && scrollOnUnlock.current) {
-      scrollOnUnlock.current = false;
-      sectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-    }
-  }, [unlocked]);
-  if (!data || !layout || !citations || (layout.total === 0 && !locked?.groups.length)) {
+  if (!data || !layout || !citations || layout.total === 0) {
     return null;
   }
 
   return (
     <div
-      ref={sectionRef}
       id="lens-review-findings"
       data-nosnippet=""
       className={cn(ANCHORED_SECTION_CLS, "gap-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white")}
     >
       {layout.overall ? <OverallVerdict claim={layout.overall} citations={citations} /> : null}
 
-      {locked && locked.groups.length > 0 ? (
-        <LockedFindings
-          groups={locked.groups}
-          onSignIn={() => {
-            scrollOnUnlock.current = true;
-            openSignIn("reviews", { returnTo: `${window.location.href.split("#")[0]}#${REVIEWS_ANCHOR}` });
-          }}
-        />
-      ) : locked ? null : (
+      {layout.groups.length > 0 ? (
         <>
-          {layout.groups.length > 0 ? (
-            <>
-              <div className="flex items-center justify-between gap-3 border-b border-zinc-100 px-4 py-2.5 text-xs text-zinc-500 sm:px-6">
-                <span className="shrink-0 font-medium text-zinc-400">{t("breakdown")}</span>
-                <PolarityLegend />
-              </div>
-              <ul className="px-4 sm:px-6">
-                {layout.groups.flatMap(({ group, aspects }) =>
-                  aspects.map((block) => <AspectRow key={block.aspect} block={block} groupLabel={t(`groups.${group}`)} citations={citations} />),
-                )}
-              </ul>
-            </>
-          ) : null}
-          <SourceList list={citations.list} className="border-t border-zinc-100 px-4 py-3 sm:px-6" />
+          <div className="flex items-center justify-between gap-3 border-b border-zinc-100 px-4 py-2.5 text-xs text-zinc-500 sm:px-6">
+            <span className="shrink-0 font-medium text-zinc-400">{t("breakdown")}</span>
+            <PolarityLegend />
+          </div>
+          <ul className="px-4 sm:px-6">
+            {layout.groups.flatMap(({ group, aspects }) =>
+              aspects.map((block) => <AspectRow key={block.aspect} block={block} groupLabel={t(`groups.${group}`)} citations={citations} />),
+            )}
+          </ul>
         </>
-      )}
+      ) : null}
+      <SourceList list={citations.list} className="border-t border-zinc-100 px-4 py-3 sm:px-6" />
     </div>
   );
 }

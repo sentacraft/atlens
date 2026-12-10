@@ -48,19 +48,6 @@ export const lensReviewsViewSchema = z.object({
       otherMount: z.boolean(),
     }),
   ),
-  /** Set when a guest got only the overall verdict: what the full view, for an account, holds. */
-  locked: z
-    .object({
-      /** Per group, how many findings it holds and on which aspects; never what they say or which way they lean. */
-      groups: z.array(
-        z.object({
-          group: z.enum(Object.keys(REVIEW_GROUPS) as [ReviewGroup, ...ReviewGroup[]]),
-          count: z.number(),
-          aspects: z.array(z.enum(REVIEW_ASPECTS)),
-        }),
-      ),
-    })
-    .optional(),
 });
 export type LensReviewsView = z.infer<typeof lensReviewsViewSchema>;
 export type ReviewClaimView = LensReviewsView["claims"][number];
@@ -152,23 +139,5 @@ export function layoutReviews(view: LensReviewsView): ReviewLayout {
     groups,
     sourceOrder,
     total: (overall ? 1 : 0) + groupedClaims.length,
-  };
-}
-
-/** What a guest gets: the overall verdict without its details, the sources it cites, and how many findings each group holds. */
-export function previewReviews(view: LensReviewsView): LensReviewsView {
-  const layout = layoutReviews(view);
-  const claims = layout.overall ? [{ ...layout.overall, details: [] }] : [];
-  const cited = new Set(claims.flatMap((claim) => claim.sources));
-  return {
-    sources: view.sources.filter((source) => cited.has(source.id)),
-    claims,
-    locked: {
-      groups: layout.groups.map(({ group, aspects }) => ({
-        group,
-        count: aspects.reduce((sum, block) => sum + block.claims.length, 0),
-        aspects: aspects.map(({ aspect }) => aspect),
-      })),
-    },
   };
 }

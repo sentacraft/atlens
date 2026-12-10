@@ -161,8 +161,6 @@
     "benefitChatsPlain": "和 Iris 的对话长期保存，未登录只留 7 天",
     "benefitQuota": "每天可以向 <iris>Iris</iris> 提更多问题",
     "reasonQuotaTitle": "登录后继续问 Iris",
-    "reasonReviewsTitle": "登录后查看全部评测要点",
-    "benefitReviews": "查看评测要点的全部内容和来源",
     "freeBadge": "免费",
     "freeNote": "不收费、不订阅，登录就能用"
   },
@@ -744,9 +742,6 @@
       },
       "overallFrom": "<reviews></reviews> 这样总结",
       "conflict": "看法不一",
-      "lockedTitle": "登录查看 {count} 条分项结论",
-      "groupCount": "{group} {count}",
-      "signIn": "免费登录查看",
       "reviewCount": "{count} 篇评测",
       "namedMore": "{names} +{count}",
       "reviewSources": "{aspect}的 {count} 篇评测",

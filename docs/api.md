@@ -18,7 +18,7 @@ change the JSDoc, then run `node --experimental-strip-types scripts/api-docs.mts
 | `/api/feedback` | GET | Reports readiness or a submission's status to anyone; 400 invalid ID, 429 rate limited, 503 storage unavailable. |
 | `/api/feedback` | POST | Files feedback once per submission ID for anyone; 400 invalid input, 409 payload conflict, 429 capped, 500 misconfigured, 502 GitHub failure, 503 storage/quota unavailable. |
 | `/api/lenses` | GET | Filters, sorts and pages one mount's lens catalog. No consumers: 404 in production. |
-| `/api/lenses/[id]/reviews` | GET | Review findings for one catalogue lens, in the requested locale; empty when it has none. Public; a guest gets the overall verdict and per-group finding counts; 400 for a bad locale, 404 for an unknown lens, 429 past the per-IP rate, 503 without the review store. |
+| `/api/lenses/[id]/reviews` | GET | Review findings for one catalogue lens, in the requested locale; empty when it has none. Public; 400 for a bad locale, 404 for an unknown lens, 429 past the per-IP rate, 503 without the review store. |
 | `/api/lenses/search` | GET | Ranks one mount's lenses against a search query. No consumers (search runs in the browser): 404 in production. |
 | `/api/me/avatar` | GET | Serves the caller's uploaded avatar photo. Accounts only; 401 for guests, 404 without a photo. |
 | `/api/me/avatar` | PUT | Replaces the caller's avatar with the uploaded JPEG or PNG and returns its image url. Accounts only; 401 for guests, 413 past 100 KB, 415 for other files, 429 past 30 uploads a day. |

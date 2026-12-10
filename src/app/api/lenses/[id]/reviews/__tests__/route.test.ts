@@ -5,12 +5,10 @@ const mocks = vi.hoisted(() => ({
   getCloudflareContext: vi.fn(),
   loadLensReviews: vi.fn(),
   limit: vi.fn(),
-  hasAccountSession: vi.fn(),
 }));
 
 vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: mocks.getCloudflareContext }));
 vi.mock("@/lib/lens/reviews-repository", () => ({ loadLensReviews: mocks.loadLensReviews }));
-vi.mock("@/lib/auth-session", () => ({ hasAccountSession: mocks.hasAccountSession }));
 
 const { GET } = await import("../route");
 
@@ -25,7 +23,6 @@ beforeEach(() => {
   mocks.limit.mockResolvedValue({ success: true });
   mocks.getCloudflareContext.mockReturnValue({ env: { CATALOG_DB: {}, RL_LENS_REVIEWS: { limit: mocks.limit } } });
   mocks.loadLensReviews.mockResolvedValue(new Map());
-  mocks.hasAccountSession.mockResolvedValue(true);
 });
 
 describe("GET /api/lenses/[id]/reviews", () => {
@@ -49,7 +46,7 @@ describe("GET /api/lenses/[id]/reviews", () => {
     expect(body.sources[0]).not.toHaveProperty("publisher");
   });
 
-  it("gives a guest only the overall verdict, and an account all of the findings", async () => {
+  it("returns all findings and sources without requiring sign-in", async () => {
     const claim = (aspect: string, polarity: string, sources: string[]) => ({
       aspect, polarity, agreement: "single_source", text: aspect, textZh: aspect, sources, reviewCount: sources.length, outletCount: sources.length,
       details: [{ id: sources[0], text: "Detail.", textZh: "细节。" }],
@@ -66,19 +63,12 @@ describe("GET /api/lenses/[id]/reviews", () => {
       ]),
     );
 
-    mocks.hasAccountSession.mockResolvedValue(false);
-    const guest = await call(lensId);
-    expect(guest.headers.get("Cache-Control")).toContain("private");
-    const preview = (await guest.json()) as { claims: { aspect: string; details: object[] }[]; sources: { id: string }[]; locked: object };
-    expect(preview.claims.map((c) => c.aspect)).toEqual(["overall"]);
-    expect(preview.claims[0].details).toEqual([]);
-    expect(preview.sources.map((s) => s.id)).toEqual(["a"]);
-    expect(preview.locked).toEqual({ groups: [{ group: "image", count: 2, aspects: ["bokeh", "vignetting"] }] });
-
-    mocks.hasAccountSession.mockResolvedValue(true);
-    const full = (await (await call(lensId)).json()) as { claims: object[]; locked?: object };
-    expect(full.claims).toHaveLength(3);
-    expect(full.locked).toBeUndefined();
+    const response = await call(lensId);
+    expect(response.headers.get("Cache-Control")).toContain("public");
+    const full = (await response.json()) as { claims: { aspect: string; details: object[] }[]; sources: { id: string }[] };
+    expect(full.claims.map((c) => c.aspect)).toEqual(["overall", "bokeh", "vignetting"]);
+    expect(full.claims[0].details).toEqual([{ id: "a", text: "细节。" }]);
+    expect(full.sources.map((s) => s.id)).toEqual(["a", "b"]);
   });
 
   it("returns an empty set for a lens without findings", async () => {
