@@ -14,7 +14,7 @@ export async function exportPromoZip(nodes: readonly HTMLElement[], slug: string
       format: "jpeg",
       quality: PROMO_JPEG_QUALITY,
     });
-    files[promoFileName(slug, index + 1)] = new Uint8Array(await (await fetch(image)).arrayBuffer());
+    files[promoFileName(slug, index + 1)] = new Uint8Array(await image.arrayBuffer());
   }
   const buffer = Uint8Array.from(zipSync(files, { level: 0 })).buffer;
   const url = URL.createObjectURL(new Blob([buffer], { type: "application/zip" }));

@@ -44,7 +44,7 @@ export function LensShareButton({
   const tBrand = useTranslations("Brands");
   const tPricing = useTranslations("Pricing");
   const tSpecialty = useTranslations("SpecialtyBadge");
-  const { isDesktop } = useShareCapabilities();
+  const { isDesktopDevice } = useShareCapabilities();
   const [titleOverride, setTitleOverride] = useState<string | null>(null);
   const [sloganOverride, setSloganOverride] = useState<string | null>(null);
 
@@ -123,7 +123,7 @@ export function LensShareButton({
         fileName,
         imageText: [cta, effectiveSlogan.trim()].filter(Boolean).join("\n"),
         content: (shareUrl) => <SharePoster lenses={lenses} labels={posterLabels} custom={custom} shareUrl={shareUrl} />,
-        extraActions: isDesktop ? (
+        extraActions: isDesktopDevice ? (
           <CustomizePopover
             title={effectiveTitle}
             slogan={effectiveSlogan}

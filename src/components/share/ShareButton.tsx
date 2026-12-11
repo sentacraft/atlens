@@ -10,7 +10,8 @@ import { Link } from "@/i18n/navigation";
 import { Share2, Copy, Check, Download, Loader2, Expand } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CHIP_ACTIVE_CLS, CHIP_BASE_CLS, CHIP_IDLE_CLS, DRAWER_BACKDROP_MOTION_CLS, DRAWER_POPUP_MOTION_CLS, SEGMENTED_INDICATOR_CLS, SEGMENTED_LIST_CLS, SEGMENTED_TAB_CLS, UTILITY_BTN_CLS } from "@/config/ui-tokens";
-import { rasterizePoster } from "@/lib/share-image";
+import { downloadBlob, rasterizePoster } from "@/lib/share-image";
+import { shareLink, tryNativeShare } from "@/lib/share-env";
 import { track } from "@/lib/analytics/analytics";
 import { useShareCapabilities } from "@/hooks/useShareCapabilities";
 import { useLightbox } from "@/hooks/useLightbox";
@@ -22,6 +23,8 @@ import { withSource } from "@/lib/url/source";
 
 const PREVIEW_W = 352;
 const PREVIEW_H = 310;
+const PRIMARY_ACTION_CLS =
+  "flex flex-1 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-700 disabled:opacity-40";
 
 /** An image the page offers alongside its link, rendered at full size, previewed scaled down, rasterized on demand. */
 export interface SharePoster {
@@ -63,7 +66,7 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
   const tSupport = useTranslations("Support");
   const openSupport = useSupportDialog();
 
-  const { mounted, isDesktop, canNativeShare, canShareFile } = useShareCapabilities();
+  const { mounted, usePopoverLayout, device, canNativeShareLink, canNativeShareFile } = useShareCapabilities();
 
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -93,6 +96,12 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
     }
   }, [open]);
 
+  // A rendered image kept for a second tap, once the first tap's user activation ran out.
+  const cachedShareFileRef = useRef<{ key: string; file: File } | null>(null);
+  useEffect(() => {
+    cachedShareFileRef.current = null;
+  }, [open, posterIndex, posterHeight]);
+
   const handleCopy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(withSource(window.location.href, "share_copy"));
@@ -108,16 +117,15 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
   }, []);
 
   const handleNativeShare = useCallback(async () => {
-    try {
-      await navigator.share({
-        // TODO: debug title/url field behavior across platforms before re-enabling
-        text: `${shareText}\n👉 ${withSource(window.location.href, "share_sheet")}`,
-      });
+    const result = await shareLink({ url: withSource(window.location.href, "share_sheet"), text: shareText });
+    if (result === "shared") {
       track("share_action", { method: "native" });
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        return;
-      }
+    } else if (result === "copied") {
+      setCopyFailed(false);
+      setCopied(true);
+      track("share_action", { method: "copy_link" });
+      setTimeout(() => setCopied(false), 2000);
+    } else if (result === "copy_failed") {
       toast.error(t("shareFailed"));
     }
   }, [shareText, t]);
@@ -144,70 +152,65 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
     [openSupport, tSupport],
   );
 
-  const download = useCallback(
-    (url: string) => {
-      const link = document.createElement("a");
-      link.download = `atlens_${poster?.fileName ?? "share"}.png`;
-      link.href = url;
-      link.click();
-    },
-    [poster?.fileName],
-  );
-
   const handleDownload = useCallback(async () => {
     if (!posterRef.current) {
       return;
     }
     setPosterGenerating(true);
     try {
-      download(await rasterizePoster(posterRef.current));
+      const blob = await rasterizePoster(posterRef.current);
+      downloadBlob(blob, `atlens_${poster?.fileName ?? "share"}.png`);
       track("share_action", { method: "poster_download" });
       offerSupport(tSupport("posterSaved"));
     } catch (e) {
       console.error(e);
+      toast.error(t("shareFailed"));
     } finally {
       setPosterGenerating(false);
     }
-  }, [download, offerSupport, tSupport]);
+  }, [poster, offerSupport, t, tSupport]);
 
   const handleShareImage = useCallback(async () => {
     if (!posterRef.current || !poster) {
       return;
     }
+    // A cached file must reach navigator.share() with no await before it, inside this tap's activation.
+    const cacheKey = `${posterIndex}|${shareUrl}|${poster.fileName}|${poster.imageText}`;
+    let file = cachedShareFileRef.current?.key === cacheKey ? cachedShareFileRef.current.file : null;
     setPosterGenerating(true);
-    let blobUrl: string | undefined;
     try {
-      // 1280px is the long-axis threshold of the most aggressive IM compressors.
-      blobUrl = await rasterizePoster(posterRef.current, { maxWidth: 1280 });
-      const blob = await (await fetch(blobUrl)).blob();
-      const file = new File([blob], `${poster.fileName}.png`, { type: "image/png" });
-      await navigator.share({
-        files: [file],
-        // TODO: debug title/url fields across platforms before re-enabling
-        text: poster.imageText,
-      });
-      track("share_action", { method: "poster_share" });
-      offerSupport(tSupport("posterShared"));
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        return;
+      if (!file) {
+        // 1280px is the long-axis threshold of the most aggressive IM compressors.
+        const blob = await rasterizePoster(posterRef.current, { maxWidth: 1280 });
+        file = new File([blob], `${poster.fileName}.png`, { type: "image/png" });
       }
-      if (blobUrl) {
-        download(blobUrl);
-      } else {
-        toast.error(t("shareFailed"));
+      const withText = { files: [file], text: poster.imageText };
+      const filesOnly = { files: [file] };
+      const payload = navigator.canShare?.(withText) ? withText : navigator.canShare?.(filesOnly) ? filesOnly : null;
+      const outcome = payload ? await tryNativeShare(payload) : "failed";
+      cachedShareFileRef.current = outcome === "activation_expired" ? { key: cacheKey, file } : null;
+      if (outcome === "shared") {
+        track("share_action", { method: "poster_share" });
+      } else if (outcome === "activation_expired") {
+        toast(t("shareTapAgain"));
+      } else if (outcome === "failed") {
+        downloadBlob(file, `atlens_${poster.fileName}.png`);
+        track("share_action", { method: "poster_download" });
       }
+    } catch (e) {
+      console.error(e);
+      toast.error(t("shareFailed"));
     } finally {
       setPosterGenerating(false);
     }
-  }, [poster, download, offerSupport, t, tSupport]);
+  }, [poster, posterIndex, shareUrl, t]);
 
-  const truncatedUrl = shareUrl.length > 56 ? shareUrl.slice(0, 56) + "…" : shareUrl;
+  const copyUrl = shareUrl ? withSource(shareUrl, "share_copy") : "";
 
   const linkSection = (
     <div className="flex flex-col gap-3">
-      <div className="select-all break-all rounded-md bg-zinc-100 px-3 py-2.5 font-mono text-xs leading-relaxed text-zinc-500">
-        {truncatedUrl}
+      <div className="select-all overflow-x-auto whitespace-nowrap rounded-md bg-zinc-100 px-3 py-2.5 font-mono text-xs leading-relaxed text-zinc-500 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {copyUrl}
       </div>
       <div className="flex gap-2">
         <button
@@ -229,7 +232,7 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
             <><Copy className="size-4" />{t("copyLink")}</>
           )}
         </button>
-        {canNativeShare && (
+        {canNativeShareLink && (
           <button
             onClick={handleNativeShare}
             title={t("nativeShare")}
@@ -316,16 +319,21 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
         </p>
       )}
 
-      <LightboxDialog {...lightbox} />
+      <LightboxDialog {...lightbox} saveHint={device === "in_app" ? t("longPressToSave") : undefined} />
 
       <div className="flex gap-2">
         {poster.extraActions}
-        {canShareFile ? (
+        {device === "in_app" ? (
+          <button onClick={lightbox.handleOpen} className={PRIMARY_ACTION_CLS}>
+            <Expand className="size-4" />
+            {t("posterOpenToSave")}
+          </button>
+        ) : canNativeShareFile ? (
           <>
             <button
               onClick={handleShareImage}
               disabled={posterGenerating}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-700 disabled:opacity-40"
+              className={PRIMARY_ACTION_CLS}
             >
               {posterGenerating ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
               {t("posterShare")}
@@ -344,7 +352,7 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
           <button
             onClick={handleDownload}
             disabled={posterGenerating}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-700 disabled:opacity-40"
+            className={PRIMARY_ACTION_CLS}
           >
             {posterGenerating ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
             {t("posterDownload")}
@@ -392,7 +400,7 @@ export function ShareButton({ heading, caption, shareText, posters, trigger }: S
     >
       {triggerContent}
     </button>
-  ) : isDesktop ? (
+  ) : usePopoverLayout ? (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger aria-label={triggerLabel} className={TRIGGER_CLS[trigger]}>
         {triggerContent}

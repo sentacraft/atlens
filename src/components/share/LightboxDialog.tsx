@@ -4,9 +4,12 @@ import { ChevronDown, Loader2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Dialog, DialogPortal, DialogBackdrop, DialogRawPopup } from "@/components/ui/dialog";
 import type { LightboxState } from "@/hooks/useLightbox";
+import { cn } from "@/lib/utils";
 
 type LightboxDialogProps = Omit<LightboxState, "handleOpen" | "scrollRef"> & {
   scrollRef: React.RefObject<HTMLDivElement | null>;
+  /** Shown under the rendered image where saving it takes a gesture. */
+  saveHint?: string;
 };
 
 export function LightboxDialog({
@@ -19,6 +22,7 @@ export function LightboxDialog({
   handleClose,
   handleScroll,
   handleImageLoad,
+  saveHint,
 }: LightboxDialogProps) {
   const t = useTranslations("Share");
 
@@ -54,7 +58,12 @@ export function LightboxDialog({
             <div className="relative w-full overflow-hidden rounded-2xl bg-white shadow-[0_8px_40px_rgba(0,0,0,0.22),0_0_0_1px_rgba(0,0,0,0.06)] animate-in fade-in-0 zoom-in-95 duration-150 ease-out">
               <div
                 ref={scrollRef}
-                className="max-h-[calc(var(--app-height)-3rem-10px)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-h-[calc(var(--app-height)-3rem)]"
+                className={cn(
+                  "overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                  saveHint
+                    ? "max-h-[calc(var(--app-height)-5rem-6px)] sm:max-h-[calc(var(--app-height)-5rem)]"
+                    : "max-h-[calc(var(--app-height)-3rem-10px)] sm:max-h-[calc(var(--app-height)-3rem)]",
+                )}
                 onScroll={() => {
                   if (!hasScrolled) {
                     handleScroll();
@@ -66,7 +75,7 @@ export function LightboxDialog({
                     <Loader2 className="size-6 animate-spin text-zinc-400" />
                   </div>
                 ) : imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- blob URL, not optimizable
+                  // eslint-disable-next-line @next/next/no-img-element -- data URL, not optimizable
                   <img src={imageUrl} alt="" className="w-full" onLoad={handleImageLoad} />
                 ) : null}
               </div>
@@ -78,6 +87,9 @@ export function LightboxDialog({
                 </div>
               )}
             </div>
+            {saveHint && !imageLoading && imageUrl && (
+              <p className="mt-3 text-center text-xs font-medium text-white/90">{saveHint}</p>
+            )}
           </div>
         </DialogRawPopup>
       </DialogPortal>

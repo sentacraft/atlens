@@ -927,7 +927,10 @@
     "shareCtaSingle": "在 Atlens 发现一支镜头：{name}",
     "copyFailed": "复制失败",
     "shareFailed": "分享失败，请重试",
-    "longImage": "长图 · 上下滚动预览，点击放大"
+    "longImage": "长图 · 上下滚动预览，点击放大",
+    "shareTapAgain": "图片已生成，再点一次分享",
+    "posterOpenToSave": "查看大图保存",
+    "longPressToSave": "长按图片即可保存"
   },
   "ShareImage": {
     "comparison": "镜头对比",
@@ -1265,9 +1268,9 @@
     "revisitLater": "下次再说",
     "revisitSupport": "支持 Atlens",
     "posterSaved": "海报已保存",
-    "posterShared": "海报已分享",
     "posterBody": "Atlens 无广告、由我个人维护，欢迎请我喝杯咖啡",
-    "posterAction": "支持"
+    "posterAction": "支持",
+    "saveFailed": "保存图片失败，请重试"
   },
   "Charts": {
     "close": "关闭",

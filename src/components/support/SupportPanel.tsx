@@ -11,6 +11,7 @@ import { ACTION_OUTLINE_CLS, ACTION_PRIMARY_CLS, SEGMENTED_INDICATOR_CLS, SEGMEN
 import { SITE } from "@/config/site";
 import { useIsMobileDevice, useIsWeChatBrowser } from "@/hooks/useViewport";
 import { track } from "@/lib/analytics/analytics";
+import { shareLink } from "@/lib/share-env";
 import { saveImage } from "@/lib/share-image";
 import {
   ALIPAY_QR_SRC,
@@ -111,7 +112,7 @@ function AlipayPanel({ mode }: { mode: SupportDeviceMode }) {
               type="button"
               onClick={() => {
                 trackClick();
-                saveImage(ALIPAY_QR_SRC, "atlens-alipay.png").catch(console.error);
+                saveImage(ALIPAY_QR_SRC, "atlens-alipay.png").catch(() => toast.error(t("saveFailed")));
               }}
               className={cn(ACTION_OUTLINE_CLS, "h-7 gap-1 rounded-full px-2.5 text-xs")}
             >
@@ -193,7 +194,7 @@ function WechatPanel({ mode }: { mode: SupportDeviceMode }) {
           type="button"
           onClick={() => {
             track("support_channel", { channel: "wechat", action: "clicked", device: mode });
-            saveImage(WECHAT_QR_SRC, "atlens-wechat.jpg").catch(console.error);
+            saveImage(WECHAT_QR_SRC, "atlens-wechat.jpg").catch(() => toast.error(t("saveFailed")));
           }}
           className={cn(ACTION_OUTLINE_CLS, "absolute -right-2.5 -bottom-2.5 h-8 gap-1 rounded-full px-3 text-[13px] shadow-md")}
         >
@@ -213,22 +214,18 @@ const CHANNEL_PANELS: Record<DonationChannel, (props: { mode: SupportDeviceMode 
 };
 
 async function shareSite(url: string, text: string, copiedLabel: string) {
-  if (typeof navigator.share === "function") {
-    try {
-      await navigator.share({ url, text });
-      track("share_action", { method: "site_link" });
-    } catch {
-      // Cancelling the share sheet rejects; nothing to report.
-    }
+  const result = await shareLink({ url, text });
+  if (result === "aborted") {
     return;
   }
-  try {
-    await navigator.clipboard.writeText(url);
-    toast(copiedLabel);
-    track("share_action", { method: "site_link" });
-  } catch {
+  if (result === "copy_failed") {
     toast(url);
+    return;
   }
+  if (result === "copied") {
+    toast(copiedLabel);
+  }
+  track("share_action", { method: "site_link" });
 }
 
 /** The ways to support Atlens: a tab per tipping channel, this visitor's likeliest first and open, then free ways to help. */
