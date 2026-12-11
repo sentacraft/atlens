@@ -152,6 +152,16 @@ describe("SupportPanel", () => {
     expect(screen.getByRole("img", { name: zh.Support.alipayQrAlt }).closest("a")).toBeNull();
   });
 
+  it("opens on WeChat with Ko-fi next on the English site inside WeChat", () => {
+    device.mobile = true;
+    device.wechat = true;
+    renderPanel("en");
+
+    expect(tabNames()).toEqual([en.Support.wechatTitle, "Ko-fi", en.Support.alipayTitle]);
+    expect(selectedTab()).toBe(en.Support.wechatTitle);
+    expect(screen.getByText(en.Support.wechatPressHint)).toBeInTheDocument();
+  });
+
   it("copies the site link on a desktop, even one with a share sheet", async () => {
     const share = vi.fn(async () => {});
     const writeText = vi.fn(async () => {});
