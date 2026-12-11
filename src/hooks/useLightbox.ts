@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from "react";
 import type { RefObject } from "react";
-import { rasterizePoster } from "@/lib/share-image";
+import { rasterizePosterDataUrl } from "@/lib/share-image";
 
 export interface LightboxState {
   open: boolean;
@@ -24,24 +24,33 @@ export function useLightbox(posterRef: RefObject<HTMLDivElement | null>): Lightb
   const [hasScrolled, setHasScrolled] = useState(false);
   const [isScrollable, setIsScrollable] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  // Bumped on every open and close, so a render that finishes late is dropped.
+  const generationRef = useRef(0);
 
   const handleOpen = useCallback(async () => {
+    generationRef.current += 1;
+    const generation = generationRef.current;
     setOpen(true);
     if (!posterRef.current) {
       return;
     }
     setImageLoading(true);
     try {
-      const url = await rasterizePoster(posterRef.current);
-      setImageUrl(url);
+      const url = await rasterizePosterDataUrl(posterRef.current);
+      if (generation === generationRef.current) {
+        setImageUrl(url);
+      }
     } catch (e) {
       console.error(e);
     } finally {
-      setImageLoading(false);
+      if (generation === generationRef.current) {
+        setImageLoading(false);
+      }
     }
   }, [posterRef]);
 
   const handleClose = useCallback(() => {
+    generationRef.current += 1;
     setOpen(false);
     setImageUrl(null);
     setImageLoading(false);

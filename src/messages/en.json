@@ -927,7 +927,10 @@
     "shareCtaSingle": "Found this lens on Atlens: {name}",
     "copyFailed": "Copy failed",
     "shareFailed": "Share failed, please try again",
-    "longImage": "Long image · scroll to preview, tap to enlarge"
+    "longImage": "Long image · scroll to preview, tap to enlarge",
+    "shareTapAgain": "Image ready — tap Share again",
+    "posterOpenToSave": "View image to save",
+    "longPressToSave": "Long-press the image to save"
   },
   "ShareImage": {
     "comparison": "Lens Comparison",
@@ -1265,9 +1268,9 @@
     "revisitLater": "Not now",
     "revisitSupport": "Support Atlens",
     "posterSaved": "Poster saved",
-    "posterShared": "Poster shared",
     "posterBody": "Ad-free and maintained solo — consider buying me a coffee.",
-    "posterAction": "Support"
+    "posterAction": "Support",
+    "saveFailed": "Could not save image, please try again"
   },
   "Charts": {
     "close": "Close",

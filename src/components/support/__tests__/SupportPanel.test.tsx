@@ -29,6 +29,7 @@ vi.mock("@/hooks/useViewport", async () => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   track.mockClear();
   saveImage.mockClear();
   device.mobile = false;
@@ -149,6 +150,30 @@ describe("SupportPanel", () => {
 
     expect(screen.getByText(zh.Support.alipayWechatHint)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: zh.Support.alipayQrAlt }).closest("a")).toBeNull();
+  });
+
+  it("opens on WeChat with Ko-fi next on the English site inside WeChat", () => {
+    device.mobile = true;
+    device.wechat = true;
+    renderPanel("en");
+
+    expect(tabNames()).toEqual([en.Support.wechatTitle, "Ko-fi", en.Support.alipayTitle]);
+    expect(selectedTab()).toBe(en.Support.wechatTitle);
+    expect(screen.getByText(en.Support.wechatPressHint)).toBeInTheDocument();
+  });
+
+  it("copies the site link on a desktop, even one with a share sheet", async () => {
+    const share = vi.fn(async () => {});
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Macintosh)", maxTouchPoints: 0, share, clipboard: { writeText } });
+    renderPanel("en");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: en.Support.share }));
+    });
+
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("src=site_link"));
+    expect(share).not.toHaveBeenCalled();
   });
 
   describe("analytics", () => {

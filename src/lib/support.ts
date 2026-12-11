@@ -6,7 +6,7 @@ export type SupportDeviceMode = "desktop" | "phone" | "wechat";
 /** Every way to tip, the one this visitor is likeliest to use first. */
 export function donationChannels(locale: string, mode: SupportDeviceMode = "desktop"): DonationChannel[] {
   if (locale !== "zh") {
-    return ["kofi", "alipay", "wechat"];
+    return mode === "wechat" ? ["wechat", "kofi", "alipay"] : ["kofi", "alipay", "wechat"];
   }
   return mode === "phone" ? ["alipay", "wechat", "kofi"] : ["wechat", "alipay", "kofi"];
 }
