@@ -25,7 +25,12 @@ import { cn } from "@/lib/utils";
 type T = Awaited<ReturnType<typeof getTranslations<"Alternatives">>>;
 type BrandT = Awaited<ReturnType<typeof getTranslations<"Brands">>>;
 
-const EXTRA_ROW_CLS = "hidden group-data-expanded/alternatives:table-row";
+const EXTRA_ROW_CLS = "hidden group-data-expanded/alternatives:grid";
+
+// Shared parent grid tracks with per-row `subgrid` so numeric and action columns size to content
+// while the lens column takes the remaining width, matching table auto-layout without `<tr>`.
+const GRID_COLS_ZOOM = "grid-cols-[minmax(0,1fr)_fit-content(128px)_auto_auto_auto_auto]";
+const GRID_COLS_PRIME = "grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]";
 const EXTRA_ITEM_CLS = "hidden group-data-expanded/alternatives:flex";
 
 function apertureNote(t: T, current: Lens, other: Lens): string | null {
@@ -123,7 +128,7 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
     t("columnAperture"),
     t("columnWeight"),
   ];
-  const columnCount = headers.length + 2;
+  const gridCols = zoom ? GRID_COLS_ZOOM : GRID_COLS_PRIME;
   const lensFeatures = (l: Lens) =>
     [
       t(l.af ? "autofocus" : "manualFocus"),
@@ -146,67 +151,61 @@ export default async function SameFocalAlternatives({ lens, lenses }: { lens: Le
 
   const rows = (
     <>
-      <div className="hidden overflow-x-auto lg:block">
-      <table className="w-full text-sm whitespace-nowrap">
-        <thead className="bg-zinc-50 text-left text-xs text-zinc-500">
-          <tr>
-            {headers.map((label) => (
-              <th key={label} scope="col" className="px-2 py-2.5 font-normal first:pl-4">
+      {/* A subgrid list, not a <table>: WebKit does not contain an `after:inset-0` stretched link
+          inside a `position: relative` <tr> (bug 240961), so in Safari the link covers the whole page. */}
+      <div className="hidden overflow-x-auto text-sm whitespace-nowrap lg:block">
+        <ul className={cn("grid gap-x-4 text-zinc-700", gridCols)}>
+          <li className="col-span-full grid grid-cols-subgrid bg-zinc-50 py-2.5 text-left text-xs text-zinc-500">
+            {headers.map((label, idx) => (
+              <span key={label} className={idx === 0 ? "pl-4" : undefined}>
                 {label}
-              </th>
-            ))}
-            <th scope="col" className="px-2 py-2.5 font-normal">{t("columnPrice")}</th>
-            <th scope="col" className="w-0 py-2.5 pr-4"><span className="sr-only">{t("compare")}</span></th>
-          </tr>
-        </thead>
-        <tbody className="text-zinc-700">
-          <tr className="border-t border-zinc-200 bg-zinc-100 font-semibold text-zinc-900">
-            <td className="py-3.5 pr-2 pl-4 shadow-[inset_3px_0_0_var(--color-zinc-900)]">
-              <span className="flex items-center gap-3">
-                <Thumb lens={lens} size="table" current />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <LensName lens={lens} brand={brandLabel(tBrand, lens.brand)} current={t("current")} />
-                  <span className="text-xs font-normal whitespace-normal text-zinc-500">{lensFeatures(lens)}</span>
-                </span>
               </span>
-            </td>
-            {zoom && <td className="px-2 py-3">{focalRangeDisplay(lens.focalLengthMin, lens.focalLengthMax)}</td>}
-            <td className="px-2 py-3">{aperture(lens)}</td>
-            <td className="px-2 py-3">{weight(lens)}</td>
-            <td className="px-2 py-3"><ApproxPrice pricing={lens.pricing} /></td>
-            <td className="py-3 pr-4" />
-          </tr>
-          <tr>
-            <td colSpan={columnCount} className="border-t border-zinc-200 bg-zinc-50 px-4 py-1.5 text-[11px] tracking-[0.08em] text-zinc-500">
-              {t("comparedWith")}
-            </td>
-          </tr>
+            ))}
+            <span>{t("columnPrice")}</span>
+            <span className="pr-4">
+              <span className="sr-only">{t("compare")}</span>
+            </span>
+          </li>
+          <li className="col-span-full grid grid-cols-subgrid items-center border-t border-zinc-200 bg-zinc-100 py-3.5 font-semibold text-zinc-900 shadow-[inset_3px_0_0_var(--color-zinc-900)]">
+            <span className="flex min-w-0 items-center gap-3 pl-4">
+              <Thumb lens={lens} size="table" current />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <LensName lens={lens} brand={brandLabel(tBrand, lens.brand)} current={t("current")} />
+                <span className="text-xs font-normal whitespace-normal text-zinc-500">{lensFeatures(lens)}</span>
+              </span>
+            </span>
+            {zoom && <span>{focalRangeDisplay(lens.focalLengthMin, lens.focalLengthMax)}</span>}
+            <span>{aperture(lens)}</span>
+            <span>{weight(lens)}</span>
+            <span><ApproxPrice pricing={lens.pricing} /></span>
+            <span className="pr-4" />
+          </li>
+          <li className="col-span-full border-t border-zinc-200 bg-zinc-50 px-4 py-1.5 text-[11px] tracking-[0.08em] text-zinc-500">
+            {t("comparedWith")}
+          </li>
           {alternatives.map((l, index) => (
-            <tr key={l.id} className={cn("group relative border-t border-zinc-100 transition-colors hover:bg-zinc-50", index >= ALTERNATIVES_SHOWN && EXTRA_ROW_CLS)}>
-              <td className="py-3 pr-2 pl-4">
-                <Link href={lensPath(l)} prefetch={false} className="flex items-center gap-3 after:absolute after:inset-0 after:content-['']">
-                  <Thumb lens={l} size="table" />
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <LensName lens={l} brand={brandLabel(tBrand, l.brand)} />
-                    <span className="text-xs whitespace-normal text-zinc-500">{lensFeatures(l)}</span>
-                  </span>
-                </Link>
-              </td>
-              {zoom && (
-                <td className="px-2 py-3">
-                  <Valued value={focalRangeDisplay(l.focalLengthMin, l.focalLengthMax)} note={focalNote(t, lens, l)} nowrap={false} />
-                </td>
+            <li
+              key={l.id}
+              className={cn(
+                "group relative col-span-full grid grid-cols-subgrid items-center border-t border-zinc-100 py-3 transition-colors hover:bg-zinc-50",
+                index >= ALTERNATIVES_SHOWN && EXTRA_ROW_CLS,
               )}
-              <td className="px-2 py-3"><Valued value={aperture(l)} note={apertureNote(t, lens, l)} nowrap /></td>
-              <td className="px-2 py-3"><Valued value={weight(l)} note={weightNote(t, lens, l, { long: false })} nowrap /></td>
-              <td className="px-2 py-3"><ApproxPrice pricing={l.pricing} /></td>
-              <td className="py-3 pr-4 text-right">
-                <AlternativeLensActions {...compareProps(l)} className="justify-end" />
-              </td>
-            </tr>
+            >
+              <Link href={lensPath(l)} prefetch={false} className="flex min-w-0 items-center gap-3 pl-4 after:absolute after:inset-0 after:content-['']">
+                <Thumb lens={l} size="table" />
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <LensName lens={l} brand={brandLabel(tBrand, l.brand)} />
+                  <span className="text-xs whitespace-normal text-zinc-500">{lensFeatures(l)}</span>
+                </span>
+              </Link>
+              {zoom && <Valued value={focalRangeDisplay(l.focalLengthMin, l.focalLengthMax)} note={focalNote(t, lens, l)} nowrap={false} />}
+              <Valued value={aperture(l)} note={apertureNote(t, lens, l)} nowrap />
+              <Valued value={weight(l)} note={weightNote(t, lens, l, { long: false })} nowrap />
+              <span><ApproxPrice pricing={l.pricing} /></span>
+              <AlternativeLensActions {...compareProps(l)} className="justify-end pr-4" />
+            </li>
           ))}
-        </tbody>
-      </table>
+        </ul>
       </div>
 
       <ul className="text-sm lg:hidden">
