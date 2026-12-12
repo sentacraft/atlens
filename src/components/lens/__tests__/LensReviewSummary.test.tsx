@@ -181,6 +181,21 @@ describe("LensReviewSummary", () => {
     expect(await screen.findByRole("button", { name: "staleNote(staleCause.pre_x_trans_iv_body, staleCause.unknown_body, staleCause.other_mount)" })).toBeTruthy();
   });
 
+  it("states how many reviews the card draws on and explains the sources from the top bar", async () => {
+    renderWith(DATA);
+    expect(await screen.findByText("sourceMeta(2)")).toBeTruthy();
+    expect(screen.queryByText("sourceNoteBody")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "sourceNoteTrigger" }));
+    const popup = await screen.findByRole("dialog");
+    expect(popup.textContent).toBe("sourceNoteBody");
+  });
+
+  it("states the source bar without a count when none of the cited sources is known", async () => {
+    renderWith({ sources: [], claims: [claim("bokeh", "positive", "Pleasing background blur", ["gone"])] } as LensReviewsView);
+    expect(await screen.findByText("sourceMetaFallback")).toBeTruthy();
+    expect(screen.queryByText("sourceMeta(0)")).toBeNull();
+  });
+
   it("renders nothing for a lens without findings", async () => {
     const { container } = renderWith({ sources: [], claims: [] });
     await new Promise((resolve) => setTimeout(resolve, 0));

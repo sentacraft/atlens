@@ -2,7 +2,7 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, CircleAlert, CircleCheck, Clock, MessagesSquare, type LucideProps } from "lucide-react";
+import { ArrowUpRight, CircleAlert, CircleCheck, Clock, Info, MessagesSquare, type LucideProps } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Fragment, useMemo } from "react";
 import { SourceList, SourceNumber, useSourceFacts } from "@/components/askiris/ReviewSources";
@@ -146,6 +146,29 @@ function ReviewsButton({ claim, citations, className }: { claim: ReviewClaimView
   return <SourceButton ids={claim.sources} reviewCount={claim.reviewCount} aspect={claim.aspect} citations={citations} className={className} />;
 }
 
+/** Top bar of the card: how many reviews it draws on, and a pill that opens how they were chosen and checked. */
+function ReviewSourceBar({ count }: { count: number }) {
+  const t = useTranslations("LensReviews.findings");
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-zinc-200 bg-white px-4 py-2 text-xs text-zinc-600 sm:px-6">
+      <span>{count > 0 ? t("sourceMeta", { count }) : t("sourceMetaFallback")}</span>
+      <Popover.Root>
+        <Popover.Trigger className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-full bg-zinc-100 px-2.5 text-[11px] font-medium text-zinc-600 outline-none transition-colors hover:bg-zinc-200/80 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-400">
+          {t("sourceNoteTrigger")}
+          <Info className="size-3.5 shrink-0 text-zinc-400" aria-hidden />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner side="bottom" align="end" sideOffset={6} collisionPadding={12}>
+            <Popover.Popup className={cn(MENU_POPUP_CLS, "max-w-72 px-3 py-2 text-xs leading-relaxed text-zinc-700")}>
+              {t("sourceNoteBody")}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
+  );
+}
+
 /** The lens's overall verdict, a tinted band atop the card: which way reviewers lean, then the verdict itself. */
 function OverallVerdict({ claim, citations }: { claim: ReviewClaimView; citations: Citations }) {
   const t = useTranslations("LensReviews.findings");
@@ -280,6 +303,7 @@ export default function LensReviewSummary({ lensId }: { lensId: string }) {
       data-nosnippet=""
       className={cn(ANCHORED_SECTION_CLS, "gap-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white")}
     >
+      <ReviewSourceBar count={citations.list.length} />
       {layout.overall ? <OverallVerdict claim={layout.overall} citations={citations} /> : null}
 
       {layout.groups.length > 0 ? (

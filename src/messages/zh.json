@@ -734,6 +734,10 @@
     "findings": {
       "summary": "整体评价",
       "breakdown": "分项评价",
+      "sourceMeta": "整理自 {count} 篇公开一手评测",
+      "sourceMetaFallback": "整理自公开一手评测",
+      "sourceNoteTrigger": "来源说明",
+      "sourceNoteBody": "这里的评价取自公开的一手实测与上手文章，非 Atlens 自测，也不收录二手转述、导购及厂商通稿。每条均按镜头代际、实测机身与原文核对，各家分歧如实保留。可用于买前快速了解口碑与留意项；样张及具体机身表现请点开各条出处查阅原文。",
       "verdict": {
         "positive": "评价正面",
         "mixed": "褒贬不一",
