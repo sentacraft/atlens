@@ -2589,6 +2589,26 @@
       "key": "lens-images/viltrox-af-35mm-f17-air-x/010.b14c5c31c5d5a516734badc2c80bb9ee6428cb744646158f232ddd225c1d9b15.webp",
       "sha256": "b14c5c31c5d5a516734badc2c80bb9ee6428cb744646158f232ddd225c1d9b15"
     },
+    "lens-images/viltrox-af-40mmf12-pro-x/001": {
+      "key": "lens-images/viltrox-af-40mmf12-pro-x/001.639b0cd266285c19a189378415363204f1c197ceecc7377fc2d157a1dc6ac93a.webp",
+      "sha256": "639b0cd266285c19a189378415363204f1c197ceecc7377fc2d157a1dc6ac93a"
+    },
+    "lens-images/viltrox-af-40mmf12-pro-x/002": {
+      "key": "lens-images/viltrox-af-40mmf12-pro-x/002.5473301e53ac4f2127a149acb54000d7e7a9c3fae9114c015f5087ae9fef476f.webp",
+      "sha256": "5473301e53ac4f2127a149acb54000d7e7a9c3fae9114c015f5087ae9fef476f"
+    },
+    "lens-images/viltrox-af-40mmf12-pro-x/003": {
+      "key": "lens-images/viltrox-af-40mmf12-pro-x/003.d313d2470c75a45b9d01ae2a31805b0043559a5b2c47a072b91ef8bdb3b092a9.webp",
+      "sha256": "d313d2470c75a45b9d01ae2a31805b0043559a5b2c47a072b91ef8bdb3b092a9"
+    },
+    "lens-images/viltrox-af-40mmf12-pro-x/004": {
+      "key": "lens-images/viltrox-af-40mmf12-pro-x/004.527fba6b359d875fc26416eed11415a019f7f0cad5e575fb11be40e9a81fa93a.webp",
+      "sha256": "527fba6b359d875fc26416eed11415a019f7f0cad5e575fb11be40e9a81fa93a"
+    },
+    "lens-images/viltrox-af-40mmf12-pro-x/005": {
+      "key": "lens-images/viltrox-af-40mmf12-pro-x/005.f7553122d8423da87baf2eea38921bad1db8412ade13bb476ea32c67bafd1b5c.webp",
+      "sha256": "f7553122d8423da87baf2eea38921bad1db8412ade13bb476ea32c67bafd1b5c"
+    },
     "lens-images/viltrox-af-56mm-f12-pro-x/001": {
       "key": "lens-images/viltrox-af-56mm-f12-pro-x/001.c17c6602dc920c6780f807d964548e4b2b94dd05745cc43114538ef44d1bfa94.webp",
       "sha256": "c17c6602dc920c6780f807d964548e4b2b94dd05745cc43114538ef44d1bfa94"
