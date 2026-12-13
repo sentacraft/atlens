@@ -12,6 +12,7 @@ import { getLensUrl } from "@/lib/lens/lens";
 import { getLensesByMount } from "@/lib/lens/data";
 import { mountHasCharts, mountHasCollections, urlSegmentToMount } from "@/lib/mount";
 import { isOnCharts } from "@/lib/charts/catalog";
+import { isOnTimeline } from "@/lib/charts/timeline";
 import { getLensGalleryImageIds } from "@/lib/lens/image";
 import { buildFeedbackFields } from "@/lib/feedback/prepare-feedback";
 import { buildSpecGroups, buildSpecGroupLabels, resolveSpecGroups } from "@/lib/lens/spec-groups";
@@ -187,6 +188,7 @@ export default async function LensDetailPage({ params }: { params: Params }) {
   const hasBrandPage = mountHasCollections(resolvedMount) && getBrandInfo(lens.brand) !== undefined;
   const seriesPage = mountHasCollections(resolvedMount) ? seriesCollection(lens, locale) : undefined;
   const onCharts = mountHasCharts(resolvedMount) && isOnCharts(lens);
+  const onTimeline = mountHasCharts(resolvedMount) && isOnTimeline(lens, lenses);
   const canonicalUrl = `${SITE.url}/${locale}${lensPath(lens)}`;
   const productSchema = buildLensProductSchema({
     lens,
@@ -358,7 +360,7 @@ export default async function LensDetailPage({ params }: { params: Params }) {
                             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                               {hasText && renderRowValue(resolved, valueCellLabels)}
                               {resolved.note && <FieldNotePopover note={resolved.note} />}
-                              {resolved.kind === "numeric" && resolved.chart && onCharts && (
+                              {resolved.kind === "numeric" && resolved.chart && (resolved.chart === "timeline" ? onTimeline : onCharts) && (
                                 <Link
                                   href={chartHref(chartPath(resolvedMount, resolved.chart), { lens: lens.id })}
                                   className={`basis-full text-xs sm:ml-3 sm:basis-auto ${TEXT_LINK_CLS}`}

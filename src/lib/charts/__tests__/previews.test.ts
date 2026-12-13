@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 import catalog from "@/data/lenses.json";
 import { getLensesByMount } from "@/lib/lens/data";
 import { buildChartPreviews, PREVIEW_LINEUP_BRAND } from "../previews";
+import { timelineEligibleBrands } from "../timeline";
 
 const lenses = getLensesByMount("X", "en");
 const previews = buildChartPreviews(lenses)!;
 const stills = catalog.filter((lens) => !lens.isCine);
 
 describe("buildChartPreviews", () => {
-  it("draws every dated stills lens on the timeline", () => {
-    const years = stills.flatMap((lens) => lens.releaseYear === undefined ? [] : [lens.releaseYear]);
+  it("draws every stills lens from timeline-eligible brands on the timeline", () => {
+    const eligible = timelineEligibleBrands(lenses);
+    const years = stills.flatMap((lens) =>
+      lens.releaseYear !== undefined && eligible.has(lens.brand) ? [lens.releaseYear] : [],
+    );
     expect(previews.timeline.count).toBe(years.length);
     expect(previews.timeline.marks).toHaveLength(years.length);
     expect(previews.timeline.first).toBe(Math.min(...years));
