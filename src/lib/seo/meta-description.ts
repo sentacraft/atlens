@@ -97,9 +97,10 @@ export function brandMetaDescription(
 export function timelineMetaDescription(t: NamespaceTranslator<"Charts">, tBrand: BrandsT, locale: Locale, timeline: Timeline): string {
   return t("timelineMetaDesc", {
     count: timeline.entries.length,
+    brandCount: timeline.brands.length,
     first: String(timeline.years[0]?.year ?? ""),
     last: String(timeline.years.at(-1)?.year ?? ""),
-    brands: listOf(locale, timeline.brands.map((b) => brandLabel(tBrand, b.brand))),
+    brands: listOf(locale, timeline.brands.slice(0, NAMED_BRANDS).map((b) => brandLabel(tBrand, b.brand))),
   });
 }
 
