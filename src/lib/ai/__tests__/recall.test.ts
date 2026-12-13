@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  recallFromLenses,
   recallLenses,
   RECALL_SORTS,
   RECALL_SORT_NAMES,
@@ -7,8 +8,8 @@ import {
   type RecalledLens,
 } from "../recall";
 import { lensRef } from "../lens-ref";
-import { classifyFocusMotor } from "@/lib/lens/lens";
 import { getLensesByMount } from "@/lib/lens/data";
+import { SPEC_NA, type Lens } from "@/lib/types";
 
 const refToId = new Map(getLensesByMount("X", "zh").map((l) => [lensRef(l.id), l.id]));
 
@@ -271,59 +272,120 @@ describe("recallLenses · null leaves an axis unrestricted", () => {
   });
 });
 
+function makeLens(overrides: Partial<Lens> = {}): Lens {
+  return {
+    id: "test-lens-x",
+    brand: "alpha",
+    mount: "X",
+    model: "35mm F1.4",
+    officialLinks: {},
+    focalLengthMin: 35,
+    focalLengthMax: 35,
+    maxAperture: 1.4,
+    minAperture: 16,
+    af: true,
+    ois: false,
+    wr: false,
+    apertureRing: false,
+    powerZoom: false,
+    internalZoom: false,
+    weightG: 200,
+    diameterMm: 60,
+    length: { mm: 50 },
+    angleOfViewCalc: 44,
+    searchAliases: { store: { en: "Alpha 35mm F1.4" }, review: { en: "Alpha 35mm F1.4" } },
+    ...overrides,
+  };
+}
+
+function recallFixture(lenses: readonly Lens[], constraints: LensConstraints, maxCount = ALL) {
+  return recallFromLenses(lenses, LOCALE, constraints, tBrand, maxCount);
+}
+
+function fixtureIds(lenses: readonly Lens[], recalled: RecalledLens[]) {
+  const byRef = new Map(lenses.map((lens) => [lensRef(lens.id), lens.id]));
+  return recalled.map((lens) => byRef.get(lens.ref) ?? lens.ref);
+}
+
 describe("recallLenses · maybeBrands", () => {
   it("names every brand behind the lenses missing the filtered year, past the cap", () => {
-    const result = recall({ minReleaseYear: 2023 }, 3);
-    const brands = new Set(getLensesByMount(MOUNT, LOCALE).filter((l) => l.releaseYear == null).map((l) => l.brand));
+    const lenses = [
+      makeLens({ id: "dated-1", brand: "fujifilm", releaseYear: 2024 }),
+      makeLens({ id: "undated-1", brand: "brand-a" }),
+      makeLens({ id: "undated-2", brand: "brand-b" }),
+      makeLens({ id: "undated-3", brand: "brand-c" }),
+      makeLens({ id: "undated-4", brand: "brand-d" }),
+    ];
+    const result = recallFixture(lenses, { minReleaseYear: 2023 }, 3);
 
     expect(result.maybe).toHaveLength(3);
-    expect(new Set(result.maybeBrands)).toEqual(brands);
-    expect(result.maybeBrands.length).toBeGreaterThan(3);
+    expect(new Set(result.maybeBrands)).toEqual(new Set(["brand-a", "brand-b", "brand-c", "brand-d"]));
+    expect(result.maybeBrands.length).toBe(4);
   });
 
   it("is empty when no lens is uncertain", () => {
-    expect(recall({ type: "prime" }, ALL).maybeBrands).toEqual([]);
+    const lenses = [makeLens({ id: "prime-1", releaseYear: 2024 })];
+    expect(recallFixture(lenses, { type: "prime" }).maybeBrands).toEqual([]);
   });
 });
 
 describe("recallLenses · a sort with no value puts the lens in maybe", () => {
+  const fixture = [
+    makeLens({ id: "undated-1", brand: "undated-co", focalLengthMin: 23, focalLengthMax: 23 }),
+    makeLens({ id: "undated-2", brand: "undated-co", focalLengthMin: 56, focalLengthMax: 56 }),
+    makeLens({
+      id: "dated-old",
+      brand: "dated-co",
+      releaseYear: 2016,
+      weightG: 180,
+      pricing: { global: { new: [{ price: 499, currency: "USD", source: "Shop", url: "https://example.com", sampledAt: "2026-01-01" }] } },
+    }),
+    makeLens({
+      id: "dated-new",
+      brand: "dated-co",
+      releaseYear: 2025,
+      weightG: 260,
+      pricing: { global: { new: [{ price: 899, currency: "USD", source: "Shop", url: "https://example.com", sampledAt: "2026-01-01" }] } },
+    }),
+  ];
+
   it("a brand with no release years has no matches under newest, and every lens is a maybe for releaseYear", () => {
-    const result = recall({ brands: ["ttartisan"], sortBy: "newest" }, ALL);
+    const result = recallFixture(fixture, { brands: ["undated-co"], sortBy: "newest" });
 
     expect(result.matches).toEqual([]);
     expect(result.totalMatched).toBe(0);
-    expect(result.totalMaybe).toBeGreaterThan(0);
+    expect(result.totalMaybe).toBe(2);
     expect(result.maybe.every((m) => m.missingFields.includes("releaseYear"))).toBe(true);
-    expect(result.maybeBrands).toEqual(["ttartisan"]);
+    expect(result.maybeBrands).toEqual(["undated-co"]);
   });
 
   it("a brand with years ranks by them: newest first, none left out", () => {
-    const result = recall({ brands: ["fujifilm"], sortBy: "newest" }, ALL);
-    const years = result.matches.map((lens) => lens.releaseYear);
+    const result = recallFixture(fixture, { brands: ["dated-co"], sortBy: "newest" });
 
     expect(result.maybe).toEqual([]);
-    expect(years).toEqual([...years].sort((a, b) => (b as number) - (a as number)));
+    expect(result.matches.map((lens) => lens.releaseYear)).toEqual([2025, 2016]);
   });
 
-  it("keeps the lenses a filter could not judge, adding the sort field when it is missing too", () => {
-    const result = recall({ minReleaseYear: 2023, sortBy: "newest" }, ALL);
-    const undated = result.maybe.filter((m) => m.lens.releaseYear == null);
+  it("keeps the lenses a filter could not judge, deduplicating when the sort field is the same missing field", () => {
+    const result = recallFixture(fixture, { minReleaseYear: 2023, sortBy: "newest" });
 
-    expect(undated.length).toBeGreaterThan(0);
-    expect(undated.every((m) => m.missingFields.filter((f) => f === "releaseYear").length === 1)).toBe(true);
-    expect(result.matches.every((lens) => lens.releaseYear != null)).toBe(true);
+    expect(fixtureIds(fixture, result.matches)).toEqual(["dated-new"]);
+    expect(result.maybe).toHaveLength(2);
+    expect(result.maybe.every((m) => m.lens.releaseYear == null)).toBe(true);
+    expect(result.maybe.every((m) => m.missingFields.filter((f) => f === "releaseYear").length === 1)).toBe(true);
   });
 
   it("cheapest leaves lenses with no price out of the matches", () => {
-    const result = recall({ type: "prime", sortBy: "cheapest" }, ALL);
+    const result = recallFixture(fixture, { type: "prime", sortBy: "cheapest" });
 
-    expect(result.matches.every((lens) => lens.price != null)).toBe(true);
+    expect(fixtureIds(fixture, result.matches)).toEqual(["dated-old", "dated-new"]);
+    expect(result.maybe).toHaveLength(2);
     expect(result.maybe.every((m) => m.lens.price == null && m.missingFields.includes("price"))).toBe(true);
   });
 
   it("sorts every lens has a value for leave nothing in maybe", () => {
-    expect(recall({ type: "prime", sortBy: "lightest" }, ALL).maybe).toEqual([]);
-    expect(recall({ type: "prime", sortBy: "widest" }, ALL).maybe).toEqual([]);
+    expect(recallFixture(fixture, { type: "prime", sortBy: "lightest" }).maybe).toEqual([]);
+    expect(recallFixture(fixture, { type: "prime", sortBy: "widest" }).maybe).toEqual([]);
   });
 });
 
@@ -346,63 +408,59 @@ describe("recallLenses · truncation summary", () => {
 });
 
 describe("recallLenses · filterMm, focusMotorClasses, and minFocusDistance", () => {
-  const catalog = getLensesByMount(MOUNT, LOCALE);
-  const byId = new Map(catalog.map((l) => [l.id, l]));
+  it("filterMm matches exact front thread size, excludes non-matching and N/A lenses, and routes missing values to maybe", () => {
+    const lenses = [
+      makeLens({ id: "match-62", filterMm: 62 }),
+      makeLens({ id: "na-filter", filterMm: SPEC_NA }),
+      makeLens({ id: "other-58", filterMm: 58 }),
+      makeLens({ id: "missing-filter", filterMm: undefined }),
+    ];
+    const result = recallFixture(lenses, { filterMm: 62 });
 
-  it("filterMm matches exact front thread size and excludes non-matching and N/A lenses", () => {
-    const result = recall({ filterMm: 62 }, ALL);
-    const ids = idsOf(result.matches);
-
-    expect(ids).toContain("fujifilm-xf-90mmf2-r-lm-wr-x");
-    expect(ids).toContain("fujifilm-xf-80mmf28-r-lm-ois-wr-macro-x");
-    expect(ids).not.toContain("fujifilm-xf-8-16mmf28-r-lm-wr-x"); // N/A
-    expect(ids).not.toContain("viltrox-af-90mm-f22-evo-x"); // 58mm
-    expect(result.matches.every((l) => byId.get(refToId.get(l.ref) ?? "")?.filterMm === 62)).toBe(true);
-    expect(result.maybe).toEqual([]);
+    expect(fixtureIds(lenses, result.matches)).toEqual(["match-62"]);
+    expect(fixtureIds(lenses, result.maybe.map((m) => m.lens))).toEqual(["missing-filter"]);
+    expect(result.maybe[0].missingFields).toEqual(["filterMm"]);
   });
 
-  it("focusMotorClasses restricts matches to requested AF motor classes and puts unknown-motor AF lenses in maybe", () => {
-    const result = recall({ focusMotorClasses: ["linear"] }, ALL);
+  it("focusMotorClasses restricts matches to requested AF motor classes, excludes MF, and puts unknown-motor AF lenses in maybe", () => {
+    const lenses = [
+      makeLens({ id: "af-linear", af: true, focusMotor: "Linear Motor" }),
+      makeLens({ id: "af-stm", af: true, focusMotor: "STM" }),
+      makeLens({ id: "af-unknown", af: true, focusMotor: undefined }),
+      makeLens({ id: "mf-lens", af: false, focusMotor: undefined }),
+    ];
+    const result = recallFixture(lenses, { focusMotorClasses: ["linear"] });
 
-    expect(result.matches.length).toBeGreaterThan(0);
-    for (const recalled of result.matches) {
-      const raw = byId.get(refToId.get(recalled.ref) ?? "");
-      expect(raw?.af).toBe(true);
-      expect(raw ? classifyFocusMotor(raw) : undefined).toBe("linear");
-    }
-
-    // MF lenses must be excluded completely rather than treated as missing-motor maybe.
-    const maybeIds = result.maybe.map((m) => refToId.get(m.lens.ref));
-    for (const id of maybeIds) {
-      const raw = byId.get(id ?? "");
-      expect(raw?.af).toBe(true);
-    }
-    expect(result.maybe.every((m) => m.missingFields.includes("focusMotor"))).toBe(true);
+    expect(fixtureIds(lenses, result.matches)).toEqual(["af-linear"]);
+    expect(fixtureIds(lenses, result.maybe.map((m) => m.lens))).toEqual(["af-unknown"]);
+    expect(result.maybe[0].missingFields).toEqual(["focusMotor"]);
   });
 
   it("maxMinFocusDistanceCm filters by shortest MFD including macro mode and routes missing MFD to maybe", () => {
-    const result = recall({ maxMinFocusDistanceCm: 15 }, ALL);
+    const lenses = [
+      makeLens({ id: "close-normal", minFocusDistance: { normal: { cm: 12 } } }),
+      makeLens({ id: "close-macro", minFocusDistance: { normal: { cm: 30 }, macro: { cm: 14 } } }),
+      makeLens({ id: "far-lens", minFocusDistance: { normal: { cm: 50 } } }),
+      makeLens({ id: "missing-mfd", minFocusDistance: undefined }),
+    ];
+    const result = recallFixture(lenses, { maxMinFocusDistanceCm: 15 });
 
-    expect(result.matches.length).toBeGreaterThan(0);
-    for (const recalled of result.matches) {
-      const mfd = recalled.minFocusDistance;
-      expect(mfd).toBeDefined();
-      const shortest = mfd!.macro ? Math.min(mfd!.normal.cm, mfd!.macro.cm) : mfd!.normal.cm;
-      expect(shortest).toBeLessThanOrEqual(15);
-    }
-    expect(result.maybe.length).toBeGreaterThan(0);
-    expect(result.maybe.every((m) => m.lens.minFocusDistance == null && m.missingFields.includes("minFocusDistance"))).toBe(true);
+    expect(fixtureIds(lenses, result.matches).sort()).toEqual(["close-macro", "close-normal"]);
+    expect(fixtureIds(lenses, result.maybe.map((m) => m.lens))).toEqual(["missing-mfd"]);
+    expect(result.maybe[0].missingFields).toEqual(["minFocusDistance"]);
   });
 
   it("closestFocus ranks shortest minimum focus distance first and moves missing MFD to maybe", () => {
-    const result = recall({ type: "prime", sortBy: "closestFocus" }, ALL);
-    const shortestValues = result.matches.map((l) => {
-      const mfd = l.minFocusDistance!;
-      return mfd.macro ? Math.min(mfd.normal.cm, mfd.macro.cm) : mfd.normal.cm;
-    });
+    const lenses = [
+      makeLens({ id: "mfd-50", minFocusDistance: { normal: { cm: 50 } } }),
+      makeLens({ id: "mfd-macro-14", minFocusDistance: { normal: { cm: 30 }, macro: { cm: 14 } } }),
+      makeLens({ id: "mfd-25", minFocusDistance: { normal: { cm: 25 } } }),
+      makeLens({ id: "mfd-missing", minFocusDistance: undefined }),
+    ];
+    const result = recallFixture(lenses, { type: "prime", sortBy: "closestFocus" });
 
-    expect(shortestValues[0]).toBe(Math.min(...shortestValues));
-    expect(shortestValues).toEqual([...shortestValues].sort((a, b) => a - b));
-    expect(result.maybe.every((m) => m.lens.minFocusDistance == null && m.missingFields.includes("minFocusDistance"))).toBe(true);
+    expect(fixtureIds(lenses, result.matches)).toEqual(["mfd-macro-14", "mfd-25", "mfd-50"]);
+    expect(fixtureIds(lenses, result.maybe.map((m) => m.lens))).toEqual(["mfd-missing"]);
+    expect(result.maybe[0].missingFields).toEqual(["minFocusDistance"]);
   });
 });

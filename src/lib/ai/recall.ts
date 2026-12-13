@@ -590,14 +590,13 @@ export function resolveLens(
   };
 }
 
-export function recallLenses(
-  mount: Mount,
+export function recallFromLenses(
+  lenses: readonly Lens[],
   locale: string,
   constraints: LensConstraints,
   tBrand: (brand: string) => string,
   maxCount: number,
 ): RecallResult {
-  const lenses = getLensesByMount(mount, locale);
   const matched: Lens[] = [];
   const maybe: { lens: Lens; missingFields: string[] }[] = [];
 
@@ -648,6 +647,16 @@ export function recallLenses(
     maybeBrands: [...new Set(maybe.map((m) => tBrand(m.lens.brand)))],
     ...(ranked.length > maxCount ? { summary: summarizeMatched(ranked, tBrand) } : {}),
   };
+}
+
+export function recallLenses(
+  mount: Mount,
+  locale: string,
+  constraints: LensConstraints,
+  tBrand: (brand: string) => string,
+  maxCount: number,
+): RecallResult {
+  return recallFromLenses(getLensesByMount(mount, locale), locale, constraints, tBrand, maxCount);
 }
 
 export function recommendLenses(

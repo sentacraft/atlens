@@ -1,4 +1,4 @@
-import { chartLenses, countByBrand, type BrandCount, type ChartLens } from "@/lib/charts/catalog";
+import { chartLenses, countByBrand, isOnCharts, type BrandCount, type ChartLens } from "@/lib/charts/catalog";
 import type { Lens } from "@/lib/types";
 
 export interface TimelineEntry {
@@ -18,13 +18,45 @@ export interface Timeline {
   /** Every year from the first release to the last, including years with no release. */
   years: TimelineYear[];
   brands: BrandCount[];
-  /** Brands with no lens that has a release year, so they are absent from the chart. */
+  /** Brands missing a release year on at least one stills lens, so they are absent from the chart. */
   brandsWithoutYear: string[];
+}
+
+/**
+ * Brands whose stills lenses in `lenses` all have a release year.
+ * Single source of truth for timeline eligibility across charts, brand pages, and detail links.
+ */
+export function timelineEligibleBrands(lenses: readonly Lens[]): Set<string> {
+  const complete = new Set<string>();
+  const incomplete = new Set<string>();
+  for (const lens of lenses) {
+    if (!isOnCharts(lens)) {
+      continue;
+    }
+    if (lens.releaseYear === undefined) {
+      incomplete.add(lens.brand);
+    } else {
+      complete.add(lens.brand);
+    }
+  }
+  for (const brand of incomplete) {
+    complete.delete(brand);
+  }
+  return complete;
+}
+
+/** Whether `lens` appears on the mount's release timeline (so links to it resolve). */
+export function isOnTimeline(lens: Lens, mountLenses: readonly Lens[]): boolean {
+  return isOnCharts(lens) && lens.releaseYear !== undefined && timelineEligibleBrands(mountLenses).has(lens.brand);
 }
 
 export function buildTimeline(lenses: Lens[]): Timeline {
   const pool = chartLenses(lenses);
-  const dated = pool.filter((lens): lens is ChartLens & { releaseYear: number } => lens.releaseYear !== undefined);
+  const eligibleBrands = timelineEligibleBrands(lenses);
+  const dated = pool.filter(
+    (lens): lens is ChartLens & { releaseYear: number } =>
+      lens.releaseYear !== undefined && eligibleBrands.has(lens.brand),
+  );
 
   const entries = dated
     .map((lens) => ({ lens, year: lens.releaseYear, focalMid: Math.sqrt(lens.focalMin * lens.focalMax) }))
@@ -40,10 +72,9 @@ export function buildTimeline(lenses: Lens[]): Timeline {
     }
   }
 
-  const datedBrands = new Set(dated.map((lens) => lens.brand));
   const brandsWithoutYear = countByBrand(pool)
     .map(({ brand }) => brand)
-    .filter((brand) => !datedBrands.has(brand));
+    .filter((brand) => !eligibleBrands.has(brand));
 
   return { entries, years, brands, brandsWithoutYear };
 }

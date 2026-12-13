@@ -3,7 +3,7 @@ import catalog from "@/data/lenses.json";
 import { formatDataDate } from "../data-date";
 import type { Lens } from "@/lib/types";
 import { getLensesByMount } from "@/lib/lens/data";
-import { assignLanes, buildTimeline, fitItemSize } from "@/lib/charts/timeline";
+import { assignLanes, buildTimeline, fitItemSize, isOnTimeline, timelineEligibleBrands } from "@/lib/charts/timeline";
 import { buildWeightLadder, rankedRows, weightBarPct } from "@/lib/charts/weight";
 import { buildLineup, lineupLenses } from "@/lib/charts/lineup";
 import { chartBrands, matchesChartSelection, toChartLens, type ChartLens } from "@/lib/charts/catalog";
@@ -38,15 +38,21 @@ const ids = (lenses: ChartLens[]) => lenses.map((lens) => lens.id);
 const xLenses = getLensesByMount("X", "en");
 
 describe("buildTimeline", () => {
-  it("keeps dated stills lenses and lists brands that have no dated lens", () => {
-    const timeline = buildTimeline([
-      makeLens({ id: "a", releaseYear: 2014 }),
-      makeLens({ id: "b", releaseYear: 2012, brand: "sigma" }),
-      makeLens({ id: "cine", releaseYear: 2013, isCine: true }),
+  it("includes only brands whose stills lenses all have a release year", () => {
+    const lenses = [
+      makeLens({ id: "a", brand: "fujifilm", releaseYear: 2014 }),
+      makeLens({ id: "b", brand: "sigma", releaseYear: 2012 }),
+      makeLens({ id: "cine", brand: "sigma", isCine: true }),
+      makeLens({ id: "partial-dated", brand: "meike", releaseYear: 2024 }),
+      makeLens({ id: "partial-undated", brand: "meike" }),
       makeLens({ id: "undated", brand: "viltrox" }),
-    ]);
+    ];
+    const timeline = buildTimeline(lenses);
     expect(timeline.entries.map((e) => e.lens.id)).toEqual(["b", "a"]);
-    expect(timeline.brandsWithoutYear).toEqual(["viltrox"]);
+    expect(timeline.brandsWithoutYear).toEqual(["meike", "viltrox"]);
+    expect(isOnTimeline(lenses[1], lenses)).toBe(true);
+    expect(isOnTimeline(lenses[2], lenses)).toBe(false);
+    expect(isOnTimeline(lenses[3], lenses)).toBe(false);
   });
 
   it("lists every year in the span, empty years included", () => {
@@ -232,17 +238,19 @@ describe("X-mount catalog", () => {
   const stills = catalog.filter((lens) => !lens.isCine);
   const brands = new Set(stills.map((lens) => lens.brand));
 
-  it("includes every dated stills lens and identifies the brands without dates", () => {
+  it("includes every stills lens from brands with complete release years and excludes incomplete brands", () => {
+    const eligibleBrands = timelineEligibleBrands(xLenses);
     const dated = stills.flatMap((lens) =>
-      lens.releaseYear === undefined ? [] : [{ id: lens.id, brand: lens.brand, year: lens.releaseYear }],
+      lens.releaseYear !== undefined && eligibleBrands.has(lens.brand)
+        ? [{ id: lens.id, brand: lens.brand, year: lens.releaseYear }]
+        : [],
     );
     const years = dated.map((lens) => lens.year);
-    const datedBrands = new Set(dated.map((lens) => lens.brand));
     const timeline = buildTimeline(xLenses);
     expect(timeline.entries.map((entry) => entry.lens.id).toSorted()).toEqual(dated.map((lens) => lens.id).toSorted());
     expect([timeline.years[0].year, timeline.years.at(-1)?.year]).toEqual([Math.min(...years), Math.max(...years)]);
     expect(timeline.brandsWithoutYear.toSorted()).toEqual(
-      [...brands].filter((brand) => !datedBrands.has(brand)).toSorted(),
+      [...brands].filter((brand) => !eligibleBrands.has(brand)).toSorted(),
     );
   });
 

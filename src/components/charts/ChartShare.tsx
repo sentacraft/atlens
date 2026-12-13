@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import LineupChart from "@/components/charts/LineupChart";
 import TimelineChart from "@/components/charts/TimelineChart";
 import WeightLadderChart from "@/components/charts/WeightLadderChart";
@@ -49,8 +49,6 @@ export function TimelineShareFromUrl(props: TimelineShareProps) {
 export function TimelineShare({ entries, years, brands, title, dataDate, selection }: TimelineShareProps & { selection: ChartSelection }) {
   const t = useTranslations("Charts");
   const tBrand = useTranslations("Brands");
-  const locale = useLocale();
-  const brandList = new Intl.ListFormat(locale, { type: "conjunction" }).format(brands.map((b) => brandLabel(tBrand, b.brand)));
   const brand = selection.brand;
   const highlighted = entries.filter((e) => e.lens.brand === brand).length;
   const span = { first: String(years[0]?.year ?? ""), last: String(years.at(-1)?.year ?? "") };
@@ -62,7 +60,7 @@ export function TimelineShare({ entries, years, brands, title, dataDate, selecti
         others: entries.length - highlighted,
         otherBrands: brands.length - 1,
       })
-    : t("timelinePosterSubtitle", { count: entries.length, brands: brandList });
+    : t("timelinePosterSubtitle", { count: entries.length, brandCount: brands.length });
   return (
     <ChartShareButton
       trigger="utility"
