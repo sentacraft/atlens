@@ -28,3 +28,22 @@ describe("RecommendationDeck owned lenses", () => {
     expect(screen.getByText(second.name)).toBeInTheDocument();
   });
 });
+
+describe("RecommendationDeck manual focus badge", () => {
+  it("badges only confirmed manual-focus cards, leaving autofocus and pending cards unmarked", () => {
+    render(
+      <RecommendationDeck
+        items={[
+          { ...first, af: false },
+          { ...second, af: true },
+          { id: "pending-id", mount: "X", name: "Pending Lens", reason: "streaming", pending: true },
+        ]}
+        animate={false}
+      />,
+    );
+    const badges = screen.getAllByText("manualFocus");
+    expect(badges).toHaveLength(1);
+    const card = badges[0].closest("div.group") as HTMLElement;
+    expect(within(card).getByText(first.name)).toBeInTheDocument();
+  });
+});

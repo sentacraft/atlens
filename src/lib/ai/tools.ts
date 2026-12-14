@@ -49,7 +49,9 @@ const recallConstraintsSchema = z.object({
   focus: z
     .enum(["auto", "manual"])
     .nullish()
-    .describe("auto = autofocus, manual = manual-focus only."),
+    .describe(
+      "auto = autofocus, manual = manual-focus only. For general or budget searches where the user did not ask for manual focus, pass 'auto' in the main query so ultra-cheap manual lenses do not crowd out autofocus picks under the result limit; batch a separate unrestricted or 'manual' query when manual-focus options may also be relevant.",
+    ),
   usage: z
     .enum(["photo", "cine"])
     .nullish()
@@ -66,8 +68,10 @@ const recallConstraintsSchema = z.object({
     .array(z.enum(OPTICAL_TRAITS))
     .nullish()
     .describe(
-      "Restrict to lenses having any of these. fisheye/tilt/shift/anamorphic/probe " +
-        "appear only when named here; macro always appears.",
+      "Restrict to lenses having any of these; set only when the user explicitly asks for " +
+        "that optical trait (e.g. true macro / close-up magnification, fisheye, tilt-shift), " +
+        "not for broad everyday subjects like still life or food. fisheye/tilt/shift/anamorphic/probe " +
+        "appear only when named here; macro lenses always appear even when omitted.",
     ),
   coversFocals: z
     .array(bound())
@@ -421,7 +425,8 @@ export function buildLensTools(
     queryLenses: tool({
       description:
         "Find lenses by spec in the current mount only. Set hard constraints only for user requirements " +
-        "(do not over-tighten aperture or require AF when manual-focus options are relevant); " +
+        "(do not over-tighten aperture; use focus:'auto' on the main general/budget query and batch a separate " +
+        "unrestricted query whenever manual-focus options may be relevant); " +
         "omit or use null for unrestricted fields. Batch independent searches in one call, one query each.",
       inputSchema: z.object({
         queries: z

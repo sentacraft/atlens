@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 /** What one card shows. `pending`: drawn from a call still in flight, before its specs arrive. */
 export type DeckItem = Pick<Recommendation, "id" | "mount" | "name" | "reason" | "owned"> &
-  Partial<Pick<Recommendation, "weightG" | "price">> & { pending?: boolean };
+  Partial<Pick<Recommendation, "weightG" | "price" | "af">> & { pending?: boolean };
 
 export default function RecommendationDeck({
   items,
@@ -49,8 +49,10 @@ const REASON_CLS =
 // for a card.
 function RecommendationCard({ rec, animate }: { rec: DeckItem; animate: boolean }) {
   const tPricing = useTranslations("Pricing");
+  const tAskIris = useTranslations("AskIris");
   const weight = rec.weightG != null ? weightDisplay(rec.weightG, "g") : null;
   const price = rec.price ? formatPrice(tPricing, rec.price.amount, rec.price.currency) : null;
+  const isManual = rec.af === false;
 
   return (
     <div
@@ -91,9 +93,9 @@ function RecommendationCard({ rec, animate }: { rec: DeckItem; animate: boolean 
               </h4>
               <LensActions lensId={rec.id} lensName={rec.name} compare={null} tier="inline" className="-mt-0.5 -mr-1 shrink-0" />
             </div>
-            {rec.pending || price || weight ? (
+            {rec.pending || price || weight || isManual ? (
               // The minimum height holds the line while pending, so the card does not jump when specs arrive.
-              <div className="text-foreground flex min-h-4 flex-wrap items-center gap-x-2 text-xs font-medium">
+              <div className="text-foreground flex min-h-4 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium">
                 {price ? (
                   <span className="inline-flex items-baseline gap-1">
                     {tPricing.rich("priceApprox", {
@@ -110,6 +112,11 @@ function RecommendationCard({ rec, animate }: { rec: DeckItem; animate: boolean 
                   <span className="inline-flex items-center gap-1">
                     <Weight className="text-muted-foreground size-3" aria-hidden />
                     {weight}
+                  </span>
+                ) : null}
+                {isManual ? (
+                  <span className="bg-muted text-muted-foreground inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] leading-none font-medium">
+                    {tAskIris("manualFocus")}
                   </span>
                 ) : null}
               </div>

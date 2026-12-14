@@ -292,6 +292,7 @@
     "scrollToBottom": "Scroll to bottom",
     "gathering": "Searching lenses…",
     "composing": "Putting it together…",
+    "manualFocus": "Manual focus",
     "lensImages": {
       "figure": "Fig. {number}",
       "title": "Lens images",

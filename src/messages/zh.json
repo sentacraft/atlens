@@ -292,6 +292,7 @@
     "scrollToBottom": "回到底部",
     "gathering": "正在检索镜头库…",
     "composing": "正在整理结果…",
+    "manualFocus": "手动对焦",
     "lensImages": {
       "figure": "图 {number}",
       "title": "镜头图片",
