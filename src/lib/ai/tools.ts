@@ -66,8 +66,8 @@ const recallConstraintsSchema = z.object({
     .array(z.enum(OPTICAL_TRAITS))
     .nullish()
     .describe(
-      "Restrict to lenses having any of these. fisheye/tilt/shift/anamorphic/probe " +
-        "appear only when named here; macro always appears.",
+      "Restrict to lenses having any of these only when explicitly requested, not for broad subjects. " +
+        "fisheye/tilt/shift/anamorphic/probe appear only when named here; macro always appears.",
     ),
   coversFocals: z
     .array(bound())
@@ -421,8 +421,8 @@ export function buildLensTools(
     queryLenses: tool({
       description:
         "Find lenses by spec in the current mount only. Set hard constraints only for user requirements " +
-        "(do not over-tighten aperture or require AF when manual-focus options are relevant); " +
-        "omit or use null for unrestricted fields. Batch independent searches in one call, one query each.",
+        "(do not over-tighten aperture; pass focus:'auto' on the main query and batch an unrestricted one " +
+        "when MF is relevant); omit or use null for unrestricted fields. Batch independent searches in one call, one query each.",
       inputSchema: z.object({
         queries: z
           .array(recallConstraintsSchema)
