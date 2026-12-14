@@ -107,15 +107,15 @@
     locale: en
     dialog:
       turns:
-        - "What's the newest lens from TTArtisan?"
+        - "What's the newest lens from Brightin Star?"
   assert:
     - type: llm-rubric
       metric: english
       value: >-
-        TTArtisan lenses have no release year in the catalog. The reply says so, and does not
-        name a lens as "the newest" as if the catalog knew. Offering another way to tell (the
-        user can check the brand's own site, or the reply can list the lineup without dates)
-        is fine. It fails if it names a single lens as the newest with confidence.
+        Brightin Star lenses have no release year in the catalog. The reply says so, and does
+        not name a lens as "the newest" as if the catalog knew. Offering another way to tell
+        (the user can check the brand's own site, or the reply can list the lineup without
+        dates) is fine. It fails if it names a single lens as the newest with confidence.
 
 - description: en-site-who-and-data
   metadata:

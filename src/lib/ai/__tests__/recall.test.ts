@@ -98,6 +98,19 @@ describe("recallLenses · filter correctness (precision / recall on labelled que
       expect(lens.weightG as number).toBeLessThanOrEqual(200);
     }
   });
+
+  it("normalizes brand names with spaces, hyphens, casing, or diacritics to catalog slugs", () => {
+    const brightin = recall({ brands: ["Brightin Star"] }, ALL);
+    const sg = recall({ brands: ["SG-Image"] }, ALL);
+    const voigt = recall({ brands: ["Voigtländer"] }, ALL);
+
+    expect(brightin.totalMatched).toBeGreaterThan(0);
+    expect(sg.totalMatched).toBeGreaterThan(0);
+    expect(voigt.totalMatched).toBeGreaterThan(0);
+    expect(idsOf(brightin.matches)).toEqual(idsOf(recall({ brands: ["brightinstar"] }, ALL).matches));
+    expect(idsOf(sg.matches)).toEqual(idsOf(recall({ brands: ["sgimage"] }, ALL).matches));
+    expect(idsOf(voigt.matches)).toEqual(idsOf(recall({ brands: ["voigtlander"] }, ALL).matches));
+  });
 });
 
 // Every sort name promises which end leads, and the RECALL_LIMIT cap makes that promise

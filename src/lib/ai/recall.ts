@@ -304,8 +304,13 @@ type Verdict =
 
 const EXCLUDE: Verdict = { kind: "exclude" };
 
-function evaluate(lens: Lens, c: LensConstraints, locale: string): Verdict {
-  if (c.brands?.length && !c.brands.includes(lens.brand)) {
+// Models often send display names ("brightin star", "sg-image", "voigtländer") while catalog keys are compact ASCII slugs.
+function normalizeBrandKey(brand: string): string {
+  return brand.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function evaluate(lens: Lens, c: LensConstraints, locale: string, brandKeys?: ReadonlySet<string>): Verdict {
+  if (brandKeys?.size && !brandKeys.has(normalizeBrandKey(lens.brand))) {
     return EXCLUDE;
   }
   if (c.type && c.type !== (isZoom(lens) ? "zoom" : "prime")) {
@@ -599,9 +604,12 @@ export function recallFromLenses(
 ): RecallResult {
   const matched: Lens[] = [];
   const maybe: { lens: Lens; missingFields: string[] }[] = [];
+  const brandKeys = constraints.brands?.length
+    ? new Set(constraints.brands.map(normalizeBrandKey))
+    : undefined;
 
   for (const lens of lenses) {
-    const verdict = evaluate(lens, constraints, locale);
+    const verdict = evaluate(lens, constraints, locale, brandKeys);
     if (verdict.kind === "match") {
       matched.push(lens);
     } else if (verdict.kind === "maybe") {
