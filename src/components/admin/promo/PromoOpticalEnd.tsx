@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Globe } from "lucide-react";
 import AiTag from "@/components/iris/AiTag";
 import { SITE } from "@/config/site";
 import type { PromoDeck } from "@/lib/promo-collection";
@@ -30,7 +31,10 @@ export function PromoOpticalEnd({ catalog, labels }: {
           <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="3.5" fill="#a1a1aa" />
         ))}
       </svg>
-      <h2 className={styles.opticalHost}>{SITE.host}</h2>
+      <h2 className={styles.opticalHost}>
+        <Globe className={styles.opticalGlobe} size={84} strokeWidth={1.6} aria-hidden="true" />
+        <span>{SITE.host}</span>
+      </h2>
       <p className={styles.opticalHostHint}>{labels.opticalHostHint}</p>
       <div className={`${styles.opticalPoint} ${styles.opticalWeight}`}>{labels.opticalWeight}</div>
       <div className={`${styles.opticalPoint} ${styles.opticalCatalog}`}>
