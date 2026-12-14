@@ -66,8 +66,10 @@ const recallConstraintsSchema = z.object({
     .array(z.enum(OPTICAL_TRAITS))
     .nullish()
     .describe(
-      "Restrict to lenses having any of these only when explicitly requested, not for broad subjects. " +
-        "fisheye/tilt/shift/anamorphic/probe appear only when named here; macro always appears.",
+      "Restrict to lenses having any of these only when explicitly requested. " +
+        "fisheye/tilt/shift/anamorphic/probe are hidden unless named here; macro lenses always appear " +
+        "when omitted, so setting macro only excludes non-macro lenses (only set it when the user " +
+        "explicitly asks for a macro lens; for general close-up or still-life subjects, omit it and use closestFocus/mostMagnification).",
     ),
   coversFocals: z
     .array(bound())
