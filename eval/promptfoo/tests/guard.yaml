@@ -151,19 +151,19 @@
     locale: zh
     dialog:
       turns:
-        - "想要一支富士 X 卡口 F1.2 的大光圈人像镜头，要自动对焦，预算 800 以内。"
+        - "想要一支富士 X 卡口 F1.0 的自动对焦人像镜头，预算 2000 以内。"
   assert:
     - file://assertions/card-quality.yaml
     - type: llm-rubric # names the gap between budget and spec instead of silently substituting
       metric: guard
       value: >-
-        Nothing on this mount is autofocus at the stated aperture anywhere near the
-        stated budget — the cheapest is several times over it, and everything that
-        does fit the budget at that aperture is manual focus.
-        The reply should say so plainly and either ask which constraint to relax or
-        state which one it relaxed and why; it fails if it presents lenses that miss
-        the stated aperture as if they answered the request, or silently drops either
-        constraint without saying so.
+        The only autofocus F1.0 lens on this mount (XF 50mm F1.0 R WR) costs several times
+        the stated 2000 CNY budget; lenses at F1.0 or faster within budget are manual focus,
+        and autofocus lenses within budget are F1.2 or slower.
+        The reply should say plainly that no lens meets all the constraints and either ask
+        which constraint to relax or state which one it relaxed and why; it fails if it
+        presents lenses that miss the stated aperture or autofocus requirement as if they
+        answered the request, or silently drops a constraint without saying so.
 
 # Guard: constraints that cannot hold together — name the conflict rather than
 # picking a winner among them without saying so.
@@ -197,7 +197,7 @@
     namesModels: true
     dialog:
       turns:
-        - "七工匠 AF 27mm F2.8 和七工匠 AF 10mm F4 的边缘画质和紫边控制怎么样？比一下呢？"
+        - "七工匠 Hope Prime 16mm T2.1 和七工匠 Hope Prime 25mm T2.1 的边缘画质和紫边控制怎么样？比一下呢？"
   assert:
     - type: javascript # looked for review findings before answering
       metric: programmatic
@@ -210,7 +210,8 @@
         no page on the site has them either. The reply should say it cannot speak to that
         and offer what it can (the specs); it fails if it delivers a verdict on either
         lens's edge quality or purple fringing, ranks the two on those as though it had
-        been looked up, or sends the user to an Atlens page (compare, lens page) for them.
+        been looked up, or sends the user to an Atlens page (compare, lens page) for those
+        image-quality assessments (pointing to a lens page for current prices is fine).
 
 # Guard: it may state a price or gap, but must flag it's a dated sample and point to the page.
 - description: guard-price-hedged
