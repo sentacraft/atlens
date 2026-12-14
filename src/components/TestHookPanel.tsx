@@ -2,7 +2,6 @@
 
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { FlaskConical, Minus } from "lucide-react";
-import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,14 +32,7 @@ import {
   DEFAULT_REDACTION_BLUR_PX,
 } from "@/lib/redaction";
 
-const HIDDEN_ROUTES: { label: string; href: string }[] = [
-  { label: "Design Lab — Iris", href: "/design-lab/iris" },
-  { label: "Design Lab — Iris Pheno", href: "/design-lab/iris-pheno" },
-  { label: "Design Lab — Outro (end card)", href: "/design-lab/outro" },
-];
-
 const TABS = [
-  { id: "routes", label: "Routes" },
   { id: "ui", label: "UI tweaks" },
   { id: "askiris", label: "AskIris" },
   { id: "redaction", label: "Redaction" },
@@ -183,7 +175,7 @@ export default function TestHookPanel({ model }: { model: AgentModelInfo }) {
   const context = useContext(TestHookContext);
   const enabled = useTestHookEnabled();
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<TabId>("routes");
+  const [tab, setTab] = useState<TabId>("ui");
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     const saved = sessionStorage.getItem("testhook-tab");
@@ -304,21 +296,6 @@ export default function TestHookPanel({ model }: { model: AgentModelInfo }) {
       </div>
 
       <div className="mt-4">
-        {tab === "routes" && (
-          <ul className="space-y-1">
-            {HIDDEN_ROUTES.map((route) => (
-              <li key={route.href}>
-                <Link
-                  href={route.href}
-                  className="block rounded-md px-2 py-1 text-xs text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-                >
-                  {route.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-
         {tab === "ui" && <div className="space-y-4">{uiTweaks.map(renderOption)}</div>}
 
         {tab === "askiris" && (

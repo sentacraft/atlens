@@ -43,6 +43,14 @@ test('force-added private design sources are rejected', t => {
   assert.throws(() => checkDesignIndex(root), /design\/canvas.json/);
 });
 
+test('force-added local design-lab prototypes are rejected', t => {
+  const { root, git } = fixture(t);
+  mkdirSync(join(root, 'src/app/[locale]/design-lab/demo'), { recursive: true });
+  writeFileSync(join(root, 'src/app/[locale]/design-lab/demo/page.tsx'), 'export default function Page() { return null; }');
+  git('add', '-f', 'src/app/[locale]/design-lab/demo/page.tsx');
+  assert.throws(() => checkDesignIndex(root), /design-lab\/demo\/page\.tsx/);
+});
+
 test('credentials in the staged mapping are rejected despite clean working-tree edits', t => {
   const { root, git } = fixture(t);
   writeFileSync(join(root, '.open-artifacts.json'), JSON.stringify({ ...mapping, token: 'not-a-real-token' }));

@@ -1,5 +1,4 @@
-// Edited through /design-lab/iris. Derived parameters (pivotRadius, bladeCurvature) are computed
-// by buildDerivedConfig() and never stored.
+// Derived parameters (pivotRadius, bladeCurvature) are computed by buildDerivedConfig() and never stored.
 
 import type { StoredIrisParams } from "@/lib/iris/kinematics";
 
