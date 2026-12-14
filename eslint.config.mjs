@@ -38,6 +38,7 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "coverage/**",
     "poster-out/**",
+    "src/app/\\[locale\\]/design-lab/**",
   ]),
 ]);
 

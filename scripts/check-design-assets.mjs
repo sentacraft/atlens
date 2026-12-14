@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 export function checkDesignIndex(cwd) {
   const root = execFileSync('git', ['-C', cwd, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   const git = (...args) => execFileSync('git', ['-c', 'core.fsmonitor=false', '-C', root, ...args], { encoding: 'utf8' });
-  const blocked = ['.design', 'design'];
+  const blocked = ['.design', 'design', 'src/app/[locale]/design-lab'];
   const files = git('ls-files', '--full-name', '--cached', '-z').split('\0').filter(Boolean);
   const violations = files.filter(file => blocked.some(path => file === path || file.startsWith(`${path}/`)));
   if (violations.length) { throw new Error(`Private design paths are in Git index: ${violations.join(', ')}`); }

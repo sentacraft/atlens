@@ -14,6 +14,7 @@ const ALLOWED = [
   "src/components/seo/SiteJsonLd.tsx", // the site's Chinese alternate names for search engines
   "eval/", // Chinese test turns
   "src/lib/askiris/test-prompts.ts", // Chinese prompts the Test Hook panel offers for copying
+  "src/app/[locale]/design-lab/", // local-only gitignored prototypes; Chinese labels are fine for review
   "e2e/", // Chinese UI assertions
   "README.md", // bilingual readme
 ];

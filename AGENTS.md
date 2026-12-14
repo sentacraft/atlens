@@ -47,10 +47,13 @@ I/O, carries testable logic, or gains a second consumer.
 When a shared component or helper gains a caller, redesign its props around every caller as equals
 and update the existing call sites, rather than adding optional props so old calls stay unchanged.
 
-Mockups and design explorations use Open Artifacts (see Code style). Demos and UX experiments
-that need the app's own code or data belong under `src/app/[locale]/design-lab/`, never in production
-code. Pages and components there — and all Test Hook pages and components — hardcode English
-strings, do not use `next-intl`, and must not add keys to `en.json` or `zh.json`.
+Mockups and long-lived design decisions live in private cloud Open Artifacts (see Code style).
+Ephemeral interactive prototypes that need live app components or data belong under the gitignored
+local directory `src/app/[locale]/design-lab/`, never committed to the public repository or mixed
+into production code; delete them once decided (archive final screenshots/notes in Open Artifacts
+if needed). Local prototypes there may use Chinese review labels, but must not add keys to
+`en.json` or `zh.json`. All Test Hook pages and components hardcode English strings, do not use
+`next-intl`, and must not add keys to `en.json` or `zh.json`.
 
 ## Code style
 
