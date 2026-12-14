@@ -9,16 +9,16 @@ import zh from "@/messages/zh.json";
 
 const SLUGS = Object.keys(PROMO_THEMES) as (keyof typeof PROMO_THEMES)[];
 const COVER_PICKS: Record<(typeof SLUGS)[number], readonly [string, string, string]> = {
-  pancake: ["fujifilm-xf-18mmf2-r-x", "fujifilm-xf-23mmf28-r-wr-x", "voigtlander-27mm-f20-ultron-x"],
+  pancake: ["fujifilm-xf-23mmf28-r-wr-x", "fujifilm-xf-27mmf28-r-wr-x", "viltrox-af-28mm-f45-x"],
   "under-200g": ["fujifilm-xc-15-45mmf35-56-ois-pz-x", "fujifilm-xf-35mmf14-r-x", "viltrox-af-56mm-f17-air-x"],
   "fast-aperture-primes": ["sigma-contemporary-16mm-f14-dc-dn-x", "fujifilm-xf-35mmf14-r-x", "fujifilm-xf-56mmf12-r-wr-x"],
   fisheye: ["laowa-cf-4mmf28-210-circular-fisheye-x", "ttartisan-aps-c-7p5mm-f2-fisheye-x", "laowa-cf-4p5-10mmf28-fisheye-zoom-x"],
-  "23mm": ["fujifilm-xf-23mmf2-r-wr-x", "sigma-contemporary-23mm-f14-dc-dn-x", "viltrox-af-23mm-f14-x"],
-  "under-200": ["ttartisan-af-27mm-f28-x", "viltrox-af-35mm-f17-air-x", "7artisans-af-25mm-f18-x"],
+  "23mm": ["fujifilm-xf-23mmf14-r-lm-wr-x", "sigma-contemporary-23mm-f14-dc-dn-x", "fujifilm-xf-23mmf2-r-wr-x"],
+  "under-200": ["ttartisan-af-27mm-f28-x", "viltrox-af-35mm-f17-air-x", "ttartisan-af-56mm-f18-x"],
   "travel-zoom": [
     "tamron-18-300mm-f35-63-di-iii-a-vc-vxd-x",
     "sigma-contemporary-16-300mm-f35-67-dc-os-x",
-    "fujifilm-xf-18-120mmf4-lm-pz-wr-x",
+    "fujifilm-xf-16-80mmf4-r-ois-wr-x",
   ],
 };
 export const promoLabels = zh.PromoStudio;
