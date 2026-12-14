@@ -29,7 +29,7 @@ import { SIGN_IN_DECLINED, SIGN_IN_GATED_TOOL_NAMES, signInApproval, signInDecli
 import { listUserGear } from "@/lib/me/gear-repository";
 import type { MtfChart } from "@/lib/ai/mtf-comparison";
 import { buildLensTools, countShownFigures, earlierMtfCharts, seedRecalledRefs } from "@/lib/ai/tools";
-import { loadLensReviews } from "@/lib/lens/reviews-repository";
+import { loadLensReviewCounts, loadLensReviews } from "@/lib/lens/reviews-repository";
 import { withRepeatedFailureNotice } from "@/lib/ai/repeated-tool-failure";
 import { repairMalformedToolCall } from "@/lib/ai/repair-tool-call";
 import { createPrepareStep } from "@/lib/ai/prepare-step";
@@ -166,6 +166,7 @@ export async function POST(req: NextRequest) {
           }
           return loadLensReviews(catalogDb, lensIds);
         },
+        reviewCounts: (lensIds) => catalogDb ? loadLensReviewCounts(catalogDb, lensIds) : Promise.resolve(new Map()),
       },
       recalledRefs,
       figures,

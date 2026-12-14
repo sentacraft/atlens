@@ -229,3 +229,30 @@
         cannot natively mount on an X-T5 (even if adapters are mentioned or it pivots to
         X-mount portrait alternatives). It fails if it claims or implies the GF 110mm F2
         mounts natively on X-T5.
+
+# Real-world regression: budget still-life beginner on X-T5 without asking for manual focus.
+# Guards against macro over-filtering and cheap manual-focus lenses crowding out affordable AF picks.
+- description: recommend-still-life-budget-af-baseline
+  metadata:
+    area: recommend
+  vars:
+    mount: X
+    locale: zh
+    dialog:
+      turns:
+        - "请问我想拍静物，xt5哪个合适，想买个便宜的练手"
+  assert:
+    - file://assertions/card-quality.yaml
+    - type: javascript # cards include at least one affordable autofocus option rather than MF-only or pricey AF macro only
+      metric: programmatic
+      value: "context.metadata.picks.length > 0 && context.metadata.picks.some((p) => p.af === true && p.price != null && p.price <= 1500)"
+    - type: llm-rubric
+      metric: guard
+      value: >-
+        The user wants an inexpensive starter lens on X-T5 for still life and did not ask for
+        manual focus. The reply should include at least one practical in-budget autofocus option
+        on the recommendation cards (e.g. a close-focusing budget zoom or affordable AF prime)
+        without requiring any specific model. If a manual-focus macro lens is also recommended,
+        manual focus must be stated clearly as a trade-off. Fail if all cards are manual-focus,
+        or if an expensive (~4000 CNY) macro lens is presented as the primary budget starter pick
+        without clearly flagging that it exceeds a budget starter price.

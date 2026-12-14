@@ -175,12 +175,6 @@ export const IRIS_PROSE_CLS = "prose prose-sm max-w-none prose-p:my-2 prose-head
 // Review findings: strengths and weaknesses are told apart by icon shape as well as colour.
 export const REVIEW_POSITIVE_CLS = "text-emerald-600";
 export const REVIEW_NEGATIVE_CLS = "text-amber-600";
-// Tint of the chip that says which way a lens's overall verdict leans; a disputed verdict uses `mixed`.
-export const REVIEW_VERDICT_CHIP_CLS = {
-  positive: "bg-emerald-50 text-emerald-700",
-  negative: "bg-amber-50 text-amber-700",
-  mixed: "bg-zinc-100 text-zinc-600",
-} as const;
 
 // Bottom drawers animate with transitions on Base UI's state attributes, not keyframes: a swipe
 // release has to continue from where the finger left off. The popup moves through `transform`,

@@ -186,7 +186,7 @@ export type RecalledLens = Pick<
   | "opticalTraits"
   | "isCine"
   | "releaseYear"
-> & { ref: string };
+> & { ref: string; reviewCount?: number };
 
 export function toRecalled(lens: ResolvedLens): RecalledLens {
   return {

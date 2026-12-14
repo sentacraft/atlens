@@ -159,18 +159,10 @@ describe("LensReviewSummary", () => {
     expect(await screen.findByText("aspectHint.focus_breathing")).toBeTruthy();
   });
 
-  it("leads with the overall verdict, labelled by how reviewers lean", async () => {
+  it("leads with the overall summary prose without a polarity badge", async () => {
     renderWith({ ...DATA, claims: [claim("overall", "positive", "Worth recommending", ["a", "b"]), ...DATA.claims] } as LensReviewsView);
     expect(await screen.findByText("Worth recommending")).toBeTruthy();
     expect(screen.getByText("summary")).toBeTruthy();
-    expect(screen.getByText("verdict.positive")).toBeTruthy();
-  });
-
-  it("labels a disputed overall verdict as disputed rather than by its lean", async () => {
-    renderWith({ ...DATA, claims: [{ ...claim("overall", "mixed", "The reviews reach opposite conclusions", ["a", "b"]), agreement: "conflict" }, ...DATA.claims] } as LensReviewsView);
-    expect(await screen.findByText("The reviews reach opposite conclusions")).toBeTruthy();
-    expect(screen.getByText("conflict")).toBeTruthy();
-    expect(screen.queryByText("verdict.mixed")).toBeNull();
   });
 
   it("explains why a finding may not hold on the reader's body in one sentence", async () => {

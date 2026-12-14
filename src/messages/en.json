@@ -739,13 +739,7 @@
       "sourceMetaFallback": "Compiled from published first-hand reviews",
       "sourceNoteTrigger": "About sources",
       "sourceNoteBody": "Compiled from published first-hand reviews rather than in-house testing, excluding second-hand summaries, buying guides, and promotional pieces. Each point is verified against the exact lens version, test camera, and original text, with conflicting views preserved. Use this as a quick overview before buying, and open the linked reviews for sample images and body-specific details.",
-      "verdict": {
-        "positive": "Positive",
-        "mixed": "Mixed",
-        "negative": "Negative"
-      },
       "overallFrom": "Based on <reviews></reviews>",
-      "conflict": "Mixed views",
       "reviewCount": "{count, plural, one {# review} other {# reviews}}",
       "namedMore": "{names} +{count}",
       "reviewSources": "{count, plural, one {# review} other {# reviews}} on {aspect}",

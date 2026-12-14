@@ -2,7 +2,7 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, CircleAlert, CircleCheck, Clock, Info, MessagesSquare, type LucideProps } from "lucide-react";
+import { ArrowUpRight, CircleAlert, CircleCheck, Clock, Info, type LucideProps } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Fragment, useMemo } from "react";
 import { SourceList, SourceNumber, useSourceFacts } from "@/components/askiris/ReviewSources";
@@ -12,7 +12,6 @@ import {
   MENU_POPUP_CLS,
   REVIEW_NEGATIVE_CLS,
   REVIEW_POSITIVE_CLS,
-  REVIEW_VERDICT_CHIP_CLS,
 } from "@/config/ui-tokens";
 import { numberSources, sourceHref, type Citations } from "@/lib/askiris/review-citations";
 import { lensReviewsQuery } from "@/lib/lens/reviews-client";
@@ -169,20 +168,12 @@ function ReviewSourceBar({ count }: { count: number }) {
   );
 }
 
-/** The lens's overall verdict, a tinted band atop the card: which way reviewers lean, then the verdict itself. */
+/** The lens's overall summary, a tinted band atop the card. */
 function OverallVerdict({ claim, citations }: { claim: ReviewClaimView; citations: Citations }) {
   const t = useTranslations("LensReviews.findings");
-  const disputed = claim.agreement === "conflict";
-  const Icon = disputed ? MessagesSquare : POLARITY_ICON[claim.polarity].Icon;
   return (
     <div className="grid grid-cols-1 gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-3.5 last:border-b-0 sm:grid-cols-[1fr_auto] sm:items-center sm:px-6 sm:py-4">
-      <div className="flex flex-wrap items-center gap-2 sm:col-start-1 sm:row-start-1">
-        <span className="text-[13px] font-semibold text-zinc-900">{t("summary")}</span>
-        <span className={cn("inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-xs font-medium", REVIEW_VERDICT_CHIP_CLS[disputed ? "mixed" : claim.polarity])}>
-          <Icon className="size-3 shrink-0" aria-hidden />
-          {disputed ? t("conflict") : t(`verdict.${claim.polarity}`)}
-        </span>
-      </div>
+      <span className="text-[13px] font-semibold text-zinc-900 sm:col-start-1 sm:row-start-1">{t("summary")}</span>
       <p className="text-[15.5px] leading-relaxed font-medium text-zinc-900 sm:col-span-2 sm:row-start-2 sm:text-base">{claim.text}</p>
       <p className="text-xs text-zinc-500 sm:col-start-2 sm:row-start-1">
         {t.rich("overallFrom", { reviews: () => <ReviewsButton claim={claim} citations={citations} /> })}
