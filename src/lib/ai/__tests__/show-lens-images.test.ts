@@ -90,6 +90,7 @@ const GUEST: ToolData = {
   favorites: async () => null,
   gear: async () => ({ known: false, reason: "guest" }),
   reviews: async () => new Map(),
+  reviewCounts: async () => new Map(),
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

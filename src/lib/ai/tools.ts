@@ -258,6 +258,8 @@ export interface ToolData {
   gear: () => Promise<GearSummary>;
   /** Review claims by lens id; a lens without any is absent. */
   reviews: (lensIds: string[]) => Promise<Map<string, LensReviews>>;
+  /** Independent review counts by lens id; lenses without any are absent. */
+  reviewCounts: (lensIds: string[]) => Promise<Map<string, number>>;
 }
 
 // Iris writes in the user's language from the English; the Chinese copy is for lens pages.
@@ -282,8 +284,9 @@ const REVIEWS_NOTE =
 const QUERY_LENSES_NOTE =
   "`maybe` holds lenses with no data on a constrained or sorted field: surface them, never drop them. " +
   `Each query returns at most ${DEFAULT_RECALL_LIMIT} lenses by default (up to ${MAX_RECALL_LIMIT} via limit); ` +
-  "totalMatched counts the matches beyond that, and there is no paging. Present primary picks via " +
-  "recommendLenses (or listLenses for a full table); secondary alternatives can stay inline in prose. " +
+  "totalMatched counts the matches beyond that, and there is no paging. " +
+  "reviewCount (when present) is how many independent reviews Atlens holds — use it to spot widely reviewed candidates to inspect via lensReviews, not as a quality score or hard filter. " +
+  "Present primary picks via recommendLenses (or listLenses for a full table); secondary alternatives can stay inline in prose. " +
   "Always link every lens named in prose as [Lens Name](lens:ref), copying ref verbatim.";
 
 // Returned with every queryBodies result, so the boundary arrives with the data it governs.
@@ -417,6 +420,24 @@ export function buildLensTools(
     return lenses.map((lens) => owned.has(lensRef(lens.id)) ? { ...lens, owned: true } : lens);
   };
 
+  // Best-effort count lookup: a missing or failing catalog DB leaves recall intact without counts.
+  const loadCountsForRefs = async (refs: Iterable<string>): Promise<Map<string, number>> => {
+    const ids = [...new Set([...refs].flatMap((ref) => {
+      const full = contextRefs.get(ref);
+      return full ? [full.id] : [];
+    }))];
+    if (ids.length === 0) {
+      return new Map();
+    }
+    return data.reviewCounts(ids).catch(() => new Map<string, number>());
+  };
+
+  const withReviewCount = <T extends { ref: string }>(lens: T, counts: Map<string, number>): T & { reviewCount?: number } => {
+    const id = contextRefs.get(lens.ref)?.id;
+    const reviewCount = id ? counts.get(id) : undefined;
+    return reviewCount && reviewCount > 0 ? { ...lens, reviewCount } : lens;
+  };
+
   return {
     queryLenses: tool({
       description:
@@ -430,33 +451,48 @@ export function buildLensTools(
           .max(4)
           .describe("Constraint sets, each recalled separately; results come back in the same order."),
       }),
-      execute: ({ queries }) => ({
-        results: queries.map(({ limit, ...constraints }) => {
+      execute: async ({ queries }) => {
+        const rawResults = queries.map(({ limit, ...constraints }) => {
           const maxCount = Math.min(limit ?? DEFAULT_RECALL_LIMIT, MAX_RECALL_LIMIT);
-          const result = recallLenses(mount, locale, constraints, tBrand, maxCount);
+          return recallLenses(mount, locale, constraints, tBrand, maxCount);
+        });
+        const batchRefs = new Set<string>();
+        for (const result of rawResults) {
           for (const lens of result.matches) {
             recalledRefs.add(lens.ref);
+            batchRefs.add(lens.ref);
           }
           for (const { lens } of result.maybe) {
             recalledRefs.add(lens.ref);
+            batchRefs.add(lens.ref);
           }
-          if (result.totalMatched === 0 && result.totalMaybe === 0) {
-            return {
+        }
+        const counts = await loadCountsForRefs(batchRefs);
+        return {
+          results: rawResults.map((result) => {
+            const enriched = {
               ...result,
-              note: `No catalogue lenses meet these constraints in ${mountLabel}. Say so. Do not relax explicit requirements without the user's agreement. If the user appears to mean a different mount, confirm that instead of searching wider.`,
+              matches: result.matches.map((lens) => withReviewCount(lens, counts)),
+              maybe: result.maybe.map((entry) => ({ ...entry, lens: withReviewCount(entry.lens, counts) })),
             };
-          }
-          if (result.totalMatched > result.matches.length) {
-            return {
-              ...result,
-              note: `Results are truncated (${result.matches.length} of ${result.totalMatched} shown; max ${MAX_RECALL_LIMIT} per query). Do not split filters across extra calls to enumerate every lens. Report totalMatched and use summary to describe the full lineup, show representative picks or a table, and offer to narrow down or link to the browse page.`,
-            };
-          }
-          return result;
-        }),
-        note: QUERY_LENSES_NOTE,
-        detailSpecsNote: RECALL_OMITTED_NOTE,
-      }),
+            if (result.totalMatched === 0 && result.totalMaybe === 0) {
+              return {
+                ...enriched,
+                note: `No catalogue lenses meet these constraints in ${mountLabel}. Say so. Do not relax explicit requirements without the user's agreement. If the user appears to mean a different mount, confirm that instead of searching wider.`,
+              };
+            }
+            if (result.totalMatched > result.matches.length) {
+              return {
+                ...enriched,
+                note: `Results are truncated (${result.matches.length} of ${result.totalMatched} shown; max ${MAX_RECALL_LIMIT} per query). Do not split filters across extra calls to enumerate every lens. Report totalMatched and use summary to describe the full lineup, show representative picks or a table, and offer to narrow down or link to the browse page.`,
+              };
+            }
+            return enriched;
+          }),
+          note: QUERY_LENSES_NOTE,
+          detailSpecsNote: RECALL_OMITTED_NOTE,
+        };
+      },
     }),
 
     searchLensByName: tool({
@@ -474,19 +510,26 @@ export function buildLensTools(
           ),
         limit: z.number().optional().describe("Max results per query (default 8)."),
       }),
-      execute: ({ queries, limit }) => {
+      execute: async ({ queries, limit }) => {
         const index = buildLensSearchIndex(getLensesByMount(mount, locale));
+        const batchRefs = new Set<string>();
+        const raw = queries.map((query) => {
+          const matches = searchLensIndex(index, query, limit ?? 8).map((lens) =>
+            toRecalled(resolveLens(lens, locale, tBrand)),
+          );
+          for (const lens of matches) {
+            recalledRefs.add(lens.ref);
+            batchRefs.add(lens.ref);
+          }
+          return { query, matches };
+        });
+        const counts = await loadCountsForRefs(batchRefs);
         return {
-          results: queries.map((query) => {
-            const matches = searchLensIndex(index, query, limit ?? 8).map((lens) =>
-              toRecalled(resolveLens(lens, locale, tBrand)),
-            );
-            for (const lens of matches) {
-              recalledRefs.add(lens.ref);
-            }
-            return matches.length ? { query, matches } : {
+          results: raw.map(({ query, matches }) => {
+            const enriched = matches.map((lens) => withReviewCount(lens, counts));
+            return enriched.length ? { query, matches: enriched } : {
               query,
-              matches,
+              matches: enriched,
               note: `No name match in ${mountLabel}. This lookup does not search across mounts. If the name points to a different mount, confirm which one the user means.`,
             };
           }),
@@ -507,10 +550,12 @@ export function buildLensTools(
           throw new Error("The user is not signed in.");
         }
         const { lenses, otherMounts } = favoritesOnMount(ids, mount, locale);
-        const results = lenses.slice(0, DEFAULT_RECALL_LIMIT).map((lens) => toRecalled(resolveLens(lens, locale, tBrand)));
-        for (const lens of results) {
+        const raw = lenses.slice(0, DEFAULT_RECALL_LIMIT).map((lens) => toRecalled(resolveLens(lens, locale, tBrand)));
+        for (const lens of raw) {
           recalledRefs.add(lens.ref);
         }
+        const counts = await loadCountsForRefs(raw.map((lens) => lens.ref));
+        const results = raw.map((lens) => withReviewCount(lens, counts));
         return { results, total: lenses.length, otherMounts, detailSpecsNote: RECALL_OMITTED_NOTE };
       },
     }),

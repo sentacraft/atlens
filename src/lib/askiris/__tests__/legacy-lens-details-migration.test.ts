@@ -80,7 +80,7 @@ describe("0009_migrate_legacy_lens_details", () => {
     db.exec(LEGACY);
     expect(JSON.stringify(read(db, "m"))).toBe(once);
 
-    const tools = buildLensTools("X", "zh", (brand) => brand, { favorites: async () => null, gear: async () => ({ known: false, reason: "guest" }), reviews: async () => new Map() }, new Set());
+    const tools = buildLensTools("X", "zh", (brand) => brand, { favorites: async () => null, gear: async () => ({ known: false, reason: "guest" }), reviews: async () => new Map(), reviewCounts: async () => new Map() }, new Set());
     const result = await safeValidateUIMessages({
       messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "q" }] }, read(db, "m"), { id: "u2", role: "user", parts: [{ type: "text", text: "next" }] }],
       tools,
@@ -101,7 +101,7 @@ describe("0009_migrate_legacy_lens_details", () => {
   });
 
   it("produces messages that pass validation against the current tools", async () => {
-    const tools = buildLensTools("X", "zh", (brand) => brand, { favorites: async () => null, gear: async () => ({ known: false, reason: "guest" }), reviews: async () => new Map() }, new Set());
+    const tools = buildLensTools("X", "zh", (brand) => brand, { favorites: async () => null, gear: async () => ({ known: false, reason: "guest" }), reviews: async () => new Map(), reviewCounts: async () => new Map() }, new Set());
     const result = await safeValidateUIMessages({
       messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "q" }] }, migrated(), { id: "u2", role: "user", parts: [{ type: "text", text: "next" }] }],
       tools,

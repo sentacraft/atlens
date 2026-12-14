@@ -9,7 +9,7 @@ import { LEAD_TOOLS } from "../presentation-lead";
 import { getLensesByMount } from "@/lib/lens/data";
 import { lensRef, sourceRef } from "../lens-ref";
 
-const GUEST: ToolData = { favorites: async () => null, gear: async () => ({ known: false, reason: "guest" }), reviews: async () => new Map() };
+const GUEST: ToolData = { favorites: async () => null, gear: async () => ({ known: false, reason: "guest" }), reviews: async () => new Map(), reviewCounts: async () => new Map() };
 
 const tools = buildLensTools("X", "zh", (brand) => brand, GUEST, new Set());
 
@@ -871,5 +871,44 @@ describe("queryLenses limit and truncation guidance", () => {
     expect(untrimmed.results[0].matches).toHaveLength(untrimmed.results[0].totalMatched);
     expect(untrimmed.results[0].summary).toBeUndefined();
     expect(untrimmed.results[0].note).toBeUndefined();
+  });
+});
+
+describe("recall reviewCount annotation", () => {
+  it("attaches reviewCount only for lenses with positive counts across recall tools, and ignores lookup errors", async () => {
+    const baseline = await run(tools.queryLenses, { queries: [{ type: "prime", limit: 5 }] });
+    const [firstRef, secondRef] = baseline.results[0].matches.slice(0, 2).map((lens: { ref: string }) => lens.ref);
+    const byRef = new Map(getLensesByMount("X", "en").map((lens) => [lensRef(lens.id), lens]));
+    const reviewed = byRef.get(firstRef)!;
+    const unreviewed = byRef.get(secondRef)!;
+    const withCounts = buildLensTools("X", "en", (brand) => brand, {
+      ...GUEST,
+      favorites: async () => [reviewed.id, unreviewed.id],
+      reviewCounts: async () => new Map([[reviewed.id, 6], [unreviewed.id, 0]]),
+    }, new Set());
+
+    const queried = await run(withCounts.queryLenses, { queries: [{ type: "prime", limit: 5 }] });
+    const matchedReviewed = queried.results[0].matches.find((lens: { ref: string }) => lens.ref === firstRef);
+    const matchedUnreviewed = queried.results[0].matches.find((lens: { ref: string }) => lens.ref === secondRef);
+    expect(matchedReviewed?.reviewCount).toBe(6);
+    expect(matchedUnreviewed).toBeDefined();
+    expect(matchedUnreviewed).not.toHaveProperty("reviewCount");
+    expect(queried.note).toContain("reviewCount");
+
+    const searched = await run(withCounts.searchLensByName, { queries: [reviewed.model] });
+    const searchHit = searched.results[0].matches.find((lens: { ref: string }) => lens.ref === firstRef);
+    expect(searchHit?.reviewCount).toBe(6);
+
+    const favs = await run(withCounts.myFavorites, {});
+    expect(favs.results[0].reviewCount).toBe(6);
+    expect(favs.results[1]).not.toHaveProperty("reviewCount");
+
+    const failing = buildLensTools("X", "en", (brand) => brand, {
+      ...GUEST,
+      reviewCounts: async () => { throw new Error("d1 down"); },
+    }, new Set());
+    const fallback = await run(failing.queryLenses, { queries: [{ type: "prime", limit: 3 }] });
+    expect(fallback.results[0].matches).toHaveLength(3);
+    expect(fallback.results[0].matches[0]).not.toHaveProperty("reviewCount");
   });
 });
