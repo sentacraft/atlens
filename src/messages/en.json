@@ -477,9 +477,9 @@
     "orBrowse": "Or browse all lenses",
     "allCollections": "See all {count, number} themed collections",
     "chartsLink": "Open the charts",
-    "chartsTimeline": "{count, number} lenses by release year and focal length, {first}–{last}",
-    "chartsWeight": "{count, number} lenses from heaviest to lightest, {heaviest}g to {lightest}g",
-    "chartsLineups": "{brands, number} brands, each one's primes and zooms laid out by focal length"
+    "chartsTimeline": "{first}–{last}",
+    "chartsWeight": "{lightest}g–{heaviest}g",
+    "chartsLineups": "{brands, number} brands"
   },
   "LensList": {
     "title": "Lenses",
@@ -1169,8 +1169,7 @@
     "indexDescription": "Fujifilm X-mount lenses by brand and by theme: a page per brand with its lineup and release dates, plus cross-brand collections like pancakes and fast primes.",
     "indexStats": "{count, number} collections · {lensCount, number} lenses",
     "brandsHeading": "Brands",
-    "brandsStats": "{brands, number} brands · {series, number} series",
-    "seriesLabel": "Series",
+    "brandsStats": "{brands, number} brands · {lenses, number} lenses",
     "themesHeading": "Themed collections",
     "coverageLink": "View lens coverage →",
     "category_prime": "Prime Lenses",

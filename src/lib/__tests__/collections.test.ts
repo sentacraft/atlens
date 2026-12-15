@@ -1,15 +1,19 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import { chartBrands } from "../charts/catalog";
-import { BRANDS, getBrandInfo, getBrandLenses } from "../brands";
+import { BRANDS, getBrandInfo, getBrandLenses, getBrandLogo } from "../brands";
 import { COLLECTIONS, getSharedCollections, seriesCollection } from "../collections";
 import {
   getBrandCollectionsWithStats,
   getBrandSeries,
+  getCollectionPreviewLenses,
   getCollectionPreviews,
   getCollectionStats,
   getRelatedCollectionsWithStats,
   getSeries,
   getSeriesBrand,
+  pickPreviewLenses,
 } from "../collection-stats";
 import { isZoom } from "../lens/lens";
 import { getAllLenses, getLensesByMount } from "../lens/data";
@@ -485,5 +489,45 @@ describe("series", () => {
     const related = getBrandCollectionsWithStats("fujifilm", "en").map((s) => s.collection.slug);
     expect(related).not.toContain("fujifilm-xf");
     expect(related).not.toContain("fujifilm-xc");
+  });
+});
+
+describe("brand logos", () => {
+  it("maps every brand in BRANDS to an existing asset under public/brands", () => {
+    for (const brand of BRANDS) {
+      const logo = getBrandLogo(brand.slug);
+      expect(logo, `missing logo config for ${brand.slug}`).toBeDefined();
+      expect(existsSync(join(process.cwd(), "public", logo!.src.replace(/^\/+/, ""))), logo!.src).toBe(true);
+    }
+    expect(getBrandLogo("unknown-brand")).toBeUndefined();
+  });
+});
+
+describe("pickPreviewLenses", () => {
+  it("handles empty and under-limit collections without duplicates", () => {
+    expect(pickPreviewLenses([], 3)).toEqual([]);
+    const two = xPhotoLenses.slice(0, 2);
+    expect(pickPreviewLenses(two, 3).map((l) => l.id)).toHaveLength(2);
+  });
+
+  it("picks up to 3 distinct lenses including preferredCover in focal order", () => {
+    const members = matchingLenses("under-200g");
+    const cover = members[Math.floor(members.length / 2)];
+    const picked = pickPreviewLenses(members, 3, cover);
+    expect(picked).toHaveLength(3);
+    expect(new Set(picked.map((l) => l.id)).size).toBe(3);
+    expect(picked.map((l) => l.id)).toContain(cover.id);
+    const mids = picked.map((l) => (l.focalLengthMin + l.focalLengthMax) / 2);
+    expect(mids[0]).toBeLessThanOrEqual(mids[1]);
+    expect(mids[1]).toBeLessThanOrEqual(mids[2]);
+  });
+
+  it("returns 1 to 3 unique preview lenses for every theme collection", () => {
+    for (const slug of Object.keys(COLLECTIONS)) {
+      const previews = getCollectionPreviewLenses(slug, "en", 3);
+      expect(previews.length, slug).toBeGreaterThan(0);
+      expect(previews.length, slug).toBeLessThanOrEqual(3);
+      expect(new Set(previews.map((l) => l.id)).size, slug).toBe(previews.length);
+    }
   });
 });

@@ -477,9 +477,9 @@
     "orBrowse": "或者浏览全部镜头",
     "allCollections": "查看全部 {count, number} 个主题合集",
     "chartsLink": "进入图鉴",
-    "chartsTimeline": "{count, number} 支镜头按发布年份和焦段排开，{first}–{last}",
-    "chartsWeight": "{count, number} 支镜头从重到轻，{heaviest}g 到 {lightest}g",
-    "chartsLineups": "{brands, number} 个品牌，每家的定焦和变焦按焦段排开"
+    "chartsTimeline": "{first}–{last}",
+    "chartsWeight": "{lightest}g–{heaviest}g",
+    "chartsLineups": "{brands, number} 个品牌"
   },
   "LensList": {
     "title": "镜头库",
@@ -1169,8 +1169,7 @@
     "indexDescription": "富士 X 卡口镜头按品牌和主题整理：每个品牌一页，看它的全部镜头和发布时间；主题合集跨品牌收录饼干头、大光圈定焦、轻量镜头、防滴防尘和各焦段。",
     "indexStats": "共 {count, number} 个合集 · {lensCount, number} 支镜头",
     "brandsHeading": "品牌",
-    "brandsStats": "{brands, number} 个品牌 · {series, number} 个系列",
-    "seriesLabel": "系列",
+    "brandsStats": "{brands, number} 个品牌 · {lenses, number} 支镜头",
     "themesHeading": "主题合集",
     "coverageLink": "查看收录范围 →",
     "category_prime": "定焦",
