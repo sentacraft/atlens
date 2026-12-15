@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { localized } from "@/i18n/localized";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -7,9 +6,8 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { THEME_GROUPS, type ThemeGroup } from "@/lib/collections";
-import { getCollectionPreviewLenses, getCollectionStats } from "@/lib/collection-stats";
+import { getCollectionStats } from "@/lib/collection-stats";
 import { getLensesByMount } from "@/lib/lens/data";
-import { getLensImageUrl, lensImageStyle } from "@/lib/lens/image";
 import { urlSegmentToMount, mountHasCollections } from "@/lib/mount";
 import { buildAlternates, defaultOgImages } from "@/lib/seo";
 import { ACTION_PRIMARY_CLS } from "@/config/ui-tokens";
@@ -94,7 +92,6 @@ export default async function CollectionsIndexPage({
       title: localized(collection.title, locale),
       summary: localized(collection.shortDescription, locale),
       count: getCollectionStats(collection.slug, locale)?.lensCount ?? 0,
-      previewLenses: getCollectionPreviewLenses(collection.slug, locale, 3),
     })),
   }));
   const themeCount = categories.reduce((n, cat) => n + cat.count, 0);
@@ -194,9 +191,9 @@ export default async function CollectionsIndexPage({
                   <Link
                     key={item.key}
                     href={item.href}
-                    className="group grid grid-cols-[1fr_auto] items-center gap-3 border-b border-zinc-100 py-2.5 transition-colors sm:grid-cols-[1fr_auto_auto]"
+                    className="group grid grid-cols-[1fr_auto] items-start gap-4 border-b border-zinc-100 py-2.5 transition-colors"
                   >
-                    <div className="min-w-0">
+                    <div>
                       <p className="text-sm font-medium leading-snug text-zinc-900 group-hover:underline">
                         {item.title}
                       </p>
@@ -204,30 +201,9 @@ export default async function CollectionsIndexPage({
                         {item.summary}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1 sm:contents">
-                      {item.previewLenses.length > 0 && (
-                        <div className="flex items-center gap-1" aria-hidden="true">
-                          {item.previewLenses.map((lens) => (
-                            <span
-                              key={lens.id}
-                              className="relative flex size-7 shrink-0 items-center justify-center rounded-md border border-zinc-100 bg-zinc-50 sm:size-9 sm:rounded-lg"
-                            >
-                              <Image
-                                src={getLensImageUrl(lens.id)}
-                                alt=""
-                                fill
-                                sizes="36px"
-                                style={lensImageStyle}
-                                className="object-contain p-0.5 sm:p-1"
-                              />
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <span className="font-mono text-[10px] whitespace-nowrap text-zinc-400 sm:min-w-[36px] sm:text-right sm:text-[11px]">
-                        {t("lensCountShort", { count: item.count })}
-                      </span>
-                    </div>
+                    <span className="pt-0.5 font-mono text-[11px] whitespace-nowrap text-zinc-400">
+                      {t("lensCountShort", { count: item.count })}
+                    </span>
                   </Link>
                 ))}
               </div>

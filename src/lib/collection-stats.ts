@@ -2,7 +2,6 @@ import "server-only";
 import { FILTERS, type CollectionSlug } from "@/lib/collection-filters";
 import { COLLECTION_GROUPS, COLLECTIONS, FEATURED_COLLECTION_SLUGS, type LensCollection } from "@/lib/collections";
 import { getAllLenses } from "@/lib/lens/data";
-import { hasPrimaryLensImage } from "@/lib/lens/image";
 import { routing } from "@/i18n/routing";
 import type { Lens } from "@/lib/types";
 
@@ -100,82 +99,6 @@ export interface CollectionStats {
   lenses: Lens[];
   lensCount: number;
   brandCount: number;
-}
-
-function focalMid(lens: Lens): number {
-  return (lens.focalLengthMin + lens.focalLengthMax) / 2;
-}
-
-function apertureMin(lens: Lens): number {
-  if (lens.maxAperture == null) {
-    return Number.POSITIVE_INFINITY;
-  }
-  return Array.isArray(lens.maxAperture) ? lens.maxAperture[0] : lens.maxAperture;
-}
-
-/**
- * Picks up to `count` representative lenses spread across the collection's focal range,
- * favoring distinct brands and including `preferredCover` when present.
- */
-export function pickPreviewLenses(members: Lens[], count = 3, preferredCover?: Lens): Lens[] {
-  if (count <= 0 || members.length === 0) {
-    return [];
-  }
-  const withImage = members.filter((lens) => hasPrimaryLensImage(lens.id));
-  const pool = withImage.length > 0 ? withImage : members;
-  const sorted = [...pool].sort(
-    (a, b) => focalMid(a) - focalMid(b) || apertureMin(a) - apertureMin(b) || a.id.localeCompare(b.id),
-  );
-  if (sorted.length <= count) {
-    return sorted;
-  }
-
-  const picked: Lens[] = [];
-  const usedIds = new Set<string>();
-  const usedBrands = new Set<string>();
-  const midSlot = Math.floor(count / 2);
-
-  const pickFromSlice = (slice: Lens[]): Lens | undefined => {
-    const unused = slice.filter((lens) => !usedIds.has(lens.id));
-    if (unused.length === 0) {
-      return undefined;
-    }
-    const freshBrand = unused.filter((lens) => !usedBrands.has(lens.brand));
-    const candidates = freshBrand.length > 0 ? freshBrand : unused;
-    const fujifilm = candidates.filter((lens) => lens.brand === "fujifilm");
-    const preferred = fujifilm.length > 0 ? fujifilm : candidates;
-    return preferred[Math.floor((preferred.length - 1) / 2)];
-  };
-
-  if (preferredCover && sorted.some((lens) => lens.id === preferredCover.id)) {
-    picked[midSlot] = preferredCover;
-    usedIds.add(preferredCover.id);
-    usedBrands.add(preferredCover.brand);
-  }
-
-  for (let i = 0; i < count; i++) {
-    if (picked[i]) {
-      continue;
-    }
-    const start = Math.floor((i * sorted.length) / count);
-    const end = Math.max(start + 1, Math.floor(((i + 1) * sorted.length) / count));
-    const choice = pickFromSlice(sorted.slice(start, end)) ?? pickFromSlice(sorted);
-    if (choice) {
-      picked[i] = choice;
-      usedIds.add(choice.id);
-      usedBrands.add(choice.brand);
-    }
-  }
-
-  return picked
-    .filter((lens): lens is Lens => Boolean(lens))
-    .sort((a, b) => focalMid(a) - focalMid(b) || a.id.localeCompare(b.id));
-}
-
-export function getCollectionPreviewLenses(slug: string, locale: string, count = 3): Pick<Lens, "id" | "mount">[] {
-  const members = membersOf(slug, locale);
-  const cover = COVERS[locale]?.[slug];
-  return pickPreviewLenses(members, count, cover).map(preview);
 }
 
 export function getCollectionStats(slug: string, locale: string): CollectionStats | null {
