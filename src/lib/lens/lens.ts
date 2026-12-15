@@ -1,4 +1,4 @@
-import { OPTICAL_TRAITS, type Lens, type Mount, type OpticalTrait, type SearchName } from "@/lib/types";
+import type { Lens, Mount, OpticalTrait, SearchName } from "@/lib/types";
 import { deriveSpecialty } from "@/lib/lens/specialty";
 
 export const MAX_COMPARE = 4;
@@ -165,11 +165,20 @@ export function convertFocalLength(value: number, from: FocalReference, to: Foca
   return to === "equivalent" ? value * CROP_FACTOR[mount] : value / CROP_FACTOR[mount];
 }
 
+export const OPTICAL_TRAIT_FILTERS = [
+  "macro",
+  "anamorphic",
+  "tilt-shift",
+  "fisheye",
+  "probe",
+] as const;
+export type OpticalTraitFilter = (typeof OPTICAL_TRAIT_FILTERS)[number];
+
 export interface FilterState {
   brands: string[]; // empty = all brands
   typeFilter: LensType | null; // null = all types
   focusFilter: FocusFilter | null; // null = all
-  opticalTrait: OpticalTrait | null; // null = no filter
+  opticalTrait: OpticalTraitFilter | null; // null = no filter
   focusMotorClass: FocusMotorClass | null; // null = no filter
   features: FilterFeatureKey[]; // empty = no requirement
   focalCategory: FocalCategory | null; // null = all categories
@@ -229,7 +238,7 @@ export function filterLenses(lenses: Lens[], filters: FilterState): Lens[] {
     if (isCine) {
       return false;
     }
-    if (filters.opticalTrait !== null && !opticalTraits.includes(filters.opticalTrait)) {
+    if (filters.opticalTrait !== null && !matchesOpticalTraitFilter(opticalTraits, filters.opticalTrait)) {
       return false;
     }
 
@@ -295,11 +304,26 @@ export function getUniqueBrands(lenses: Lens[]): string[] {
   return [...new Set(lenses.map((l) => l.brand))].sort();
 }
 
-export function getAvailableOpticalTraits(lenses: { isCine?: boolean; opticalTraits?: OpticalTrait[] }[]): OpticalTrait[] {
-  const present = new Set(
-    lenses.flatMap((l) => deriveSpecialty(l).opticalTraits),
-  );
-  return OPTICAL_TRAITS.filter((trait) => present.has(trait));
+function matchesOpticalTraitFilter(
+  opticalTraits: readonly OpticalTrait[],
+  filter: OpticalTraitFilter,
+): boolean {
+  if (filter === "tilt-shift") {
+    return opticalTraits.includes("tilt") || opticalTraits.includes("shift");
+  }
+  return opticalTraits.includes(filter);
+}
+
+export function getAvailableOpticalTraits(
+  lenses: { isCine?: boolean; opticalTraits?: OpticalTrait[] }[],
+): OpticalTraitFilter[] {
+  const present = new Set<OpticalTraitFilter>();
+  for (const lens of lenses) {
+    for (const trait of deriveSpecialty(lens).opticalTraits) {
+      present.add(trait === "tilt" || trait === "shift" ? "tilt-shift" : trait);
+    }
+  }
+  return OPTICAL_TRAIT_FILTERS.filter((filter) => present.has(filter));
 }
 
 export function selectPhotoLenses(lenses: Lens[]): Lens[] {
@@ -315,7 +339,7 @@ export function getOrderedUniqueBrands(lenses: Lens[]): string[] {
 
 export interface AvailableFilterOptions {
   brands: string[];
-  opticalTraits: OpticalTrait[];
+  opticalTraits: OpticalTraitFilter[];
   features: FilterFeatureKey[];
   focusMotorClasses: FocusMotorClass[];
   focalCategories: FocalCategory[];

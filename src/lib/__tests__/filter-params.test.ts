@@ -89,6 +89,9 @@ describe("parseFilters", () => {
 
   it("validates opticalTrait", () => {
     expect(parseFilters(new URLSearchParams("ot=macro")).opticalTrait).toBe("macro");
+    expect(parseFilters(new URLSearchParams("ot=tilt-shift")).opticalTrait).toBe("tilt-shift");
+    expect(parseFilters(new URLSearchParams("ot=tilt")).opticalTrait).toBeNull();
+    expect(parseFilters(new URLSearchParams("ot=shift")).opticalTrait).toBeNull();
     expect(parseFilters(new URLSearchParams("ot=nope")).opticalTrait).toBeNull();
   });
 

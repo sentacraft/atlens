@@ -1,4 +1,3 @@
-import { OPTICAL_TRAITS } from "@/lib/types";
 import {
   APERTURE_FILTER_STOPS,
   defaultFilters,
@@ -7,6 +6,7 @@ import {
   FOCUS_FILTERS,
   FOCUS_MOTOR_CLASSES,
   LENS_TYPES,
+  OPTICAL_TRAIT_FILTERS,
   SORT_KEYS,
   type FilterState,
   type FocalCategory,
@@ -87,7 +87,7 @@ export function parseFilters(params: URLSearchParams): FilterState {
     brands: raw.b ? raw.b.split(",").filter(Boolean) : [],
     typeFilter: raw.t && isOneOf(raw.t, LENS_TYPES) ? raw.t : null,
     focusFilter: raw.f && isOneOf(raw.f, FOCUS_FILTERS) ? raw.f : null,
-    opticalTrait: raw.ot && isOneOf(raw.ot, OPTICAL_TRAITS) ? raw.ot : null,
+    opticalTrait: raw.ot && isOneOf(raw.ot, OPTICAL_TRAIT_FILTERS) ? raw.ot : null,
     focusMotorClass: raw.m && isOneOf(raw.m, FOCUS_MOTOR_CLASSES) ? raw.m : null,
     features: raw.feat ? raw.feat.split(",").filter((k) => isOneOf(k, FILTER_FEATURE_KEYS)) : [],
     focalCategory: focalLength === null && raw.fc ? (raw.fc.split(",").find((k): k is FocalCategory => isOneOf(k, FOCAL_KEYS)) ?? null) : null,

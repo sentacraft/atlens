@@ -597,11 +597,10 @@
     "anamorphic": "变形",
     "tilt": "移轴 Tilt",
     "shift": "移轴 Shift",
+    "tilt-shift": "移轴",
     "macro": "微距",
     "fisheye": "鱼眼",
-    "probe": "探针",
-    "tiltMobile": "Tilt",
-    "shiftMobile": "Shift"
+    "probe": "探针"
   },
   "DataSource": {
     "label": "参数来源",

@@ -67,7 +67,9 @@ export default function SegmentedControl<T>({
                   ? "flex-1 px-2.5 sm:flex-none sm:px-4"
                   : layout === "stretch"
                     ? "px-3"
-                    : "flex-1 px-4 sm:flex-none",
+                    : layout === "wrap"
+                      ? "flex-auto whitespace-nowrap px-3 sm:flex-none sm:px-4"
+                      : "flex-1 px-4 sm:flex-none",
                 selected ? "text-zinc-900" : "text-zinc-600 hover:text-zinc-900",
               )}
               onClick={() => onChange(option.value)}

@@ -4,9 +4,9 @@ import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, type LucideIcon, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { FEATURE_ICONS } from "@/lib/feature-icons";
-import type { AvailableFilterOptions, FilterState, FocusFilter, FocusMotorClass, LensType, FilterFeatureKey, FocalCategory } from "@/lib/lens/lens";
-import { APERTURE_FILTER_STOPS, WEIGHT_LIMIT_PRESETS, focalCategoryPhysicalRange } from "@/lib/lens/lens";
-import { OPTICAL_TRAITS, type Mount, type OpticalTrait } from "@/lib/types";
+import type { AvailableFilterOptions, FilterState, FocusFilter, FocusMotorClass, LensType, FilterFeatureKey, FocalCategory, OpticalTraitFilter } from "@/lib/lens/lens";
+import { APERTURE_FILTER_STOPS, OPTICAL_TRAIT_FILTERS, WEIGHT_LIMIT_PRESETS, focalCategoryPhysicalRange } from "@/lib/lens/lens";
+import type { Mount } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { brandLabel } from "@/lib/lens/format";
 import { PILL_INPUT_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
@@ -298,13 +298,9 @@ export default function LensFilters({
       </FilterRow>
     ) : null;
 
-  const opticalMobileLabels: Partial<Record<OpticalTrait, string>> = {
-    tilt: tBadge("tiltMobile"),
-    shift: tBadge("shiftMobile"),
-  };
   const opticalLabels = Object.fromEntries(
-    OPTICAL_TRAITS.map((trait) => [trait, { default: tBadge(trait), mobile: opticalMobileLabels[trait] }]),
-  ) as Record<OpticalTrait, SegmentedLabel>;
+    OPTICAL_TRAIT_FILTERS.map((trait) => [trait, { default: tBadge(trait) }]),
+  ) as Record<OpticalTraitFilter, SegmentedLabel>;
 
   const opticalRow =
     available.opticalTraits.length > 0 ? (

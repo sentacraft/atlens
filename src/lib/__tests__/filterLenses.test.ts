@@ -55,4 +55,18 @@ describe("filterLenses wires up every refinement dimension", () => {
     expect(baseline.some((lens) => lens.isCine)).toBe(false);
     expect(all.some((lens) => lens.isCine)).toBe(true);
   });
+
+  it("merges tilt and shift lenses under the single tilt-shift optical filter", () => {
+    expect(opts.opticalTraits).toContain("tilt-shift");
+    expect(opts.opticalTraits).not.toContain("tilt");
+    expect(opts.opticalTraits).not.toContain("shift");
+
+    const filtered = filterLenses(all, { ...defaultFilters, opticalTrait: "tilt-shift" });
+    const expected = baseline.filter(
+      (lens) => lens.opticalTraits?.includes("tilt") || lens.opticalTraits?.includes("shift"),
+    );
+    expect(filtered.map((lens) => lens.id)).toEqual(expected.map((lens) => lens.id));
+    expect(filtered.some((lens) => lens.opticalTraits?.includes("tilt"))).toBe(true);
+    expect(filtered.some((lens) => lens.opticalTraits?.includes("shift"))).toBe(true);
+  });
 });
