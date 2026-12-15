@@ -27,8 +27,8 @@ describe("HomeCharts", () => {
       "/lenses/x/charts/weight",
       "/lenses/x/charts/lineups",
     ]);
-    expect(cards[0]).toHaveTextContent(`"count":${previews.timeline.count}`);
-    expect(cards[1]).toHaveTextContent(`"heaviest":"${previews.weight.heaviestG}"`);
+    expect(cards[0]).toHaveTextContent(`"first":"${previews.timeline.first}","last":"${previews.timeline.last}"`);
+    expect(cards[1]).toHaveTextContent(`"lightest":"${previews.weight.lightestG}","heaviest":"${previews.weight.heaviestG}"`);
     expect(screen.getByRole("link", { name: /chartsLink/ })).toHaveAttribute("href", "/lenses/x/charts");
   });
 });
