@@ -6,7 +6,7 @@ import { useRef } from "react";
 import { useScrollAffordance } from "@/hooks/useScrollAffordance";
 import { Link } from "@/i18n/navigation";
 import { track } from "@/lib/analytics/analytics";
-import { buildTableLabels, LENS_TABLE_RENDERERS } from "@/lib/ai/lens-table-cells";
+import { buildTableLabels, filterSupportedTableColumns, LENS_TABLE_RENDERERS } from "@/lib/ai/lens-table-cells";
 import type { LensTableColumn, ResolvedLens } from "@/lib/ai/recall";
 import OwnedMark from "@/components/lens/OwnedMark";
 import { lensPath } from "@/lib/url/routes";
@@ -30,7 +30,6 @@ const DETAIL_HEADER_KEY = {
   minTStop: "minTStop",
   dimensions: "dimensions",
   focusMotor: "focusMotor",
-  lensMaterial: "lensMaterial",
 } as const satisfies Record<Exclude<LensTableColumn, "price" | "focus" | "length">, string>;
 
 // Opaque, unlike the row's own hover: the pinned name column covers cells scrolling under it.
@@ -50,7 +49,8 @@ export default function LensTable({
   const td = useTranslations("LensDetail");
   const tp = useTranslations("Pricing");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { canScrollLeft, canScrollRight } = useScrollAffordance(scrollRef, [lenses, columns]);
+  const visibleColumns = filterSupportedTableColumns(columns);
+  const { canScrollLeft, canScrollRight } = useScrollAffordance(scrollRef, [lenses, visibleColumns]);
   const expandable = onExpand !== undefined && (canScrollLeft || canScrollRight);
 
   const labels = buildTableLabels({ detail: td, table: t, pricing: tp });
@@ -89,7 +89,7 @@ export default function LensTable({
               <th scope="col" className={`${NAME_CELL_CLS} font-medium`}>
                 {t("lensHeader")}
               </th>
-              {columns.map((col) => (
+              {visibleColumns.map((col) => (
                 <th scope="col" key={col} className="px-3.5 py-2 font-medium whitespace-nowrap">
                   {headerFor(col)}
                 </th>
@@ -122,7 +122,7 @@ export default function LensTable({
                   {lens.owned ? <OwnedMark form="inline" /> : null}
                   </div>
                 </th>
-                {columns.map((col) => (
+                {visibleColumns.map((col) => (
                   <td key={col} className={`text-foreground px-3.5 py-2 tabular-nums ${col === "lensConfiguration" ? "whitespace-pre" : "whitespace-nowrap"}`}>
                     {LENS_TABLE_RENDERERS[col](lens, labels) ?? (
                       <span className="text-muted-foreground">{labels.na}</span>

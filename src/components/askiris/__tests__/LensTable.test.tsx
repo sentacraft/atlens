@@ -86,3 +86,9 @@ describe("LensTable owned lenses", () => {
     expect(within(rows[1]).queryByText("owned")).toBeNull();
   });
 });
+
+it("drops retired columns persisted in older conversations without crashing", () => {
+  render(<LensTable lenses={[lenses[0]]} columns={["weight", "lensMaterial" as never]} />);
+  expect(screen.getByRole("columnheader", { name: "weight" })).toBeInTheDocument();
+  expect(screen.queryByRole("columnheader", { name: "lensMaterial" })).toBeNull();
+});

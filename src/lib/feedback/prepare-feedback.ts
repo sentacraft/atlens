@@ -12,9 +12,9 @@ import { createFeedbackDraft, type FeedbackField } from "./feedback-draft";
 
 export const FEEDBACK_SPEC_FIELDS = [
   "focalLength", "focalLengthEquiv", "maxAperture", "minAperture", "maxTStop", "minTStop", "angleOfView",
-  "apertureBladeCount", "lensConfiguration", "weight", "dimensions", "filterSize", "lensMaterial", "af",
+  "apertureBladeCount", "lensConfiguration", "weight", "dimensions", "filterSize", "af",
   "focusMotor", "internalFocusing", "minFocusDist", "maxMagnification", "ois", "wr", "apertureRing",
-  "powerZoom", "internalZoom", "releaseYear", "accessories", "officialLink", "productImage", "mtf", "price",
+  "powerZoom", "internalZoom", "releaseYear", "officialLink", "productImage", "mtf", "price",
 ] as const;
 
 export const prepareFeedbackInputSchema = z.object({

@@ -37,7 +37,6 @@ Build
 - "{LensDetail.weight}": the lens alone, without hood, caps, or other detachable parts. A range means versions differ (for example by mount) and comes with a note.
 - "{LensDetail.dimensions}": maximum diameter × length. Length runs from the mount flange to the front of the barrel, without hood or caps; extending zooms list "{LensDetail.lengthRetracted}", "{LensDetail.lengthWide}", and "{LensDetail.lengthTele}" lengths.
 - "{LensDetail.filterSize}": front filter thread diameter; "N/A" when there is none, with a note when an external holder or rear filter is needed.
-- "{LensDetail.lensMaterial}" and "{LensDetail.accessories}": as the manufacturer words them.
 
 Features
 - "{LensDetail.wr}": a plain yes means full weather sealing; "{LensDetail.partial}" means some protection only (dust-only, splash-only, mount gasket), always with a note saying how much.

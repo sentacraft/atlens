@@ -91,6 +91,10 @@ export const LENS_TABLE_RENDERERS: Record<LensTableColumn, (lens: ResolvedLens, 
   minTStop: (lens) => tStopDisplay(lens.minTStop) ?? null,
   dimensions: (lens) => dimensionsPrimaryDisplay(lens.diameterMm, lens.length) ?? null,
   focusMotor: (lens) => lens.focusMotor ?? null,
-  lensMaterial: (lens) => lens.lensMaterial ?? null,
 };
+
+/** Drop retired or unknown columns persisted in older Ask Iris threads. */
+export function filterSupportedTableColumns(columns: readonly string[]): LensTableColumn[] {
+  return columns.filter((col): col is LensTableColumn => Object.hasOwn(LENS_TABLE_RENDERERS, col));
+}
 
