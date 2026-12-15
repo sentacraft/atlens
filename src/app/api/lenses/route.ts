@@ -1,22 +1,14 @@
 import { NextResponse } from "next/server";
 import {
   filterLenses,
+  getAvailableOpticalTraits,
   sortLenses,
   getOrderedUniqueBrands,
 } from "@/lib/lens/lens";
 import { getLensesByMount } from "@/lib/lens/data";
-import { deriveSpecialty } from "@/lib/lens/specialty";
 import { parseFilters } from "@/lib/url/filter-params";
 import { urlSegmentToMount } from "@/lib/mount";
-import { OPTICAL_TRAITS, type OpticalTrait } from "@/lib/types";
 import { routing } from "@/i18n/routing";
-
-function computeAvailableOpticalTraits(lenses: { isCine?: boolean; opticalTraits?: OpticalTrait[] }[]): OpticalTrait[] {
-  const present = new Set(
-    lenses.flatMap((l) => deriveSpecialty(l).opticalTraits),
-  );
-  return OPTICAL_TRAITS.filter((trait) => present.has(trait));
-}
 
 /** Filters, sorts and pages one mount's lens catalog. No consumers: 404 in production. */
 export function GET(req: Request) {
@@ -61,7 +53,7 @@ export function GET(req: Request) {
   }
 
   const brands = getOrderedUniqueBrands(allLenses);
-  const availableOpticalTraits = computeAvailableOpticalTraits(allLenses);
+  const availableOpticalTraits = getAvailableOpticalTraits(allLenses);
 
   return NextResponse.json(
     {

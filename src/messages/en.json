@@ -597,11 +597,10 @@
     "anamorphic": "Anamorphic",
     "tilt": "Tilt",
     "shift": "Shift",
+    "tilt-shift": "Tilt-shift",
     "macro": "Macro",
     "fisheye": "Fisheye",
-    "probe": "Probe",
-    "tiltMobile": "Tilt",
-    "shiftMobile": "Shift"
+    "probe": "Probe"
   },
   "DataSource": {
     "label": "Source",
