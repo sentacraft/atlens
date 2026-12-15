@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "next-intl";
-import { buildSpecGroupLabels, buildSpecGroups, resolveSpecRow, rowPlainText } from "@/lib/lens/spec-groups";
+import { buildSpecGroupLabels, buildSpecGroups, resolveSpecGroups, resolveSpecRow, rowPlainText } from "@/lib/lens/spec-groups";
 import zh from "@/messages/zh.json";
 import type { Lens } from "@/lib/types";
 
@@ -32,14 +32,12 @@ const labels = {
   weight: "Weight",
   dimensions: "Dimensions",
   filterSize: "Filter Size",
-  lensMaterial: "Lens Material",
   wr: "WR",
   apertureRing: "Aperture Ring",
   powerZoom: "Power Zoom",
   internalZoom: "Internal Zoom",
   releaseYear: "Release Year",
   releaseYearLabelNote: "For lenses available in multiple mounts, this is the year the Fujifilm X mount version was released.",
-  accessories: "Accessories",
   yes: "Yes",
   no: "No",
   partial: "Partial",
@@ -125,6 +123,42 @@ describe("dimensions notes", () => {
     });
 
     expect(resolveSpecRow(getRow("Dimensions"), lens)?.note).toBe("Length excludes the mount.");
+  });
+
+  it("shows the weight field note (e.g. Sony E reference mount) on the weight row", () => {
+    const lens = makeLens({
+      fieldNotes: { weightG: "Approximate weight for the Sony E-mount version." },
+    });
+
+    expect(resolveSpecRow(getRow("Weight"), lens)?.note).toBe(
+      "Approximate weight for the Sony E-mount version."
+    );
+  });
+});
+
+describe("hidden legacy spec fields", () => {
+  it("omits accessories and lensMaterial even when catalog data contains them, and drops empty Release group", () => {
+    const lens = makeLens({
+      lensMaterial: "Magnesium alloy",
+      accessories: ["Lens hood", "Front cap"],
+      releaseYear: undefined,
+    });
+
+    const resolved = resolveSpecGroups(buildSpecGroups(labels), lens);
+    const rowLabels = resolved.flatMap((group) => group.rows.map((row) => row.label));
+
+    expect(rowLabels).not.toContain("Accessories");
+    expect(rowLabels).not.toContain("Body Material");
+    expect(resolved.map((group) => group.label)).not.toContain("Release");
+  });
+
+  it("keeps the Release group when releaseYear is present", () => {
+    const lens = makeLens({ releaseYear: 2024, accessories: ["Lens hood"] });
+    const releaseGroup = resolveSpecGroups(buildSpecGroups(labels), lens).find(
+      (group) => group.label === "Release"
+    );
+
+    expect(releaseGroup?.rows.map((row) => row.label)).toEqual(["Release Year"]);
   });
 });
 

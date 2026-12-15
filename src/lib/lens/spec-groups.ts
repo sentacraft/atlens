@@ -136,14 +136,12 @@ export interface SpecGroupLabels {
   weight: string;
   dimensions: string;
   filterSize: string;
-  lensMaterial: string;
   wr: string;
   apertureRing: string;
   powerZoom: string;
   internalZoom: string;
   releaseYear: string;
   releaseYearLabelNote: string;
-  accessories: string;
 
   yes: string;
   no: string;
@@ -188,14 +186,12 @@ export function buildSpecGroupLabels(t: Translator): SpecGroupLabels {
     weight: t("weight"),
     dimensions: t("dimensions"),
     filterSize: t("filterSize"),
-    lensMaterial: t("lensMaterial"),
     wr: t("wr"),
     apertureRing: t("apertureRing"),
     powerZoom: t("powerZoom"),
     internalZoom: t("internalZoom"),
     releaseYear: t("releaseYear"),
     releaseYearLabelNote: t("releaseYearLabelNote"),
-    accessories: t("accessories"),
     yes: t("yes"),
     no: t("no"),
     partial: t("partial"),
@@ -454,12 +450,7 @@ export function buildSpecGroups(labels: SpecGroupLabels, { opticalImages = false
           hasData: (l) => l.filterMm !== undefined,
           getDisplayValue: (l) => fmt.filterSizeDisplay(l.filterMm),
         },
-        {
-          kind: "text",
-          label: labels.lensMaterial,
-          hasData: (l) => l.lensMaterial !== undefined,
-          getDisplayValue: (l) => l.lensMaterial,
-        },
+        // lensMaterial is hidden from user-facing specs for now.
       ] satisfies SpecRow[],
     },
 
@@ -586,13 +577,6 @@ export function buildSpecGroups(labels: SpecGroupLabels, { opticalImages = false
           getDisplayValue: (l) => fmt.optionalNumber(l.releaseYear, ""),
           toComparable: (l) => l.releaseYear,
           chart: "timeline",
-        },
-        {
-          kind: "text",
-          label: labels.accessories,
-          hasData: (l) =>
-            l.accessories !== undefined && l.accessories.length > 0,
-          getDisplayValue: (l) => l.accessories?.join(", "),
         },
       ] satisfies SpecRow[],
     },

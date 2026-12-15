@@ -6,7 +6,7 @@ import { useRef } from "react";
 import { useScrollAffordance } from "@/hooks/useScrollAffordance";
 import { Link } from "@/i18n/navigation";
 import { track } from "@/lib/analytics/analytics";
-import { buildTableLabels, LENS_TABLE_RENDERERS } from "@/lib/ai/lens-table-cells";
+import { buildTableLabels, filterSupportedTableColumns, LENS_TABLE_RENDERERS } from "@/lib/ai/lens-table-cells";
 import type { LensTableColumn, ResolvedLens } from "@/lib/ai/recall";
 import OwnedMark from "@/components/lens/OwnedMark";
 import { lensPath } from "@/lib/url/routes";
@@ -30,7 +30,6 @@ const DETAIL_HEADER_KEY = {
   minTStop: "minTStop",
   dimensions: "dimensions",
   focusMotor: "focusMotor",
-  lensMaterial: "lensMaterial",
 } as const satisfies Record<Exclude<LensTableColumn, "price" | "focus" | "length">, string>;
 
 // Opaque, unlike the row's own hover: the pinned name column covers cells scrolling under it.
@@ -38,7 +37,7 @@ const NAME_CELL_CLS = "sticky left-0 z-[1] min-w-36 max-w-48 border-r border-zin
 
 export default function LensTable({
   lenses,
-  columns,
+  columns: rawColumns,
   onExpand,
 }: {
   lenses: (ResolvedLens & { owned?: boolean })[];
@@ -50,6 +49,7 @@ export default function LensTable({
   const td = useTranslations("LensDetail");
   const tp = useTranslations("Pricing");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const columns = filterSupportedTableColumns(rawColumns);
   const { canScrollLeft, canScrollRight } = useScrollAffordance(scrollRef, [lenses, columns]);
   const expandable = onExpand !== undefined && (canScrollLeft || canScrollRight);
 

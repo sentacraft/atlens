@@ -82,7 +82,6 @@ export const LENS_TABLE_COLUMNS = [
   "minTStop",
   "dimensions",
   "focusMotor",
-  "lensMaterial",
 ] as const;
 export type LensTableColumn = (typeof LENS_TABLE_COLUMNS)[number];
 
@@ -140,10 +139,8 @@ export type ResolvedLens = Pick<
   | "diameterMm"
   | "length"
   | "filterMm"
-  | "lensMaterial"
   | "lensConfiguration"
   | "releaseYear"
-  | "accessories"
   | "fieldNotes"
 > & {
   // Raw brand/series/model are not exposed, so the model cannot reassemble names inconsistently.
@@ -229,9 +226,7 @@ const OMITTED_FROM_RECALL = (<L extends OmittedFromRecall[]>(fields: L & ([Exclu
   "internalZoom",
   "diameterMm",
   "filterMm",
-  "lensMaterial",
   "lensConfiguration",
-  "accessories",
   "fieldNotes",
 ]);
 
@@ -576,12 +571,10 @@ export function resolveLens(
     diameterMm: lens.diameterMm,
     length: lens.length,
     filterMm: lens.filterMm,
-    lensMaterial: lens.lensMaterial,
     lensConfiguration: lens.lensConfiguration,
     opticalTraits,
     isCine,
     releaseYear: lens.releaseYear,
-    accessories: lens.accessories,
     fieldNotes: lens.fieldNotes,
     price: selection
       ? {

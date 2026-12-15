@@ -79,5 +79,14 @@ describe("prepareFeedback", () => {
     expect(prepareFeedbackInputSchema.safeParse({ ...input, wantsReply: undefined }).success).toBe(false);
     expect(prepareFeedbackInputSchema.safeParse({ ...input, description: "x".repeat(2001) }).success).toBe(false);
     expect(prepareFeedbackInputSchema.safeParse({ ...input, field: "invented" }).success).toBe(false);
+    expect(prepareFeedbackInputSchema.safeParse({ ...input, field: "accessories" }).success).toBe(false);
+    expect(prepareFeedbackInputSchema.safeParse({ ...input, field: "lensMaterial" }).success).toBe(false);
+  });
+
+  it("omits hidden accessories and lensMaterial fields even when the lens record carries them", () => {
+    const lens = getLensesByMount("X", "en").find((entry) => entry.accessories?.length && entry.lensMaterial)!;
+    const labels = buildFeedbackFields(lens, "en").map((field) => field.label);
+    expect(labels).not.toContain("Accessories");
+    expect(labels).not.toContain("Body Material");
   });
 });

@@ -8,6 +8,7 @@ import { buildLensTools, countShownFigures, earlierMtfCharts, type ToolData, see
 import { LEAD_TOOLS } from "../presentation-lead";
 import { getLensesByMount } from "@/lib/lens/data";
 import { lensRef, sourceRef } from "../lens-ref";
+import { resolveLens } from "../recall";
 
 const GUEST: ToolData = { favorites: async () => null, gear: async () => ({ known: false, reason: "guest" }), reviews: async () => new Map(), reviewCounts: async () => new Map() };
 
@@ -127,6 +128,22 @@ describe("lensDetails hands the model refs, never ids", () => {
         "internalFocusing",
       ]),
     );
+    expect(details.lenses[0]).not.toHaveProperty("accessories");
+    expect(details.lenses[0]).not.toHaveProperty("lensMaterial");
+  });
+
+  it("omits retired columns when serializing stored listLenses tables for the model", () => {
+    const sample = getLensesByMount("X", "en")[0];
+    const resolved = resolveLens(sample, "en", (brand) => brand);
+    const out = tools.listLenses.toModelOutput!({
+      toolCallId: "legacy-table",
+      input: { refs: [], columns: ["weight"] },
+      output: { lenses: [resolved], columns: ["weight", "lensMaterial" as never] },
+    });
+    expect(out).toEqual({ type: "text", value: expect.any(String) });
+    const parsed = JSON.parse((out as { value: string }).value);
+    expect(parsed.presentation.table.columns).toEqual(["weight"]);
+    expect(parsed.presentation.table.lenses[0].values).not.toHaveProperty("lensMaterial");
   });
 });
 

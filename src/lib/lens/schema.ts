@@ -163,6 +163,8 @@ const lensBaseShape = {
     }
   }).optional(),
   compatibleMounts: z.array(nonEmptyStringSchema).min(1).optional(),
+  // Retained for z.strictObject compatibility while published catalogs still carry accessories;
+  // remove once the pipeline publishes catalogs without it.
   accessories: z.array(nonEmptyStringSchema).min(1).optional(),
   lensMaterial: optionalNonEmptyStringSchema,
   // Optional: fixtures and pre-backfill rows lack them.

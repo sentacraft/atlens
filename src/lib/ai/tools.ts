@@ -17,7 +17,7 @@ import {
 import { lensRef, buildRefIndex, sourceRef } from "@/lib/ai/lens-ref";
 import { groupLensImages } from "@/lib/askiris/lens-image-galleries";
 import { figureLabel } from "@/lib/ai/figure-label";
-import { LENS_TABLE_RENDERERS, tableLabelsForLocale } from "@/lib/ai/lens-table-cells";
+import { filterSupportedTableColumns, LENS_TABLE_RENDERERS, tableLabelsForLocale } from "@/lib/ai/lens-table-cells";
 import { groupMtfCharts, type MtfChart } from "@/lib/ai/mtf-comparison";
 import { lensDetailImages, lensImageRequestsSchema, MAX_IMAGES_PER_CALL, type LensDetailDisplayImage, type LensImageEntry } from "@/lib/ai/lens-detail-images";
 import { OPTICAL_TRAITS, type ApertureValue, type Mount } from "@/lib/types";
@@ -848,19 +848,20 @@ export function buildLensTools(
         // Compatibility: stored tables hold the intro as `caption` (see leadOf).
         const stored = output as { intro?: string; caption?: string | null };
         const intro = stored.intro ?? stored.caption;
+        const columns = filterSupportedTableColumns(output.columns);
         return {
         type: "text",
         value: JSON.stringify({ presentation: {
           ...(intro ? { introNote: leadModelNote(intro, "the table", "The user already read it; do not repeat it.") } : {}),
           table: {
             lensRefs: output.lenses.map((lens) => lensRef(lens.id)),
-            columns: output.columns,
+            columns,
             // What each cell shows the user, so the model never writes prose that contradicts the table.
             lenses: output.lenses.map((lens) => ({
               ref: lensRef(lens.id),
               name: lens.name,
               ...(lens.owned ? { owned: true } : {}),
-              values: Object.fromEntries(output.columns.map((column) => [column, LENS_TABLE_RENDERERS[column](lens, labels) ?? labels.na])),
+              values: Object.fromEntries(columns.map((column) => [column, LENS_TABLE_RENDERERS[column](lens, labels) ?? labels.na])),
             })),
           },
         } }),
