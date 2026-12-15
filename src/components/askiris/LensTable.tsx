@@ -37,7 +37,7 @@ const NAME_CELL_CLS = "sticky left-0 z-[1] min-w-36 max-w-48 border-r border-zin
 
 export default function LensTable({
   lenses,
-  columns,
+  columns: rawColumns,
   onExpand,
 }: {
   lenses: (ResolvedLens & { owned?: boolean })[];
@@ -49,8 +49,8 @@ export default function LensTable({
   const td = useTranslations("LensDetail");
   const tp = useTranslations("Pricing");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const visibleColumns = filterSupportedTableColumns(columns);
-  const { canScrollLeft, canScrollRight } = useScrollAffordance(scrollRef, [lenses, visibleColumns]);
+  const columns = filterSupportedTableColumns(rawColumns);
+  const { canScrollLeft, canScrollRight } = useScrollAffordance(scrollRef, [lenses, columns]);
   const expandable = onExpand !== undefined && (canScrollLeft || canScrollRight);
 
   const labels = buildTableLabels({ detail: td, table: t, pricing: tp });
@@ -89,7 +89,7 @@ export default function LensTable({
               <th scope="col" className={`${NAME_CELL_CLS} font-medium`}>
                 {t("lensHeader")}
               </th>
-              {visibleColumns.map((col) => (
+              {columns.map((col) => (
                 <th scope="col" key={col} className="px-3.5 py-2 font-medium whitespace-nowrap">
                   {headerFor(col)}
                 </th>
@@ -122,7 +122,7 @@ export default function LensTable({
                   {lens.owned ? <OwnedMark form="inline" /> : null}
                   </div>
                 </th>
-                {visibleColumns.map((col) => (
+                {columns.map((col) => (
                   <td key={col} className={`text-foreground px-3.5 py-2 tabular-nums ${col === "lensConfiguration" ? "whitespace-pre" : "whitespace-nowrap"}`}>
                     {LENS_TABLE_RENDERERS[col](lens, labels) ?? (
                       <span className="text-muted-foreground">{labels.na}</span>

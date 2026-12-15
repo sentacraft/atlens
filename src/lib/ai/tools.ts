@@ -848,20 +848,20 @@ export function buildLensTools(
         // Compatibility: stored tables hold the intro as `caption` (see leadOf).
         const stored = output as { intro?: string; caption?: string | null };
         const intro = stored.intro ?? stored.caption;
-        const visibleColumns = filterSupportedTableColumns(output.columns);
+        const columns = filterSupportedTableColumns(output.columns);
         return {
         type: "text",
         value: JSON.stringify({ presentation: {
           ...(intro ? { introNote: leadModelNote(intro, "the table", "The user already read it; do not repeat it.") } : {}),
           table: {
             lensRefs: output.lenses.map((lens) => lensRef(lens.id)),
-            columns: visibleColumns,
+            columns,
             // What each cell shows the user, so the model never writes prose that contradicts the table.
             lenses: output.lenses.map((lens) => ({
               ref: lensRef(lens.id),
               name: lens.name,
               ...(lens.owned ? { owned: true } : {}),
-              values: Object.fromEntries(visibleColumns.map((column) => [column, LENS_TABLE_RENDERERS[column](lens, labels) ?? labels.na])),
+              values: Object.fromEntries(columns.map((column) => [column, LENS_TABLE_RENDERERS[column](lens, labels) ?? labels.na])),
             })),
           },
         } }),
