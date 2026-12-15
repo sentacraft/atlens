@@ -5,6 +5,7 @@ import SectionNav from "@/components/nav/SectionNav";
 import { ArrowRight, Flag } from "lucide-react";
 import { localized } from "@/i18n/localized";
 import { Link } from "@/i18n/navigation";
+import BrandLogo from "@/components/brand/BrandLogo";
 import BrandPicker from "@/components/brand/BrandPicker";
 import { cineCollectionTag } from "@/components/collection/CineCollectionLink";
 import { BrandShare } from "@/components/charts/ChartShare";
@@ -21,7 +22,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import SupportNote from "@/components/support/SupportNote";
 import { SITE } from "@/config/site";
 import { ANCHORED_SECTION_CLS, BROWSE_PAGE_MAIN_CLS, PAGE_SECTION_HEADING_CLS, SECTION_HEADING_CLS, SECTION_HEADING_ROW_CLS, UTILITY_BTN_CLS } from "@/config/ui-tokens";
-import { BRANDS, getBrandInfo, getBrandLenses } from "@/lib/brands";
+import { BRANDS, getBrandInfo, getBrandLenses, getBrandLogo } from "@/lib/brands";
 import { chartBrands, countCineLenses } from "@/lib/charts/catalog";
 import { buildLineup } from "@/lib/charts/lineup";
 import { buildTimeline } from "@/lib/charts/timeline";
@@ -158,6 +159,11 @@ export default async function BrandPage({ params }: { params: Params }) {
               </FeedbackTrigger>
             </div>
           </div>
+          {getBrandLogo(data.info.slug) && (
+            <div className="mb-2 flex h-8 items-center overflow-visible sm:h-9">
+              <BrandLogo brand={data.info.slug} variant="header" />
+            </div>
+          )}
           <h1 className="font-heading text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">{data.title}</h1>
           <p className="mt-2 text-xs text-zinc-500">{data.summary}</p>
           <DataSourcePill className="mt-2" />

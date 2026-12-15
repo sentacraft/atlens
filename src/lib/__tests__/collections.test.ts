@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import { chartBrands } from "../charts/catalog";
-import { BRANDS, getBrandInfo, getBrandLenses } from "../brands";
+import { BRANDS, getBrandInfo, getBrandLenses, getBrandLogo } from "../brands";
 import { COLLECTIONS, getSharedCollections, seriesCollection } from "../collections";
 import {
   getBrandCollectionsWithStats,
@@ -485,5 +487,16 @@ describe("series", () => {
     const related = getBrandCollectionsWithStats("fujifilm", "en").map((s) => s.collection.slug);
     expect(related).not.toContain("fujifilm-xf");
     expect(related).not.toContain("fujifilm-xc");
+  });
+});
+
+describe("brand logos", () => {
+  it("maps every brand in BRANDS to an existing asset under public/brands", () => {
+    for (const brand of BRANDS) {
+      const logo = getBrandLogo(brand.slug);
+      expect(logo, `missing logo config for ${brand.slug}`).toBeDefined();
+      expect(existsSync(join(process.cwd(), "public", logo!.src.replace(/^\/+/, ""))), logo!.src).toBe(true);
+    }
+    expect(getBrandLogo("unknown-brand")).toBeUndefined();
   });
 });

@@ -4,15 +4,16 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import BrandLogo from "@/components/brand/BrandLogo";
 import { THEME_GROUPS, type ThemeGroup } from "@/lib/collections";
-import { getCollectionStats, getSeries } from "@/lib/collection-stats";
+import { getCollectionStats } from "@/lib/collection-stats";
 import { getLensesByMount } from "@/lib/lens/data";
 import { urlSegmentToMount, mountHasCollections } from "@/lib/mount";
 import { buildAlternates, defaultOgImages } from "@/lib/seo";
 import { ACTION_PRIMARY_CLS } from "@/config/ui-tokens";
 import LensIndexShell from "@/components/browse/LensIndexShell";
 import SectionNav from "@/components/nav/SectionNav";
-import { BRANDS, getBrandLenses } from "@/lib/brands";
+import { BRANDS, getBrandLenses, getBrandLogo } from "@/lib/brands";
 import { brandLabel } from "@/lib/lens/format";
 import { aboutPath, brandPath, browsePath, collectionPath } from "@/lib/url/routes";
 import { notFoundMetadata } from "@/lib/seo/not-found-metadata";
@@ -73,12 +74,13 @@ export default async function CollectionsIndexPage({
   const t = await getTranslations({ locale, namespace: "Collection" });
   const tBrand = await getTranslations({ locale, namespace: "Brands" });
   const mountLenses = getLensesByMount(resolvedMount, locale);
-  const series = getSeries(locale);
   const brands = BRANDS.map((brand) => ({
     slug: brand.slug,
     name: brandLabel(tBrand, brand.slug),
     count: getBrandLenses(mountLenses, brand.slug).length,
+    hasLogo: Boolean(getBrandLogo(brand.slug)),
   }));
+  const brandLensCount = brands.reduce((sum, brand) => sum + brand.count, 0);
   const categories = THEME_GROUPS.map(({ group, collections }) => ({
     id: `section-${group}`,
     ...GROUP_META[group],
@@ -105,41 +107,32 @@ export default async function CollectionsIndexPage({
               {t("brandsHeading")}
             </h2>
             <span className="font-mono text-[11px] text-zinc-500">
-              {t("brandsStats", { brands: brands.length, series: series.length })}
+              {t("brandsStats", { brands: brands.length, lenses: brandLensCount })}
             </span>
           </div>
-          <div className="grid auto-rows-fr grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
+          <div className="grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
             {brands.map((brand) => (
               <Link
                 key={brand.slug}
                 href={brandPath(resolvedMount, brand.slug)}
-                className="flex flex-col gap-0.5 rounded-xl border border-zinc-200 px-2.5 py-2.5 transition-colors hover:border-zinc-400 hover:bg-zinc-50 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2 sm:px-4 sm:py-3.5"
+                className="group flex flex-col justify-between gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 transition-colors hover:border-zinc-400 hover:bg-zinc-50 sm:gap-3 sm:px-4 sm:py-3.5"
               >
-                <span className="text-sm font-semibold text-zinc-900 sm:text-[15px]">{brand.name}</span>
-                <span className="font-mono text-[11px] whitespace-nowrap text-zinc-500">
-                  {t("lensCountShort", { count: brand.count })}
-                </span>
+                <div className="flex h-6 items-center overflow-visible sm:h-7">
+                  {brand.hasLogo ? (
+                    <BrandLogo brand={brand.slug} variant="card" />
+                  ) : (
+                    <span className="text-sm font-semibold text-zinc-900 sm:text-[15px]">{brand.name}</span>
+                  )}
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-medium text-zinc-600">{brand.name}</span>
+                  <span className="font-mono text-[11px] whitespace-nowrap text-zinc-500">
+                    {t("lensCountShort", { count: brand.count })}
+                  </span>
+                </div>
               </Link>
             ))}
           </div>
-          {series.length > 0 && (
-            <div className="mt-3.5 flex flex-col gap-2 sm:mt-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5">
-              <h3 className="text-xs font-semibold text-zinc-600 sm:mr-1.5">{t("seriesLabel")}</h3>
-              <ul className="flex flex-wrap gap-1.5">
-                {series.map(({ collection, brand, name, lensCount }) => (
-                  <li key={collection.slug}>
-                    <Link
-                      href={collectionPath(resolvedMount, collection.slug)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-700 transition-colors hover:border-zinc-900 hover:text-zinc-900 sm:py-1"
-                    >
-                      {brandLabel(tBrand, brand)} {name}
-                      <span className="font-mono text-[10px] text-zinc-500">{lensCount}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </section>
 
         <section aria-labelledby="themes-heading" className="mt-9 border-t border-zinc-200 pt-6 sm:mt-11 sm:pt-7">

@@ -123,14 +123,14 @@ export default function HomeCharts({ previews }: { previews: ChartPreviews }) {
       key: "timeline",
       href: chartPath("X", "timeline"),
       title: tCharts("tabTimeline"),
-      description: t("chartsTimeline", { count: timeline.count, first: String(timeline.first), last: String(timeline.last) }),
+      description: t("chartsTimeline", { first: String(timeline.first), last: String(timeline.last) }),
       preview: <TimelineSkeleton timeline={timeline} focalMin={previews.focalMin} focalMax={previews.focalMax} />,
     },
     {
       key: "weight",
       href: chartPath("X", "weight"),
       title: tCharts("tabWeight"),
-      description: t("chartsWeight", { count: weight.count, heaviest: String(weight.heaviestG), lightest: String(weight.lightestG) }),
+      description: t("chartsWeight", { lightest: String(weight.lightestG), heaviest: String(weight.heaviestG) }),
       preview: <WeightSkeleton weight={weight} />,
     },
     {
