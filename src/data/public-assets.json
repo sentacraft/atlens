@@ -1833,6 +1833,14 @@
       "key": "lens-images/sigma-art-17-40mm-f18-dc-x/003.15ded02b941c0860352ffae7618a40d5a9eb8a4abc4899e1d8fca0d67176d7aa.webp",
       "sha256": "15ded02b941c0860352ffae7618a40d5a9eb8a4abc4899e1d8fca0d67176d7aa"
     },
+    "lens-images/sigma-art-17-40mm-f18-dc-x/004": {
+      "key": "lens-images/sigma-art-17-40mm-f18-dc-x/004.d021e7d7481097a8b2a3f3f1be912f8eaf2546cfeff365dcda82a984c0d95fee.webp",
+      "sha256": "d021e7d7481097a8b2a3f3f1be912f8eaf2546cfeff365dcda82a984c0d95fee"
+    },
+    "lens-images/sigma-art-17-40mm-f18-dc-x/005": {
+      "key": "lens-images/sigma-art-17-40mm-f18-dc-x/005.039b2d1d09cb7934c860649c3cbb204c5f0e7256fc788e821563bfd669284108.webp",
+      "sha256": "039b2d1d09cb7934c860649c3cbb204c5f0e7256fc788e821563bfd669284108"
+    },
     "lens-images/sigma-contemporary-10-18mm-f28-dc-dn-x/001": {
       "key": "lens-images/sigma-contemporary-10-18mm-f28-dc-dn-x/001.0808fa3ff42036ffa402f877690eda1ef99d637fc274769d8da72faa7f4fc1d9.webp",
       "sha256": "0808fa3ff42036ffa402f877690eda1ef99d637fc274769d8da72faa7f4fc1d9"
@@ -1840,6 +1848,14 @@
     "lens-images/sigma-contemporary-10-18mm-f28-dc-dn-x/002": {
       "key": "lens-images/sigma-contemporary-10-18mm-f28-dc-dn-x/002.38c9e309e86e59a9a8745f4e0c524c8958040c9255cf12f96e7247a2fe75c925.webp",
       "sha256": "38c9e309e86e59a9a8745f4e0c524c8958040c9255cf12f96e7247a2fe75c925"
+    },
+    "lens-images/sigma-contemporary-10-18mm-f28-dc-dn-x/003": {
+      "key": "lens-images/sigma-contemporary-10-18mm-f28-dc-dn-x/003.4fa11f2de8c1787e0a478678c867b267150d8d6e7609622a45e73fc95bae8911.webp",
+      "sha256": "4fa11f2de8c1787e0a478678c867b267150d8d6e7609622a45e73fc95bae8911"
+    },
+    "lens-images/sigma-contemporary-10-18mm-f28-dc-dn-x/004": {
+      "key": "lens-images/sigma-contemporary-10-18mm-f28-dc-dn-x/004.301cb7df2862522b3dcd197b50e7eedf9d53e08aeefcdc0e12596be3c2bb2d11.webp",
+      "sha256": "301cb7df2862522b3dcd197b50e7eedf9d53e08aeefcdc0e12596be3c2bb2d11"
     },
     "lens-images/sigma-contemporary-100-400mm-f5-63-dg-dn-os-x/001": {
       "key": "lens-images/sigma-contemporary-100-400mm-f5-63-dg-dn-os-x/001.33eee5c6de74438a5d5e747f756430925e60f1c89be8696001f292c0abd8e53a.webp",
@@ -1853,6 +1869,10 @@
       "key": "lens-images/sigma-contemporary-100-400mm-f5-63-dg-dn-os-x/003.3766e6c4a5bc33e138f3c79d0d30215b0a1cfa6958ba0596cda6dae3bada9b44.webp",
       "sha256": "3766e6c4a5bc33e138f3c79d0d30215b0a1cfa6958ba0596cda6dae3bada9b44"
     },
+    "lens-images/sigma-contemporary-100-400mm-f5-63-dg-dn-os-x/004": {
+      "key": "lens-images/sigma-contemporary-100-400mm-f5-63-dg-dn-os-x/004.14d6f8c7e3fd149e03668b1001e6648e48b92bec091084ef5a9dd442ea32e692.webp",
+      "sha256": "14d6f8c7e3fd149e03668b1001e6648e48b92bec091084ef5a9dd442ea32e692"
+    },
     "lens-images/sigma-contemporary-12mm-f14-dc-x/001": {
       "key": "lens-images/sigma-contemporary-12mm-f14-dc-x/001.44f8f6fbda4313306108d1b2d56ee5ead871053f7b3a73ebdc7cf12f5e21b763.webp",
       "sha256": "44f8f6fbda4313306108d1b2d56ee5ead871053f7b3a73ebdc7cf12f5e21b763"
@@ -1861,6 +1881,14 @@
       "key": "lens-images/sigma-contemporary-12mm-f14-dc-x/002.a2b0e9f8b08abc24931ec9606f6b62cb998bc46aa1b499e3ca4164cccbbcd9a3.webp",
       "sha256": "a2b0e9f8b08abc24931ec9606f6b62cb998bc46aa1b499e3ca4164cccbbcd9a3"
     },
+    "lens-images/sigma-contemporary-12mm-f14-dc-x/004": {
+      "key": "lens-images/sigma-contemporary-12mm-f14-dc-x/004.bc85ad9d803e19c32e476c70a902451665b9bac3cf75bfa79229dab6970166f5.webp",
+      "sha256": "bc85ad9d803e19c32e476c70a902451665b9bac3cf75bfa79229dab6970166f5"
+    },
+    "lens-images/sigma-contemporary-12mm-f14-dc-x/005": {
+      "key": "lens-images/sigma-contemporary-12mm-f14-dc-x/005.440bf12a993e9f9fbc3ffc6b0290e812715f1756e5dc62ff6a56d827eb76381f.webp",
+      "sha256": "440bf12a993e9f9fbc3ffc6b0290e812715f1756e5dc62ff6a56d827eb76381f"
+    },
     "lens-images/sigma-contemporary-15mm-f14-dc-x/001": {
       "key": "lens-images/sigma-contemporary-15mm-f14-dc-x/001.06f4b6ff9d0d74b731c5d52b3907570977c7c6beb6f52ffe7f4b7a0c526386e2.webp",
       "sha256": "06f4b6ff9d0d74b731c5d52b3907570977c7c6beb6f52ffe7f4b7a0c526386e2"
@@ -1868,6 +1896,14 @@
     "lens-images/sigma-contemporary-15mm-f14-dc-x/002": {
       "key": "lens-images/sigma-contemporary-15mm-f14-dc-x/002.01a8ebb1680f89fc239d6eda5c68591125152f7223d1c339ab5d4ba776beb8fb.webp",
       "sha256": "01a8ebb1680f89fc239d6eda5c68591125152f7223d1c339ab5d4ba776beb8fb"
+    },
+    "lens-images/sigma-contemporary-15mm-f14-dc-x/003": {
+      "key": "lens-images/sigma-contemporary-15mm-f14-dc-x/003.a59a16597e0d9e8b9509862cf41b24f4d5dc0924608a185c54ff29b26befde12.webp",
+      "sha256": "a59a16597e0d9e8b9509862cf41b24f4d5dc0924608a185c54ff29b26befde12"
+    },
+    "lens-images/sigma-contemporary-15mm-f14-dc-x/004": {
+      "key": "lens-images/sigma-contemporary-15mm-f14-dc-x/004.d3729463882baf82b2d8185846b84497df93ab671cea9f5b071cb4708a173dda.webp",
+      "sha256": "d3729463882baf82b2d8185846b84497df93ab671cea9f5b071cb4708a173dda"
     },
     "lens-images/sigma-contemporary-16-300mm-f35-67-dc-os-x/001": {
       "key": "lens-images/sigma-contemporary-16-300mm-f35-67-dc-os-x/001.43feb35b733e15cc206393e6a0b9def8e95c7803045020914ee212db108b3e02.webp",
@@ -1881,13 +1917,37 @@
       "key": "lens-images/sigma-contemporary-16-300mm-f35-67-dc-os-x/003.d044ecc85a56ec82f6dc943cf669bf0626f7910c30618fde833d9dbfddd8494b.webp",
       "sha256": "d044ecc85a56ec82f6dc943cf669bf0626f7910c30618fde833d9dbfddd8494b"
     },
+    "lens-images/sigma-contemporary-16-300mm-f35-67-dc-os-x/004": {
+      "key": "lens-images/sigma-contemporary-16-300mm-f35-67-dc-os-x/004.ca626adebce837173fc73c65e490b89415ecd310d5a4bfaba96d627d954ef010.webp",
+      "sha256": "ca626adebce837173fc73c65e490b89415ecd310d5a4bfaba96d627d954ef010"
+    },
+    "lens-images/sigma-contemporary-16-300mm-f35-67-dc-os-x/005": {
+      "key": "lens-images/sigma-contemporary-16-300mm-f35-67-dc-os-x/005.699f4f3017c2d4c80c6707fe964fda7af9e2b250f87f28b886ba4d9af39da23c.webp",
+      "sha256": "699f4f3017c2d4c80c6707fe964fda7af9e2b250f87f28b886ba4d9af39da23c"
+    },
     "lens-images/sigma-contemporary-16mm-f14-dc-dn-x/001": {
       "key": "lens-images/sigma-contemporary-16mm-f14-dc-dn-x/001.79de5f234e51e5ebef744f65f735a25d9448c4d8ed9603ac0bf4890c115fedc9.webp",
       "sha256": "79de5f234e51e5ebef744f65f735a25d9448c4d8ed9603ac0bf4890c115fedc9"
     },
+    "lens-images/sigma-contemporary-16mm-f14-dc-dn-x/002": {
+      "key": "lens-images/sigma-contemporary-16mm-f14-dc-dn-x/002.d0c889c17cc774c3f0c6384d5f60b13ffafd8c083f2e4d18737cf277e325611f.webp",
+      "sha256": "d0c889c17cc774c3f0c6384d5f60b13ffafd8c083f2e4d18737cf277e325611f"
+    },
+    "lens-images/sigma-contemporary-16mm-f14-dc-dn-x/003": {
+      "key": "lens-images/sigma-contemporary-16mm-f14-dc-dn-x/003.22cdaa481f7c0fd5334f677e9da86db33edf8cc824d50cee8d694f0bb117b64b.webp",
+      "sha256": "22cdaa481f7c0fd5334f677e9da86db33edf8cc824d50cee8d694f0bb117b64b"
+    },
     "lens-images/sigma-contemporary-18-50mm-f28-dc-dn-x/002": {
       "key": "lens-images/sigma-contemporary-18-50mm-f28-dc-dn-x/002.7cfcdc46279da5e372f6a2950fc76fd48c73a600726af9b17d0c48360e5518ae.webp",
       "sha256": "7cfcdc46279da5e372f6a2950fc76fd48c73a600726af9b17d0c48360e5518ae"
+    },
+    "lens-images/sigma-contemporary-18-50mm-f28-dc-dn-x/004": {
+      "key": "lens-images/sigma-contemporary-18-50mm-f28-dc-dn-x/004.5e1ac9f6a09732be85510a2e6a4f469b2f4ecd44072d4fdb6b8bc3b456c71e99.webp",
+      "sha256": "5e1ac9f6a09732be85510a2e6a4f469b2f4ecd44072d4fdb6b8bc3b456c71e99"
+    },
+    "lens-images/sigma-contemporary-18-50mm-f28-dc-dn-x/005": {
+      "key": "lens-images/sigma-contemporary-18-50mm-f28-dc-dn-x/005.2f0309fcc100ec1f1e5c09156015cc96fcfe8606f2aea14a2674d775c55081d6.webp",
+      "sha256": "2f0309fcc100ec1f1e5c09156015cc96fcfe8606f2aea14a2674d775c55081d6"
     },
     "lens-images/sigma-contemporary-23mm-f14-dc-dn-x/001": {
       "key": "lens-images/sigma-contemporary-23mm-f14-dc-dn-x/001.43618826cd0e583a5212d623aa5883f32f01d1d67368fc9b8e99398d72fa46ae.webp",
@@ -1897,9 +1957,25 @@
       "key": "lens-images/sigma-contemporary-23mm-f14-dc-dn-x/002.60c97430bb6689c276b1638686c94a0babb121e7aa36298782a5ef74ffb1ea90.webp",
       "sha256": "60c97430bb6689c276b1638686c94a0babb121e7aa36298782a5ef74ffb1ea90"
     },
+    "lens-images/sigma-contemporary-23mm-f14-dc-dn-x/004": {
+      "key": "lens-images/sigma-contemporary-23mm-f14-dc-dn-x/004.645cdda4099ac3b127c0c6e5be3cbdc3b12711975b43dd36440beac9472a60ef.webp",
+      "sha256": "645cdda4099ac3b127c0c6e5be3cbdc3b12711975b43dd36440beac9472a60ef"
+    },
+    "lens-images/sigma-contemporary-23mm-f14-dc-dn-x/005": {
+      "key": "lens-images/sigma-contemporary-23mm-f14-dc-dn-x/005.cd9217859f8f2c02b280157e4447d9450acbb801aa4465ae5521196c68689ade.webp",
+      "sha256": "cd9217859f8f2c02b280157e4447d9450acbb801aa4465ae5521196c68689ade"
+    },
     "lens-images/sigma-contemporary-30mm-f14-dc-dn-x/001": {
       "key": "lens-images/sigma-contemporary-30mm-f14-dc-dn-x/001.a1c16d98b5cf86f298838f68e603beaa2c2f7fd6ed558a77765979c2346cd895.webp",
       "sha256": "a1c16d98b5cf86f298838f68e603beaa2c2f7fd6ed558a77765979c2346cd895"
+    },
+    "lens-images/sigma-contemporary-30mm-f14-dc-dn-x/002": {
+      "key": "lens-images/sigma-contemporary-30mm-f14-dc-dn-x/002.5d1ce495a5c5687a696db1f026475039452384289c6dd481ddb80efbf863d78c.webp",
+      "sha256": "5d1ce495a5c5687a696db1f026475039452384289c6dd481ddb80efbf863d78c"
+    },
+    "lens-images/sigma-contemporary-30mm-f14-dc-dn-x/003": {
+      "key": "lens-images/sigma-contemporary-30mm-f14-dc-dn-x/003.56a67a9eebecd77d466073601e30bf5219f285eb4ac4789c7eb0c55cb69cede0.webp",
+      "sha256": "56a67a9eebecd77d466073601e30bf5219f285eb4ac4789c7eb0c55cb69cede0"
     },
     "lens-images/sigma-contemporary-50-120mmf28-dc-os-x/001": {
       "key": "lens-images/sigma-contemporary-50-120mmf28-dc-os-x/001.bb95ea720a6ba8065249461cc044c4b939f0d2e1ff2a8dbfa428d2966167b13b.webp",
@@ -1932,6 +2008,14 @@
     "lens-images/sigma-contemporary-50-120mmf28-dc-os-x/009": {
       "key": "lens-images/sigma-contemporary-50-120mmf28-dc-os-x/009.037ec92c91915a938dca30c94d217f45354554b4fed0a7e2e77a7ed8186b61ff.webp",
       "sha256": "037ec92c91915a938dca30c94d217f45354554b4fed0a7e2e77a7ed8186b61ff"
+    },
+    "lens-images/sigma-contemporary-56mm-f14-dc-dn-x/001": {
+      "key": "lens-images/sigma-contemporary-56mm-f14-dc-dn-x/001.77c348aa2f018f7fddf85271a7f86096ec9c238830219ce61a5dbbd9be63222d.webp",
+      "sha256": "77c348aa2f018f7fddf85271a7f86096ec9c238830219ce61a5dbbd9be63222d"
+    },
+    "lens-images/sigma-contemporary-56mm-f14-dc-dn-x/002": {
+      "key": "lens-images/sigma-contemporary-56mm-f14-dc-dn-x/002.cead1ef2d755bd0fb9674955818b076b3c97456d1974b9d2464d7745496844b7.webp",
+      "sha256": "cead1ef2d755bd0fb9674955818b076b3c97456d1974b9d2464d7745496844b7"
     },
     "lens-images/sirui-aurora-35mmf14-full-frame-autofocus-lens-x/001": {
       "key": "lens-images/sirui-aurora-35mmf14-full-frame-autofocus-lens-x/001.dbbfcce51c8919ac2275d395dc3608942781af94da3ee1e02a8b12968f577809.webp",
@@ -2505,6 +2589,10 @@
       "key": "lens-images/viltrox-af-27mm-f12-pro-x/004.e0996f29e34c7f1746528acdfac4834a56595246578f99927f8fbc5f38440094.webp",
       "sha256": "e0996f29e34c7f1746528acdfac4834a56595246578f99927f8fbc5f38440094"
     },
+    "lens-images/viltrox-af-27mm-f12-pro-x/005": {
+      "key": "lens-images/viltrox-af-27mm-f12-pro-x/005.4a85fa5b6a0a071d18a548be9941a208d7e2c656468bcb7063953268f4ebf05f.webp",
+      "sha256": "4a85fa5b6a0a071d18a548be9941a208d7e2c656468bcb7063953268f4ebf05f"
+    },
     "lens-images/viltrox-af-28mm-f45-x/001": {
       "key": "lens-images/viltrox-af-28mm-f45-x/001.10f38108de786bcc4cb55e0fd3de06b9c88dd37f88619efda2837d14ab9f2129.webp",
       "sha256": "10f38108de786bcc4cb55e0fd3de06b9c88dd37f88619efda2837d14ab9f2129"
@@ -2652,6 +2740,14 @@
     "lens-images/viltrox-af-56mm-f14-x/003": {
       "key": "lens-images/viltrox-af-56mm-f14-x/003.c9191cd6430e9e8d256827cec8b5765bea872eed62142bdc31fb76acad6f75f8.webp",
       "sha256": "c9191cd6430e9e8d256827cec8b5765bea872eed62142bdc31fb76acad6f75f8"
+    },
+    "lens-images/viltrox-af-56mm-f14-x/004": {
+      "key": "lens-images/viltrox-af-56mm-f14-x/004.45773caf4fd61ef7ae61b6868c192925ca530cea0406ac683c0c25645b5b705b.webp",
+      "sha256": "45773caf4fd61ef7ae61b6868c192925ca530cea0406ac683c0c25645b5b705b"
+    },
+    "lens-images/viltrox-af-56mm-f14-x/005": {
+      "key": "lens-images/viltrox-af-56mm-f14-x/005.9c89330932bc620f6dde6c4d8333f0f66c00f09f54690303e91b9e61e1221a7b.webp",
+      "sha256": "9c89330932bc620f6dde6c4d8333f0f66c00f09f54690303e91b9e61e1221a7b"
     },
     "lens-images/viltrox-af-56mm-f17-air-x/001": {
       "key": "lens-images/viltrox-af-56mm-f17-air-x/001.835599b57214fa98dc01e1c57351de246e8deb325690b6da6a5d5709d0350f04.webp",
