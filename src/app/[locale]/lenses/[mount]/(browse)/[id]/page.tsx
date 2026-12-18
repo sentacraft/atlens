@@ -350,7 +350,7 @@ export default async function LensDetailPage({ params }: { params: Params }) {
                           className="border-b border-zinc-100 last:border-0"
                         >
                           <td className="px-4 py-2.5 text-xs font-medium text-zinc-500 bg-zinc-50/60 w-40 align-top">
-                            <div className="flex items-center gap-1">
+                            <div className="flex min-h-5 items-center gap-1">
                               <span className="whitespace-nowrap">{resolved.label}</span>
                               {resolved.labelNote && <FieldNotePopover note={resolved.labelNote} variant={resolved.labelNoteVariant} />}
                             </div>
