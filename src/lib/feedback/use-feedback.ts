@@ -33,7 +33,7 @@ export function useFeedback(seed: FeedbackDraft, active: boolean) {
   const { reset } = mutation;
   useEffect(() => { setValidation(null); setSubmittedDraft(null); reset(); }, [seed.id, reset]);
   const status = mutation.isPending ? "pending" : receipt.data ?? "draft";
-  const locked = status === "pending" || status === "uncertain" || status === "sent";
+  const locked = status === "pending" || status === "sent";
   const contact = feedbackContact(draft, accountEmail);
 
   function update(patch: Partial<FeedbackDraft>) {
@@ -72,7 +72,6 @@ export function useFeedback(seed: FeedbackDraft, active: boolean) {
     checking: receipt.isLoading,
     validation,
     failed: mutation.isError || status === "failed",
-    checkStatus: () => { void receipt.refetch(); },
   };
 }
 

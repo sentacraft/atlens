@@ -353,7 +353,7 @@ describe("feedback submission idempotency", () => {
     expect(await (await POST(makeRequest(fixedPayload))).json()).toEqual({ status: "sent" });
   });
 
-  it.each(["network", "timeout", "3xx", "5xx"])("blocks re-creation after an unknown %s outcome", async (failure) => {
+  it.each(["network", "timeout", "3xx", "5xx"])("marks %s failure as failed so the visitor can retry", async (failure) => {
     if (failure === "3xx") {
       mockFetch.mockResolvedValueOnce(new Response(null, { status: 307, headers: { Location: "https://example.com" } }));
     } else if (failure === "5xx") {
@@ -361,13 +361,15 @@ describe("feedback submission idempotency", () => {
     } else {
       mockFetch.mockRejectedValueOnce(failure === "timeout" ? new DOMException("Timed out", "TimeoutError") : new Error("Lost connection"));
     }
-    expect(await (await POST(makeRequest(fixedPayload))).json()).toMatchObject({ status: "uncertain" });
-    expect(await (await POST(makeRequest(fixedPayload))).json()).toEqual({ status: "uncertain" });
-    expect(await (await GET(statusRequest())).json()).toEqual({ status: "uncertain" });
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const failed = await POST(makeRequest(fixedPayload));
+    expect(failed.status).toBe(502);
+    expect(await failed.json()).toMatchObject({ status: "failed" });
+    expect(await (await GET(statusRequest())).json()).toEqual({ status: "failed" });
+    expect(await (await POST(makeRequest(fixedPayload))).json()).toEqual({ status: "sent" });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
-  it.each(["pending", "sent", "uncertain"])("rejects payload changes for %s IDs", async (status) => {
+  it.each(["pending", "sent"])("rejects payload changes for %s IDs", async (status) => {
     database.sqlite.prepare(`INSERT INTO feedback_submissions (submission_id, payload_hash, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`).run(fixedPayload.submissionId, "another-hash", status, 1, 1);
     const response = await POST(makeRequest(fixedPayload));
     expect(response.status).toBe(409);
@@ -375,18 +377,9 @@ describe("feedback submission idempotency", () => {
     expect(mocks.isOverDailyCap).not.toHaveBeenCalled();
   });
 
-  it("does not recreate an issue when writing sent status fails", async () => {
-    database.sqlite.exec(`CREATE TRIGGER fail_completion BEFORE UPDATE ON feedback_submissions WHEN NEW.status = 'sent' BEGIN SELECT RAISE(ABORT, 'write failed'); END;`);
-    const first = await POST(makeRequest(fixedPayload));
-    expect(await first.json()).toMatchObject({ status: "uncertain" });
-    const replay = await POST(makeRequest(fixedPayload));
-    expect(await replay.json()).toMatchObject({ status: expect.stringMatching(/^(pending|uncertain)$/) });
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps a claim non-retryable if every completion write fails", async () => {
+  it("keeps the claim pending if writing sent or failed status fails", async () => {
     database.sqlite.exec(`CREATE TRIGGER fail_completion BEFORE UPDATE ON feedback_submissions BEGIN SELECT RAISE(ABORT, 'write failed'); END;`);
-    expect(await (await POST(makeRequest(fixedPayload))).json()).toMatchObject({ status: "uncertain" });
+    expect(await (await POST(makeRequest(fixedPayload))).json()).toMatchObject({ status: "failed" });
     expect(await (await POST(makeRequest(fixedPayload))).json()).toEqual({ status: "pending" });
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });

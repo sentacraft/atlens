@@ -34,7 +34,7 @@ export const feedbackSubmissionSchema = z
   );
 
 export const feedbackStatusSchema = z.object({
-  status: z.enum(["pending", "sent", "failed", "uncertain"]).nullable(),
+  status: z.enum(["pending", "sent", "failed"]).nullable(),
 });
 export type FeedbackStatus = NonNullable<z.infer<typeof feedbackStatusSchema>["status"]>;
 
