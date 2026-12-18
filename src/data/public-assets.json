@@ -1677,6 +1677,22 @@
       "key": "lens-images/meike-65mmt22-x/001.d96b5a344bcc5510630d05d9e442ec3a9b3ba1090ccce413a493ba867be1b2b3.webp",
       "sha256": "d96b5a344bcc5510630d05d9e442ec3a9b3ba1090ccce413a493ba867be1b2b3"
     },
+    "lens-images/meike-85mmf18-pro-x/001": {
+      "key": "lens-images/meike-85mmf18-pro-x/001.246af5e17bd53a2987193022c2654c61fcce712791c3cc905fa42e3173093e6a.webp",
+      "sha256": "246af5e17bd53a2987193022c2654c61fcce712791c3cc905fa42e3173093e6a"
+    },
+    "lens-images/meike-85mmf18-pro-x/002": {
+      "key": "lens-images/meike-85mmf18-pro-x/002.20097541b13ea82eae795d3791356d8fe5fb6a1586f0c39141138999cab402a3.webp",
+      "sha256": "20097541b13ea82eae795d3791356d8fe5fb6a1586f0c39141138999cab402a3"
+    },
+    "lens-images/meike-85mmf18-pro-x/003": {
+      "key": "lens-images/meike-85mmf18-pro-x/003.a61d272f8ce996ee749b8e48b1472b58fa1534c4a873c293dc31889d0ed09817.webp",
+      "sha256": "a61d272f8ce996ee749b8e48b1472b58fa1534c4a873c293dc31889d0ed09817"
+    },
+    "lens-images/meike-85mmf18-pro-x/004": {
+      "key": "lens-images/meike-85mmf18-pro-x/004.934459a3b132a181ba4437a48c0457f1b84961e30115b926af98e85b6434af34.webp",
+      "sha256": "934459a3b132a181ba4437a48c0457f1b84961e30115b926af98e85b6434af34"
+    },
     "lens-images/meike-85mmf18-stm-x/001": {
       "key": "lens-images/meike-85mmf18-stm-x/001.cb12819ea1bd8aad0116f623557051268bdcde87cb607690589b7c1fe46dba18.webp",
       "sha256": "cb12819ea1bd8aad0116f623557051268bdcde87cb607690589b7c1fe46dba18"
