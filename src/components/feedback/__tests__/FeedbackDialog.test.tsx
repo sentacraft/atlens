@@ -66,6 +66,10 @@ describe.each(["manual", "iris"] as const)("%s feedback", (kind) => {
     await ready();
     fireEvent.click(screen.getByRole("button", { name: kind === "manual" ? "submit" : "send" }));
     await waitFor(() => expect(screen.getByText(kind === "manual" ? "success" : "submitted")).toBeInTheDocument());
+    if (kind === "manual") {
+      // Success state keeps only the footer Close button, with no redundant header × button.
+      expect(screen.getAllByRole("button", { name: "close" })).toHaveLength(1);
+    }
     const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
     expect(posts).toHaveLength(1);
     expect(JSON.parse(posts[0][1]!.body as string)).toEqual({ submissionId: seed.id, type: "general", description: "Please add this filter." });

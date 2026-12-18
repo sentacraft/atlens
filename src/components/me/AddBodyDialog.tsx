@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { BODY_SERIES } from "@/lib/body/schema";
 import { bodies } from "@/lib/body/data";
 import type { Mount } from "@/lib/types";
@@ -12,13 +12,12 @@ import {
   CHIP_BASE_CLS,
   CHIP_IDLE_CLS,
   FROSTED_OVERLAY_CHROME_CLS,
-  ICON_CLOSE_BTN_CLS,
 } from "@/config/ui-tokens";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogCancel,
-  DialogClose,
+  DialogCloseButton,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -63,9 +62,7 @@ export default function AddBodyDialog({
               <DialogTitle>{t("addBody")}</DialogTitle>
               <DialogDescription>{t("addBodyDescription")}</DialogDescription>
             </div>
-            <DialogClose className={cn(ICON_CLOSE_BTN_CLS, FROSTED_OVERLAY_CHROME_CLS, "hidden h-9 w-9 shrink-0 sm:inline-flex")}>
-              <X className="h-4 w-4" />
-            </DialogClose>
+            <DialogCloseButton className={FROSTED_OVERLAY_CHROME_CLS} />
           </div>
         </DialogHeader>
         {open && (

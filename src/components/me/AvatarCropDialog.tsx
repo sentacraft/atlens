@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Cropper, { type Area } from "react-easy-crop";
-import { Loader2, Minus, Plus, X } from "lucide-react";
+import { Loader2, Minus, Plus } from "lucide-react";
 import { ACTION_PRIMARY_CLS, ACTION_QUIET_CLS } from "@/config/ui-tokens";
 import { cn } from "@/lib/utils";
 import { cropToAvatar, prepareAvatarSource, UnreadableImageError } from "@/lib/me/avatar-crop";
@@ -12,7 +12,7 @@ import { refreshSession } from "@/lib/me/account-client";
 import {
   Dialog,
   DialogCancel,
-  DialogClose,
+  DialogCloseButton,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -94,12 +94,7 @@ export default function AvatarCropDialog({ file, onClose }: { file: File | null;
     <Dialog open={Boolean(file)} onOpenChange={(open) => !open && !saving && onClose()}>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogClose
-            aria-label={tAuth("close")}
-            className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-          >
-            <X className="h-4 w-4" />
-          </DialogClose>
+          <DialogCloseButton aria-label={tAuth("close")} className="absolute top-3.5 right-3.5" />
           <DialogTitle>{t("avatarCropTitle")}</DialogTitle>
           <DialogDescription>{t("avatarCropHint")}</DialogDescription>
         </DialogHeader>

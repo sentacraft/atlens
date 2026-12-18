@@ -3,9 +3,10 @@
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
+import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { ACTION_QUIET_CLS, DRAWER_BACKDROP_MOTION_CLS, DRAWER_POPUP_MOTION_CLS } from "@/config/ui-tokens";
+import { ACTION_QUIET_CLS, DRAWER_BACKDROP_MOTION_CLS, DRAWER_POPUP_MOTION_CLS, ICON_CLOSE_BTN_CLS } from "@/config/ui-tokens";
 import { useBreakpoint } from "@/hooks/useViewport";
 
 const DialogModeContext = React.createContext<"dialog" | "drawer">("dialog");
@@ -139,10 +140,11 @@ function DialogPopup({ className, children, ...props }: DialogRawPopupProps) {
 }
 
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  const mode = useDialogMode();
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-1.5 pl-5 pr-14 py-4", className)}
+      className={cn("flex flex-col gap-1.5 py-4 pl-5", mode === "drawer" ? "pr-5" : "pr-14", className)}
       {...props}
     />
   );
@@ -189,6 +191,25 @@ function DialogClose({ className, ...props }: Omit<DialogPrimitive.Close.Props, 
 }
 
 /**
+ * The top-right close icon button for a centered dialog. Phone drawers leave it out: they close
+ * by swipe or pressing the backdrop, matching DialogCancel.
+ */
+function DialogCloseButton({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof DialogClose>, "children">) {
+  const mode = useDialogMode();
+  if (mode === "drawer") {
+    return null;
+  }
+  return (
+    <DialogClose className={cn(ICON_CLOSE_BTN_CLS, "size-9 shrink-0", className)} {...props}>
+      <X className="size-4" />
+    </DialogClose>
+  );
+}
+
+/**
  * The Cancel beside a form's main action. A drawer leaves it out: it closes by swipe or the
  * backdrop, and a Cancel beside the main action gets tapped to put the keyboard away.
  */
@@ -207,6 +228,7 @@ export {
   DialogRawPopup,
   DialogPopup,
   DialogClose,
+  DialogCloseButton,
   DialogCancel,
   DialogHeader,
   DialogFooter,

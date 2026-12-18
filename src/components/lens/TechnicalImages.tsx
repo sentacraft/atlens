@@ -4,9 +4,9 @@ import { useRef, useState, type MouseEvent, type TouchEvent } from "react";
 import LensImagePreview from "./LensImagePreview";
 import LocalizedLensImageViewer from "./LocalizedLensImageViewer";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { ICON_CLOSE_BTN_CLS, IMAGE_CONTROL_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
-import { Dialog, DialogClose, DialogHeader, DialogPopup, DialogTitle } from "@/components/ui/dialog";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { IMAGE_CONTROL_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
+import { Dialog, DialogCloseButton, DialogHeader, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { track } from "@/lib/analytics/analytics";
 import { MenuPopup, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { getLensImageUrl } from "@/lib/lens/image";
@@ -159,7 +159,7 @@ function CompareViewer({ open, role, sets, activeId, close, trigger }: {
       <DialogPopup finalFocus={trigger} className="max-h-[85dvh] overflow-y-auto sm:w-[calc(100%_-_2rem)] sm:max-w-5xl">
         <DialogHeader className="relative">
           <DialogTitle>{t(role === "mtf" ? "mtf" : "structure")}</DialogTitle>
-          <DialogClose className={cn(ICON_CLOSE_BTN_CLS, "absolute right-3 top-3 size-9")} aria-label={t("close")}><X className="size-4" /></DialogClose>
+          <DialogCloseButton className="absolute right-3 top-3" aria-label={t("close")} />
           {role === "mtf" && <p className="text-sm text-zinc-600">{t("compareConditions")}</p>}
         </DialogHeader>
         <div className="px-4 pb-3 sm:hidden">

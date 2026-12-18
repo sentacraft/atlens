@@ -18,7 +18,7 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogPopup: ({ children }: { children: React.ReactNode }) => <div role="dialog">{children}</div>,
   DialogHeader: ({ children }: { children: React.ReactNode }) => <header>{children}</header>,
   DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
-  DialogClose: ({ children }: { children: React.ReactNode }) => <button>{children}</button>,
+  DialogCloseButton: () => <button />,
 }));
 
 vi.mock("../LensImageViewer", () => ({

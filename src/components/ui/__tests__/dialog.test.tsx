@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Dialog, DialogCancel, DialogPopup, DialogTitle } from "../dialog";
+import { Dialog, DialogCancel, DialogCloseButton, DialogPopup, DialogTitle } from "../dialog";
 
 const viewport = vi.hoisted(() => ({ wide: true }));
 vi.mock("@/hooks/useViewport", async (importActual) => ({
@@ -38,6 +38,32 @@ describe("DialogCancel", () => {
     renderForm();
 
     expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  });
+});
+
+describe("DialogCloseButton", () => {
+  function renderCloseButton() {
+    render(
+      <Dialog open onOpenChange={() => {}}>
+        <DialogPopup>
+          <DialogTitle>Details</DialogTitle>
+          <DialogCloseButton aria-label="Close" />
+        </DialogPopup>
+      </Dialog>,
+    );
+  }
+
+  it("shows the top-right close button in a centered dialog", () => {
+    renderCloseButton();
+
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+
+  it("leaves the top-right close button out of a phone drawer", () => {
+    viewport.wide = false;
+    renderCloseButton();
+
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
   });
 });
 
