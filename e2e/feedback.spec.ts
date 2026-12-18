@@ -115,7 +115,8 @@ test("keeps the feedback header and submit action visible on a short phone scree
   await dialog.getByRole("combobox").click();
   await page.getByRole("option", { name: "Weight", exact: true }).click();
   await dialog.getByRole("checkbox", { name: /want a reply/i }).check();
-  await expect(dialog.getByRole("button", { name: "Close", exact: true })).toBeInViewport();
+  await expect(dialog.getByRole("heading", { name: "Report an issue" })).toBeInViewport();
+  await expect(dialog.getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Submit", exact: true })).toBeInViewport();
   const form = dialog.locator("form");
   expect(await form.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);

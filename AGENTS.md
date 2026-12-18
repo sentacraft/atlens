@@ -64,9 +64,11 @@ Reusable visual language — interaction colors, button styles, selected states 
 exported from `src/config/ui-tokens.ts` and imported by components. Do not inline duplicate
 style strings across components. Inline only genuinely one-off local styles.
 
-A dialog with something to fill in or pick puts its Cancel in `DialogCancel` (phone drawers leave
-it out); a yes-or-no confirmation keeps its Cancel. A centered dialog blocks outside presses and
-always shows a close button or a Cancel; only dialogs without inputs, pending choices,
+A dialog with something to fill in or pick puts its Cancel in `DialogCancel` and its top-right
+close icon in `DialogCloseButton` (phone drawers leave both out, closing by swipe or backdrop
+press); a yes-or-no confirmation keeps its Cancel. A centered dialog blocks outside presses and
+always shows a close button or a Cancel (omit the top-right close icon on single-action completion
+states that already provide a footer Close); only dialogs without inputs, pending choices,
 confirmations, or in-progress work may opt into `dismissOnOutsidePress`.
 
 A lens shown as an item to browse gets favorite and compare only from `LensActions`; don't build

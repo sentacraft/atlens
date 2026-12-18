@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { X } from "lucide-react";
 import { track } from "@/lib/analytics/analytics";
 import { authClient } from "@/lib/auth-client";
 import { useTurnstile } from "@/hooks/useTurnstile";
@@ -13,7 +12,7 @@ import SignInBenefits from "@/components/auth/SignInBenefits";
 import FreeNote from "@/components/auth/FreeNote";
 import {
   Dialog,
-  DialogClose,
+  DialogCloseButton,
   DialogDescription,
   DialogHeader,
   DialogPopup,
@@ -211,12 +210,7 @@ export default function AuthDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogClose
-            aria-label={t("close")}
-            className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-          >
-            <X className="h-4 w-4" />
-          </DialogClose>
+          <DialogCloseButton aria-label={t("close")} className="absolute top-3.5 right-3.5" />
           <DialogTitle>{t(SIGN_IN_PITCHES[source].title)}</DialogTitle>
           <DialogDescription render={<div />} className="flex flex-col gap-3 pt-1.5">
             <FreeNote />

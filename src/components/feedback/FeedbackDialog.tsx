@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import FeedbackSuccessState from "./FeedbackSuccessState";
 import FeedbackReplyFields from "./FeedbackReplyFields";
 import FeedbackStatusNotice from "./FeedbackStatusNotice";
-import { ICON_CLOSE_BTN_CLS, FROSTED_OVERLAY_CHROME_CLS } from "@/config/ui-tokens";
-import { Dialog, DialogCancel, DialogClose, DialogPopup, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FROSTED_OVERLAY_CHROME_CLS } from "@/config/ui-tokens";
+import { Dialog, DialogCancel, DialogCloseButton, DialogPopup, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import type { FeedbackController } from "@/lib/feedback/use-feedback";
 
 export default function FeedbackDialog({ open, onOpenChange, feedback, mode }: {
@@ -37,16 +35,24 @@ export default function FeedbackDialog({ open, onOpenChange, feedback, mode }: {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} dismissOnOutsidePress={success}>
       <DialogPopup className="flex max-w-md flex-col sm:max-h-[calc(var(--visible-height)-4rem)]">
-        <DialogHeader className="shrink-0 flex-row items-start justify-between gap-3 pr-5">
-          <DialogTitle className={success ? "sr-only" : undefined}>
-            {t(mode === "edit" ? "editTitle" : edited.type === "data_issue" ? "titleDataIssue" : "titleGeneral")}
-          </DialogTitle>
-          <DialogClose className={cn(ICON_CLOSE_BTN_CLS, FROSTED_OVERLAY_CHROME_CLS, "size-11 shrink-0")} aria-label={t("close")}><X className="size-4" /></DialogClose>
-        </DialogHeader>
-        {success ? <FeedbackSuccessState onClose={() => onOpenChange(false)} /> : (
-          <form onSubmit={(event) => { event.preventDefault(); void feedback.submit(edited); }} className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-4 [&>*]:shrink-0">
+        {success ? (
+          <>
+            <DialogTitle className="sr-only">
+              {t(mode === "edit" ? "editTitle" : edited.type === "data_issue" ? "titleDataIssue" : "titleGeneral")}
+            </DialogTitle>
+            <FeedbackSuccessState onClose={() => onOpenChange(false)} />
+          </>
+        ) : (
+          <>
+            <DialogHeader className="shrink-0 flex-row items-start justify-between gap-3 pr-5">
+              <DialogTitle>
+                {t(mode === "edit" ? "editTitle" : edited.type === "data_issue" ? "titleDataIssue" : "titleGeneral")}
+              </DialogTitle>
+              <DialogCloseButton className={FROSTED_OVERLAY_CHROME_CLS} aria-label={t("close")} />
+            </DialogHeader>
+            <form onSubmit={(event) => { event.preventDefault(); void feedback.submit(edited); }} className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-4 [&>*]:shrink-0">
             {context?.lensModel && (
               <div className="flex flex-col gap-1 border-b border-zinc-200 pb-3 text-sm">
                 <span className="text-xs text-zinc-500">{t("affectedLensLabel")}</span>
@@ -95,6 +101,7 @@ export default function FeedbackDialog({ open, onOpenChange, feedback, mode }: {
             <FeedbackReplyFields draft={edited} contact={feedback.contactFor(edited)} onChange={(patch) => setEdited((current) => ({ ...current, ...patch }))} disabled={feedback.locked} invalid={invalidContact} />
             <FeedbackStatusNotice feedback={feedback} />
           </form>
+          </>
         )}
         {!success && <DialogFooter className="shrink-0">
           <DialogCancel render={<Button type="button" variant="ghost" className="min-h-11" />}>{t("cancel")}</DialogCancel>

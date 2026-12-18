@@ -22,13 +22,13 @@ import { lensSubtitleLine, brandLabel } from "@/lib/lens/format";
 import { trackSearchSelect, useSearchTelemetry } from "@/components/browse/LensSearchDialog.telemetry";
 import {
   Dialog,
-  DialogClose,
+  DialogCloseButton,
   DialogPopup,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ICON_CLOSE_BTN_CLS, FROSTED_OVERLAY_CHROME_CLS } from "@/config/ui-tokens";
+import { FROSTED_OVERLAY_CHROME_CLS } from "@/config/ui-tokens";
 import FeedbackTrigger from "@/components/feedback/FeedbackTrigger";
 import { aboutPath } from "@/lib/url/routes";
 
@@ -263,9 +263,7 @@ export default function LensSearchDialog<T extends SearchableLens>({
         <DialogHeader className="border-b border-zinc-100 pr-5">
           <div className="flex items-center justify-between gap-3">
             <DialogTitle className="min-w-0">{title}</DialogTitle>
-            <DialogClose className={cn(ICON_CLOSE_BTN_CLS, FROSTED_OVERLAY_CHROME_CLS, "hidden h-9 w-9 shrink-0 sm:inline-flex")}>
-              <X className="h-4 w-4" />
-            </DialogClose>
+            <DialogCloseButton className={FROSTED_OVERLAY_CHROME_CLS} />
           </div>
 
           <div className="mt-3 flex items-center gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 shadow-inner shadow-zinc-200/30">

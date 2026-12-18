@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, CircleHelp, X } from "lucide-react";
+import { ChevronDown, CircleHelp } from "lucide-react";
 import { OPTICAL_TRAITS, type Mount, type OpticalTrait } from "@/lib/types";
 import { FOCUS_MOTORS, type ManualLens } from "@/lib/me/gear-schema";
 import {
@@ -17,13 +17,13 @@ import {
   type LensFeature,
   type ManualLensDraft,
 } from "@/lib/me/manual-lens-draft";
-import { ACTION_PRIMARY_CLS, FROSTED_OVERLAY_CHROME_CLS, ICON_CLOSE_BTN_CLS } from "@/config/ui-tokens";
+import { ACTION_PRIMARY_CLS, FROSTED_OVERLAY_CHROME_CLS } from "@/config/ui-tokens";
 import { FEATURE_ICONS } from "@/lib/feature-icons";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogCancel,
-  DialogClose,
+  DialogCloseButton,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -89,9 +89,7 @@ export default function ManualLensDialog({
               <DialogTitle>{t("manualTitle")}</DialogTitle>
               <DialogDescription>{t("manualDescription")}</DialogDescription>
             </div>
-            <DialogClose className={cn(ICON_CLOSE_BTN_CLS, FROSTED_OVERLAY_CHROME_CLS, "hidden h-9 w-9 shrink-0 sm:inline-flex")}>
-              <X className="h-4 w-4" />
-            </DialogClose>
+            <DialogCloseButton className={FROSTED_OVERLAY_CHROME_CLS} />
           </div>
         </DialogHeader>
         {open && (

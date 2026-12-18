@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { ACTION_QUIET_CLS, ACTION_PRIMARY_CLS } from "@/config/ui-tokens";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogClose,
+  DialogCloseButton,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -48,15 +48,10 @@ export default function DeleteAccountDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} dismissOnOutsidePress={deleteEmailSent}>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogClose
-            aria-label={t("close")}
-            className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-          >
-            <X className="h-4 w-4" />
-          </DialogClose>
+          {!deleteEmailSent && <DialogCloseButton aria-label={t("close")} className="absolute top-3.5 right-3.5" />}
           <DialogTitle>{t("deleteTitle")}</DialogTitle>
           <DialogDescription>
             {deleteEmailSent ? t("deleteEmailSent", { email }) : t("deleteDescription")}
