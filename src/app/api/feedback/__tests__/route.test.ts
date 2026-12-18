@@ -353,8 +353,10 @@ describe("feedback submission idempotency", () => {
     expect(await (await POST(makeRequest(fixedPayload))).json()).toEqual({ status: "sent" });
   });
 
-  it.each(["network", "timeout", "5xx"])("blocks re-creation after an unknown %s outcome", async (failure) => {
-    if (failure === "5xx") {
+  it.each(["network", "timeout", "3xx", "5xx"])("blocks re-creation after an unknown %s outcome", async (failure) => {
+    if (failure === "3xx") {
+      mockFetch.mockResolvedValueOnce(new Response(null, { status: 307, headers: { Location: "https://example.com" } }));
+    } else if (failure === "5xx") {
       mockFetch.mockResolvedValueOnce(new Response("Unavailable", { status: 503 }));
     } else {
       mockFetch.mockRejectedValueOnce(failure === "timeout" ? new DOMException("Timed out", "TimeoutError") : new Error("Lost connection"));
@@ -389,11 +391,11 @@ describe("feedback submission idempotency", () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("uses a finite timeout and disables POST redirects", async () => {
+  it("uses a finite timeout and disables POST redirects in a workerd-compatible way", async () => {
     await POST(makeRequest(fixedPayload));
     const options = mockFetch.mock.calls[0][1] as RequestInit;
     expect(options.signal).toBeInstanceOf(AbortSignal);
-    expect(options.redirect).toBe("error");
+    expect(options.redirect).toBe("manual");
   });
 
   it("neutralizes unintended mentions in all issue markdown fields", async () => {
