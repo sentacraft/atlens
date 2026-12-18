@@ -40,7 +40,7 @@ export function FieldNotePopover({ note, variant = "info" }: Props) {
           <Popover.Popup
             className={cn(
               "origin-(--transform-origin) rounded-lg border border-zinc-200 bg-white text-xs leading-relaxed text-zinc-700 shadow-lg duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-              isLegend ? "w-80 max-w-[calc(100vw-1.5rem)] px-3.5 py-3" : "max-w-64 px-3 py-2",
+              isLegend ? "w-max max-w-[min(26rem,calc(100vw-1.5rem))] px-3.5 py-3" : "max-w-64 px-3 py-2",
             )}
           >
             {isLegendNote(note) ? (
