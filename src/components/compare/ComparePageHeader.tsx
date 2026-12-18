@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import LensSearchDialog from "@/components/browse/LensSearchDialog";
 import { Flag, Search } from "lucide-react";
 import { LensShareButton } from "@/components/share/LensShareButton";
-import ShareFAB from "@/components/share/ShareFAB";
+import { PageFloatingActions } from "@/components/CornerDock";
 import FeedbackTrigger from "@/components/feedback/FeedbackTrigger";
 import AskIrisEntry from "@/components/iris/AskIrisEntry";
 import { usePageQuestions } from "@/components/iris/usePageQuestions";
@@ -110,10 +110,12 @@ export default function ComparePageHeader({ allLenses }: { allLenses: Lens[] }) 
         </div>
       </div>
 
-      <ShareFAB
-        lenses={activeLenses}
-        presetTitle={presetTitle}
-        presetSubtitle={presetSubtitle}
+      <PageFloatingActions
+        share={
+          activeLenses.length > 0
+            ? { lenses: activeLenses, presetTitle, presetSubtitle }
+            : undefined
+        }
       />
     </>
   );

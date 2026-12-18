@@ -1,21 +1,16 @@
 "use client";
 
 import { Toaster } from "sonner";
-import { useBreakpoint } from "@/hooks/useViewport";
 
 export default function AppToaster() {
-  const isDesktop = useBreakpoint("sm");
-
-  // Set both offsets: sonner swaps to mobileOffset on mobile. Object form only: a bare string
+  // Set both offsets with an object: sonner swaps to mobileOffset below 600px, and a bare string
   // applies to every edge and squeezes the mobile toast to a sliver.
-  const mobileBottom = "calc(var(--compare-bar-height, 0px) + var(--page-bottom-inset) + 0.75rem)";
+  const offset = { top: "calc(var(--nav-height) + 0.75rem)" };
   return (
     <Toaster
-      position={isDesktop ? "top-center" : "bottom-center"}
-      offset={isDesktop
-        ? { top: "calc(var(--nav-height) + 1rem)" }
-        : { bottom: mobileBottom }}
-      mobileOffset={{ bottom: mobileBottom }}
+      position="top-center"
+      offset={offset}
+      mobileOffset={offset}
       toastOptions={{
         classNames: {
           toast: "rounded-2xl! border-zinc-200! bg-white! px-4! py-3! text-sm! text-zinc-900! shadow-lg!",

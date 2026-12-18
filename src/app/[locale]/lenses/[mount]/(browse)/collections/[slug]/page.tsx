@@ -22,7 +22,7 @@ import { buildTimeline } from "@/lib/charts/timeline";
 import { chartHref } from "@/lib/url/charts";
 import CollectionLinks from "@/components/collection/CollectionLinks";
 import SupportNote from "@/components/support/SupportNote";
-import BackToTopButton from "@/components/nav/BackToTopButton";
+import { PageFloatingActions } from "@/components/CornerDock";
 import { ShareButton } from "@/components/share/ShareButton";
 import Breadcrumb from "@/components/nav/Breadcrumb";
 import FeedbackTrigger from "@/components/feedback/FeedbackTrigger";
@@ -190,7 +190,7 @@ export default async function CollectionPage({
           <SupportNote className="mt-12" />
         </footer>
       </main>
-      <BackToTopButton />
+      <PageFloatingActions />
     </>
   );
 }

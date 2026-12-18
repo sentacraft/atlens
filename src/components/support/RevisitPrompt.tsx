@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Heart, X } from "lucide-react";
 import { usePathname } from "@/i18n/navigation";
 import { useSupportDialog } from "@/context/SupportDialogProvider";
 import { ACTION_PRIMARY_CLS, ACTION_QUIET_CLS, ICON_CLOSE_BTN_CLS, SUPPORT_HEART_CLS } from "@/config/ui-tokens";
-import { Z } from "@/config/ui";
 import { track } from "@/lib/analytics/analytics";
 import { accountUser, authClient } from "@/lib/auth-client";
 import { patchUserSettings, userSettingsQuery } from "@/lib/me/settings-client";
@@ -53,7 +52,6 @@ export default function RevisitPrompt() {
   const settings = useQuery({ ...userSettingsQuery(account?.id ?? ""), enabled: Boolean(account) });
   const [trigger, setTrigger] = useState<FloatingPrompt | null>(null);
   const [finished, setFinished] = useState(false);
-  const cardRef = useRef<HTMLElement>(null);
 
   async function markAccountDone(userId: string) {
     try {
@@ -124,25 +122,6 @@ export default function RevisitPrompt() {
     }
   }, [visible, trigger]);
 
-  // Lifts the back-to-top button above the card, which sits in the same corner.
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    if (!visible || !card) {
-      return;
-    }
-    const root = document.documentElement.style;
-    const place = () => root.setProperty("--revisit-prompt-top", `${window.innerHeight - card.getBoundingClientRect().top + 12}px`);
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(card);
-    window.addEventListener("resize", place);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", place);
-      root.removeProperty("--revisit-prompt-top");
-    };
-  }, [visible]);
-
   if (!visible || !trigger) {
     return null;
   }
@@ -161,14 +140,10 @@ export default function RevisitPrompt() {
 
   return (
     <section
-      ref={cardRef}
       aria-labelledby="revisit-prompt-title"
       className={cn(
-        "fixed flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-lg",
-        "inset-x-3 bottom-[calc(var(--compare-bar-height,0px)+var(--page-bottom-inset)+0.75rem)]",
-        "sm:inset-x-auto sm:right-[calc(var(--iris-panel-width,0px)+1.5rem)] sm:bottom-[calc(var(--compare-bar-height,0px)+1.5rem)] sm:w-90",
+        "pointer-events-auto flex w-full flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-lg sm:w-90",
         "animate-in fade-in-0 slide-in-from-bottom-2 duration-300 motion-reduce:animate-none",
-        Z.fixed,
       )}
     >
       <div className="flex items-start gap-3">

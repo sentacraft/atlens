@@ -17,7 +17,7 @@ import { parseFilters, writeFiltersToUrl as setFilters } from "@/lib/url/filter-
 import { useCompare } from "@/context/CompareProvider";
 import { useUiHookAttr } from "@/context/TestHookProvider";
 import { useEffectiveMount } from "@/hooks/useMountParam";
-import BackToTopButton from "@/components/nav/BackToTopButton";
+import { PageFloatingActions } from "@/components/CornerDock";
 import LensCard from "@/components/lens/LensCard";
 import LensFilters from "@/components/lens-filters/LensFilters";
 import LensSortControl from "@/components/browse/LensSortControl";
@@ -211,7 +211,7 @@ export default function LensListClient({ lenses }: LensListClientProps) {
         <CineCollectionPrompt count={cineCount} href={collectionPath(mount, CINE_COLLECTION_SLUG)} />
       )}
 
-      <BackToTopButton />
+      <PageFloatingActions />
     </>
   );
 }
