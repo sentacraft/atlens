@@ -16,7 +16,7 @@ import CollectionLensGrid from "@/components/collection/CollectionLensGrid";
 import CollectionLinks from "@/components/collection/CollectionLinks";
 import FeedbackTrigger from "@/components/feedback/FeedbackTrigger";
 import { DataSourcePill } from "@/components/lens/DataSource";
-import BackToTopButton from "@/components/nav/BackToTopButton";
+import { PageFloatingActions } from "@/components/CornerDock";
 import Breadcrumb from "@/components/nav/Breadcrumb";
 import JsonLd from "@/components/seo/JsonLd";
 import SupportNote from "@/components/support/SupportNote";
@@ -254,7 +254,7 @@ export default async function BrandPage({ params }: { params: Params }) {
           <SupportNote />
         </footer>
       </main>
-      <BackToTopButton />
+      <PageFloatingActions />
     </>
   );
 }

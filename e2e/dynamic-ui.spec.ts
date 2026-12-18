@@ -261,3 +261,57 @@ test.describe("CompareBar does not obscure BackToTopButton or page content", () 
     expect(paddingBottom).toBeGreaterThan(barHeight);
   });
 });
+
+// Regression: ShareFAB overlapped RevisitPrompt's CTA button and BackToTopButton touched its top border.
+test.describe("CornerDock stacks FABs cleanly above RevisitPrompt and CompareBar", { tag: "@local-only" }, () => {
+  test("lens detail stacks back-to-top, share FAB, support card, and compare bar without overlap on 375px", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript(() => {
+      const today = new Date();
+      const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+      localStorage.setItem("atlens_visit_days", JSON.stringify([midnight - 86_400_000]));
+    });
+
+    await page.goto(`/en/lenses/x/${LENS_A}`);
+    await page.waitForLoadState("networkidle");
+
+    await page.getByRole("button", { name: "Add to Compare", exact: true }).click();
+    const compareBar = page.locator('[data-testid="compare-bar"]');
+    await compareBar.waitFor({ state: "visible" });
+
+    await scrollBy(page, 600);
+    const backToTop = page.getByRole("button", { name: /back to top/i });
+    const shareFab = page.locator('[data-testid="share-fab"]');
+    const revisitCard = page.locator('section[aria-labelledby="revisit-prompt-title"]');
+
+    await expect(backToTop).toBeVisible({ timeout: 3000 });
+    await expect(shareFab).toHaveAttribute("aria-hidden", "false", { timeout: 3000 });
+    await expect(revisitCard).toBeVisible({ timeout: 8000 });
+
+    // Wait for slide-in and dock transitions to settle before reading bounding rects.
+    await page.waitForTimeout(400);
+
+    const rects = await page.evaluate(() => {
+      const topBtn = document.querySelector('button[aria-label*="top" i]')!.getBoundingClientRect();
+      const share = document.querySelector('[data-testid="share-fab"]')!.getBoundingClientRect();
+      const card = document.querySelector('section[aria-labelledby="revisit-prompt-title"]')!.getBoundingClientRect();
+      const bar = document.querySelector('[data-testid="compare-bar"]')!.getBoundingClientRect();
+      return {
+        topBottom: topBtn.bottom,
+        shareTop: share.top,
+        shareBottom: share.bottom,
+        cardTop: card.top,
+        cardBottom: card.bottom,
+        barTop: bar.top,
+      };
+    });
+
+    expect(rects.topBottom).toBeLessThanOrEqual(rects.shareTop);
+    expect(rects.shareBottom).toBeLessThanOrEqual(rects.cardTop);
+    expect(rects.cardBottom).toBeLessThanOrEqual(rects.barTop);
+
+    // Confirm the primary support CTA is unobstructed and clickable.
+    await revisitCard.getByRole("button", { name: /support/i }).click();
+    await expect(revisitCard).toBeHidden({ timeout: 3000 });
+  });
+});

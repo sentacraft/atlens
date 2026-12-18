@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useCompare } from "@/context/CompareProvider";
@@ -38,14 +38,18 @@ export default function CompareBar({ allLenses }: { allLenses: Lens[] }) {
   const chipsRef = useRef<HTMLDivElement>(null);
 
   const isOpen = selectedLenses.length > 0;
+  const isOpenRef = useRef(isOpen);
   const barElRef = useRef<HTMLDivElement | null>(null);
 
-  // Zero --compare-bar-height as soon as the bar starts exiting (rather than waiting for
-  // AnimatePresence unmount) so bottom toasts like "Comparison cleared" land at their final offset.
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
+
+  // Keep --compare-bar-height until AnimatePresence finishes exiting so CornerDock does not drop
+  // into the bar mid-animation; clear unconditionally on unmount across route changes.
   useLayoutEffect(() => {
     const el = barElRef.current;
     if (!el || !isOpen) {
-      document.documentElement.style.setProperty("--compare-bar-height", "0px");
       return;
     }
     const update = () => {
@@ -59,9 +63,14 @@ export default function CompareBar({ allLenses }: { allLenses: Lens[] }) {
     observer.observe(el, { box: "border-box" });
     return () => {
       observer.disconnect();
-      document.documentElement.style.setProperty("--compare-bar-height", "0px");
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      document.documentElement.style.setProperty("--compare-bar-height", "0px");
+    };
+  }, []);
 
   function handleCompare() {
     router.push(buildComparePath(mount, selectedLenses.map((l) => l.id)));
@@ -71,7 +80,13 @@ export default function CompareBar({ allLenses }: { allLenses: Lens[] }) {
     <div
       className={`pointer-events-none fixed bottom-[var(--tab-bar-height)] left-0 right-[var(--iris-panel-width,0px)] overflow-hidden transition-[right] duration-300 ease-out motion-reduce:transition-none ${Z.fixed}`}
     >
-      <AnimatePresence>
+      <AnimatePresence
+        onExitComplete={() => {
+          if (!isOpenRef.current) {
+            document.documentElement.style.setProperty("--compare-bar-height", "0px");
+          }
+        }}
+      >
         {isOpen && (
           <motion.div
             key="compare-bar"

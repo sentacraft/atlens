@@ -77,7 +77,6 @@ beforeEach(() => {
   auth.account = undefined;
   settings.respondedAt = null;
   settings.patch.mockReset().mockImplementation(async () => ({ defaultMount: "X", locale: null, supportPromptRespondedAt: Date.now() }));
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("sessionStorage", memoryStorage());
 });
 

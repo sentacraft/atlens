@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import AboutContent from "@/components/about/AboutContent";
-import BackToTopButton from "@/components/nav/BackToTopButton";
+import { PageFloatingActions } from "@/components/CornerDock";
 import { buildAlternates, defaultOgImages } from "@/lib/seo";
 
 type Params = Promise<{ locale: string }>;
@@ -33,7 +33,7 @@ export default async function AboutPage({ params }: { params: Params }) {
   return (
     <>
       <AboutContent />
-      <BackToTopButton />
+      <PageFloatingActions />
     </>
   );
 }

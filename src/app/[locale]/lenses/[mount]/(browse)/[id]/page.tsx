@@ -21,9 +21,8 @@ import { Link } from "@/i18n/navigation";
 import { ExternalLink } from "@/components/ui/external-link";
 import LensDetailActions from "@/components/lens/LensDetailActions";
 import SupportNote from "@/components/support/SupportNote";
-import BackToTopButton from "@/components/nav/BackToTopButton";
+import { PageFloatingActions } from "@/components/CornerDock";
 import LensDetailTelemetry from "@/components/lens/LensDetailTelemetry";
-import ShareFAB from "@/components/share/ShareFAB";
 import { LensShareButton } from "@/components/share/LensShareButton";
 import FeedbackTrigger from "@/components/feedback/FeedbackTrigger";
 import JsonLd from "@/components/seo/JsonLd";
@@ -419,8 +418,7 @@ export default async function LensDetailPage({ params }: { params: Params }) {
       />
       <SupportNote className="mt-6" />
     </div>
-    <BackToTopButton />
-    <ShareFAB lenses={[lens]} />
+    <PageFloatingActions share={{ lenses: [lens] }} />
     <LensDetailTelemetry lensSlug={lens.id} />
     </>
   );

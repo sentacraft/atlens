@@ -14,7 +14,6 @@ import CompareCollections from "@/components/compare/CompareCollections";
 import CompareTelemetry from "@/components/compare/CompareTelemetry";
 import CuratedComparisons from "@/components/compare/CuratedComparisons";
 import SupportNote from "@/components/support/SupportNote";
-import BackToTopButton from "@/components/nav/BackToTopButton";
 import Breadcrumb from "@/components/nav/Breadcrumb";
 import { buildAlternates, defaultOgImages } from "@/lib/seo";
 import { lensDisplayName, brandLabel } from "@/lib/lens/format";
@@ -126,7 +125,6 @@ export default async function ComparePage({
         <CompareUrlSync />
       </CompareSeed>
       <SupportNote className="mt-10" />
-      <BackToTopButton />
       <CompareTelemetry lensIds={ids} />
     </div>
   );
