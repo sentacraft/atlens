@@ -195,7 +195,9 @@ export async function POST(req: Request) {
   try {
     const ghRes = await fetch(`https://api.github.com/repos/${repo}/issues`, {
       method: "POST",
-      redirect: "error",
+      // workerd throws TypeError on redirect: "error" before compatibility_date 2026-12-22;
+      // "manual" still blocks POST redirects and falls through to !ghRes.ok below.
+      redirect: "manual",
       signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${token}`,
@@ -210,6 +212,7 @@ export async function POST(req: Request) {
 
     if (!ghRes.ok) {
       const status = ghRes.status >= 400 && ghRes.status < 500 ? "failed" : "uncertain";
+      console.error("[feedback] GitHub API error", { status: ghRes.status });
       await updateFeedbackSubmissionStatus(db, payload.submissionId, payloadHash, status);
       return NextResponse.json({ status, error: "github_api_error" }, { status: 502 });
     }
@@ -221,8 +224,12 @@ export async function POST(req: Request) {
     }
     await updateFeedbackSubmissionStatus(db, payload.submissionId, payloadHash, "sent", result.number);
     return NextResponse.json({ status: "sent" });
-  } catch {
+  } catch (error) {
     // A lost response or completion write can hide a created issue. Never release this claim.
+    console.error("[feedback] submission failed", {
+      errorType: error instanceof Error ? error.name : "unknown",
+      message: error instanceof Error ? error.message : String(error),
+    });
     await updateFeedbackSubmissionStatus(db, payload.submissionId, payloadHash, "uncertain").catch(() => {});
     return NextResponse.json({ status: "uncertain", error: "submission_uncertain" }, { status: 502 });
   }
