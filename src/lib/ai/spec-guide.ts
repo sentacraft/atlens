@@ -39,7 +39,7 @@ Build
 - "{LensDetail.filterSize}": front filter thread diameter; "N/A" when there is none, with a note when an external holder or rear filter is needed.
 
 Features
-- "{LensDetail.wr}": a plain yes means full weather sealing; "{LensDetail.partial}" means some protection only (dust-only, splash-only, mount gasket), always with a note saying how much.
+- "{LensDetail.wr}": a plain yes means multi-point or full-barrel weather sealing; "{LensDetail.partial}" means localized structural sealing only (such as a rear mount gasket or a low IP rating like IP52/IP53), always with a note saying what is sealed; a plain no means no structural sealing (front-element water/fluorine coating alone does not count).
 - "{LensDetail.powerZoom}" and "{LensDetail.internalZoom}": "N/A" for primes. Internal zoom means the barrel length does not change while zooming.
 - "{LensDetail.releaseYear}": the year the manufacturer first announced the lens.
 

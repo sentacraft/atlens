@@ -186,11 +186,11 @@ describe("special filters", () => {
     }
   });
 
-  it("weather-sealed matches wr===true or wr==='partial'", () => {
+  it("weather-sealed matches wr===true only", () => {
     const lenses = matchingLenses("weather-sealed");
     expect(lenses.length).toBeGreaterThan(0);
     for (const l of lenses) {
-      expect([true, "partial"]).toContain(l.wr);
+      expect(l.wr).toBe(true);
     }
   });
 

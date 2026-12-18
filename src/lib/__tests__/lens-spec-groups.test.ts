@@ -33,6 +33,7 @@ const labels = {
   dimensions: "Dimensions",
   filterSize: "Filter Size",
   wr: "WR",
+  wrLabelNote: "Yes means full sealing; Partial means localized sealing only; No means no structural sealing.",
   apertureRing: "Aperture Ring",
   powerZoom: "Power Zoom",
   internalZoom: "Internal Zoom",

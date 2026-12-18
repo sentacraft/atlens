@@ -554,14 +554,21 @@ export interface Lens {
   oisStops?: number;
 
   /**
-   * Whether the lens is weather-resistant / weather-sealed.
-   * - `true`     — full weather sealing; source uses WR, "Weather Resistant",
-   *                "Weather Sealed", "dustproof and splash-resistant", or equivalent.
-   * - `"partial"` — some environmental protection but not full sealing (e.g.
-   *                dust-resistant only, splash-resistant, a subset of seals).
-   *                Always add a {@link fieldNotes} entry for "wr" explaining
-   *                the specific protection level in the source's own terms.
-   * - `false`    — no weather protection stated.
+   * Whether the lens has physical dust- and weather-sealing construction.
+   * - `true`     — multi-point or full-barrel dust- and weather-sealing
+   *                (manufacturer explicitly claims WR, Weather-Sealed,
+   *                Moisture-Resistant Construction, full-body dust/splash-resistant
+   *                structure, etc.). Do NOT downgrade to `"partial"` solely for
+   *                standard footer disclaimers such as "not waterproof" or
+   *                "not completely waterproof".
+   * - `"partial"` — localized structural sealing only (e.g. a single rubber
+   *                gasket at the rear mount, sealing limited to the aperture
+   *                ring or select seams, or an explicit low IP rating such as
+   *                IP52/IP53). Always add a {@link fieldNotes} entry for `"wr"`
+   *                naming the specific sealed area(s) or rating.
+   * - `false`    — no physical structural sealing. Front-element water/oil-repellent
+   *                or fluorine coating alone, or a mechanical dust cover, does NOT
+   *                count toward `wr`.
    *
    * @example true
    * @example "partial"
@@ -858,12 +865,12 @@ export interface Lens {
    * itself cannot express — not as a restatement of the value.
    *
    * Fields that commonly need a note:
-   * - `"wr"` when `wr` is `"partial"` — describe the specific protection level.
+   * - `"wr"` when `wr` is `"partial"` — name the specific sealed area(s) or IP rating.
    * - `"weightG"` when `weightG` is a range — explain what drives the variance.
    * - `"filterMm"` when a non-standard filter attachment is required (e.g.
    *   external holder, rear gel slot).
    *
-   * @example { wr: "Dust and splash resistant only; not fully sealed.", filterMm: "Requires external 72mm filter holder; no front thread." }
+   * @example { wr: "Rubber gasket at the rear mount only.", filterMm: "Requires external 72mm filter holder; no front thread." }
    */
   fieldNotes?: Partial<Record<FieldNoteKey, string>>;
 

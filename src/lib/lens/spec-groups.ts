@@ -137,6 +137,7 @@ export interface SpecGroupLabels {
   dimensions: string;
   filterSize: string;
   wr: string;
+  wrLabelNote: string;
   apertureRing: string;
   powerZoom: string;
   internalZoom: string;
@@ -187,6 +188,7 @@ export function buildSpecGroupLabels(t: Translator): SpecGroupLabels {
     dimensions: t("dimensions"),
     filterSize: t("filterSize"),
     wr: t("wr"),
+    wrLabelNote: t("wrLabelNote"),
     apertureRing: t("apertureRing"),
     powerZoom: t("powerZoom"),
     internalZoom: t("internalZoom"),
@@ -540,6 +542,7 @@ export function buildSpecGroups(labels: SpecGroupLabels, { opticalImages = false
         {
           kind: "bool",
           label: labels.wr,
+          labelNote: labels.wrLabelNote,
           fieldNoteKey: "wr" as FieldNoteKey,
           hasData: () => true,
           getValue: (l) => (l.wr === "partial" ? "partial" : l.wr),

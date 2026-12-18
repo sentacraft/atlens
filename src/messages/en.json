@@ -701,6 +701,7 @@
     "lengthTele": "Tele",
     "filterSize": "Filter Size",
     "wr": "Weather Resistant",
+    "wrLabelNote": "Yes means multi-point or full-barrel weather sealing; Partial means localized sealing only (such as a mount gasket); No means no structural sealing (front-element coatings alone do not count).",
     "apertureRing": "Aperture Ring",
     "powerZoom": "Power Zoom",
     "internalZoom": "Internal Zoom",
