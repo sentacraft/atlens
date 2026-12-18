@@ -33,7 +33,8 @@ export async function getFeedbackSubmission(
   submissionId: string,
 ): Promise<FeedbackSubmissionRecord | null> {
   return db.prepare(`SELECT submission_id AS submissionId, payload_hash AS payloadHash,
-    status, issue_number AS issueNumber, created_at AS createdAt, updated_at AS updatedAt
+    CASE WHEN status = 'uncertain' THEN 'failed' ELSE status END AS status,
+    issue_number AS issueNumber, created_at AS createdAt, updated_at AS updatedAt
     FROM feedback_submissions WHERE submission_id = ?`)
     .bind(submissionId)
     .first<FeedbackSubmissionRecord>();
@@ -60,7 +61,7 @@ export async function claimFeedbackSubmission(
 
   const retried = await db.prepare(`UPDATE feedback_submissions
     SET payload_hash = ?, status = 'pending', issue_number = NULL, updated_at = ?
-    WHERE submission_id = ? AND status = 'failed'
+    WHERE submission_id = ? AND status IN ('failed', 'uncertain')
     RETURNING submission_id AS submissionId, payload_hash AS payloadHash,
       status, issue_number AS issueNumber, created_at AS createdAt, updated_at AS updatedAt`)
     .bind(payloadHash, now, submissionId)

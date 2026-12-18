@@ -37,12 +37,12 @@ describe("feedback submissions", () => {
     expect(await getFeedbackSubmission(database.d1, submissionId)).toMatchObject({ payloadHash: "hash", status: "pending" });
   });
 
-  it("does not replace pending, sent or uncertain submissions with another payload", async () => {
-    for (const status of ["pending", "sent", "uncertain"] as const) {
+  it("does not replace pending or sent submissions with another payload", async () => {
+    for (const status of ["pending", "sent"] as const) {
       const id = crypto.randomUUID();
       await claimFeedbackSubmission(database.d1, id, "original");
       if (status !== "pending") {
-        await updateFeedbackSubmissionStatus(database.d1, id, "original", status, status === "sent" ? 42 : null);
+        await updateFeedbackSubmissionStatus(database.d1, id, "original", status, 42);
       }
       const claim = await claimFeedbackSubmission(database.d1, id, "edited");
       expect(claim.claimed).toBe(false);

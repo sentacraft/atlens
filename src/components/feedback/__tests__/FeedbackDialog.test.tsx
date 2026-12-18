@@ -80,7 +80,7 @@ describe.each(["manual", "iris"] as const)("%s feedback", (kind) => {
     setup(kind, { description: "Please check this field." });
     await ready();
     fireEvent.click(screen.getByRole("button", { name: kind === "manual" ? "submit" : "send" }));
-    await waitFor(() => expect(screen.getByText("errorPreserved")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("error")).toBeInTheDocument());
     if (kind === "manual") {expect(screen.getByPlaceholderText("descriptionPlaceholderMain")).toHaveValue("Please check this field.");}
     else {expect(screen.getByText("Please check this field.")).toBeInTheDocument();}
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
@@ -137,22 +137,13 @@ describe("Iris feedback card", () => {
     expect(fetchMock.mock.calls.some((call) => call[1]?.method === "POST")).toBe(false);
   });
 
-  it("locks a draft immediately when a POST returns an uncertain outcome", async () => {
-    const fetchMock = mockApi(async () => Response.json({ status: "uncertain", error: "submission_uncertain" }, { status: 502 }));
+  it("lets the user retry after a failed submission", async () => {
+    const fetchMock = mockApi(async () => Response.json({ status: "failed", error: "submission_failed" }, { status: 502 }));
     setup("iris", { description: "A request." });
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "send" }));
-    await waitFor(() => expect(screen.getByText("uncertain")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "send" })).toBeDisabled();
-    expect(screen.queryByText("errorPreserved")).toBeNull();
+    await waitFor(() => expect(screen.getByText("error")).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "retry" })).toBeEnabled();
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
-  });
-
-  it("does not allow a second send when the remote result is uncertain", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ status: "uncertain" })));
-    setup("iris", { description: "A request." });
-    await waitFor(() => expect(screen.getByText("uncertain")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "send" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "checkStatus" })).toBeEnabled();
   });
 });

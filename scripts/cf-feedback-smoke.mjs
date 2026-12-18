@@ -52,7 +52,7 @@ async function main() {
   });
 
   // A dummy token must reach GitHub and fail with 401 -> 502 { status: "failed", error: "github_api_error" }.
-  // A workerd fetch TypeError returns error="submission_uncertain"; missing D1 tables return 503.
+  // A workerd fetch TypeError returns error="submission_failed"; missing D1 tables return 503.
   if (post.status !== 502 || post.json?.status !== "failed" || post.json?.error !== "github_api_error") {
     console.error(
       `✗ POST /api/feedback expected 502 { status: "failed", error: "github_api_error" }, ` +
