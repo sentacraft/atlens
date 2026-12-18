@@ -693,12 +693,16 @@ describe("filterLenses", () => {
     expect(result.map((l) => l.id)).toContain("mf-prime");
   });
 
-  it("filters by required feature: wr", () => {
-    const result = filterLenses(lensPool, {
+  it("filters by required feature: wr (excludes partial)", () => {
+    const withPartial = [
+      ...lensPool,
+      makeLens({ id: "partial-wr", focalLengthMin: 18, focalLengthMax: 50, wr: "partial" }),
+    ];
+    const result = filterLenses(withPartial, {
       ...defaultFilters,
       features: ["wr"],
     });
-    expect(result.every((l) => l.wr)).toBe(true);
+    expect(result.every((l) => l.wr === true)).toBe(true);
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe("fuji-zoom");
   });
