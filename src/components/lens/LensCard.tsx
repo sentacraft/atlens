@@ -52,7 +52,7 @@ export default memo(function LensCard({
           icon: FEATURE_ICONS.ois,
         }
       : null,
-    lens.wr
+    lens.wr === true
       ? {
           label: "WR",
           description: t("featureWrDesc"),

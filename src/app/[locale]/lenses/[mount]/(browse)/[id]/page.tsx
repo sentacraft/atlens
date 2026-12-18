@@ -349,13 +349,13 @@ export default async function LensDetailPage({ params }: { params: Params }) {
                           key={resolved.label}
                           className="border-b border-zinc-100 last:border-0"
                         >
-                          <td className="px-4 py-2.5 text-xs font-medium text-zinc-500 bg-zinc-50/60 w-40 align-top">
+                          <td className="px-4 py-2.5 text-xs/5 font-medium text-zinc-500 bg-zinc-50/60 w-40 align-top">
                             <div className="flex items-center gap-1">
                               <span className="whitespace-nowrap">{resolved.label}</span>
                               {resolved.labelNote && <FieldNotePopover note={resolved.labelNote} variant={resolved.labelNoteVariant} />}
                             </div>
                           </td>
-                          <td className="px-4 py-2.5 text-zinc-700">
+                          <td className="px-4 py-2.5 text-zinc-700 align-top">
                             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                               {hasText && renderRowValue(resolved, valueCellLabels)}
                               {resolved.note && <FieldNotePopover note={resolved.note} />}

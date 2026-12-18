@@ -126,8 +126,7 @@ export const FILTERS = {
     lens.maxAperture != null &&
     !Array.isArray(lens.maxAperture),
 
-  "weather-sealed": (lens) =>
-    xPhoto(lens) && (lens.wr === true || lens.wr === "partial"),
+  "weather-sealed": (lens) => xPhoto(lens) && lens.wr === true,
 
   "with-ois": (lens) => xPhoto(lens) && lens.ois === true,
 

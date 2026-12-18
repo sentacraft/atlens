@@ -47,11 +47,8 @@ export type FocusFilter = (typeof FOCUS_FILTERS)[number];
 
 export type FilterFeatureKey = (typeof FILTER_FEATURE_KEYS)[number];
 
-// wr: "partial" counts. powerZoom / internalZoom: only `true` counts, so primes ("N/A") never match.
+// Only `true` counts, so `wr: "partial"` (localized seals) and primes (`"N/A"`) never match.
 export function lensHasFeature(lens: Lens, key: FilterFeatureKey): boolean {
-  if (key === "wr") {
-    return lens.wr === true || lens.wr === "partial";
-  }
   return lens[key] === true;
 }
 

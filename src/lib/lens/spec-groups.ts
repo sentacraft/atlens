@@ -10,9 +10,17 @@ export interface StructuredLine {
   label?: string;
 }
 
+export interface SpecLabelLegendItem {
+  dot: "yes" | "partial" | "no";
+  label: string;
+  description: string;
+}
+
+export type SpecLabelNote = string | { items: SpecLabelLegendItem[] };
+
 interface BaseRow {
   label: string;
-  labelNote?: string;
+  labelNote?: SpecLabelNote;
   labelNoteVariant?: "info" | "warning";
   fieldNoteKey?: FieldNoteKey;
   // For notes not stored in lens.fieldNotes. fieldNoteKey wins when both are set.
@@ -68,7 +76,7 @@ export interface ResolvedTextRow {
   kind: "text";
   imageRole?: TechnicalImageRole;
   label: string;
-  labelNote?: string;
+  labelNote?: SpecLabelNote;
   labelNoteVariant?: "info" | "warning";
   note?: string;
   displayValue?: string;
@@ -78,7 +86,7 @@ export interface ResolvedTextRow {
 export interface ResolvedNumericRow {
   kind: "numeric";
   label: string;
-  labelNote?: string;
+  labelNote?: SpecLabelNote;
   labelNoteVariant?: "info" | "warning";
   note?: string;
   displayValue?: string;
@@ -93,7 +101,7 @@ export interface ResolvedNumericRow {
 export interface ResolvedBoolRow {
   kind: "bool";
   label: string;
-  labelNote?: string;
+  labelNote?: SpecLabelNote;
   labelNoteVariant?: "info" | "warning";
   note?: string;
   boolValue: boolean | "partial" | undefined;
@@ -137,6 +145,9 @@ export interface SpecGroupLabels {
   dimensions: string;
   filterSize: string;
   wr: string;
+  wrNoteYes: string;
+  wrNotePartial: string;
+  wrNoteNo: string;
   apertureRing: string;
   powerZoom: string;
   internalZoom: string;
@@ -187,6 +198,9 @@ export function buildSpecGroupLabels(t: Translator): SpecGroupLabels {
     dimensions: t("dimensions"),
     filterSize: t("filterSize"),
     wr: t("wr"),
+    wrNoteYes: t("wrNoteYes"),
+    wrNotePartial: t("wrNotePartial"),
+    wrNoteNo: t("wrNoteNo"),
     apertureRing: t("apertureRing"),
     powerZoom: t("powerZoom"),
     internalZoom: t("internalZoom"),
@@ -540,6 +554,13 @@ export function buildSpecGroups(labels: SpecGroupLabels, { opticalImages = false
         {
           kind: "bool",
           label: labels.wr,
+          labelNote: {
+            items: [
+              { dot: "yes", label: labels.yes, description: labels.wrNoteYes },
+              { dot: "partial", label: labels.partial, description: labels.wrNotePartial },
+              { dot: "no", label: labels.no, description: labels.wrNoteNo },
+            ],
+          },
           fieldNoteKey: "wr" as FieldNoteKey,
           hasData: () => true,
           getValue: (l) => (l.wr === "partial" ? "partial" : l.wr),
