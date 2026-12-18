@@ -31,6 +31,7 @@ export const PROMO_THEMES = {
   fisheye: { columns: ["angle", "weight"] },
   "travel-zoom": { columns: ["focal", "weight"], order: "wideEndOrder", groupBy: "collection" },
   "23mm": { columns: ["aperture", "weight"], order: "wideApertureOrder", groupBy: "collection" },
+  "35mm": { columns: ["aperture", "weight"], order: "wideApertureOrder", groupBy: "focus" },
   "under-200": { columns: ["referencePrice", "aperture"], order: "priceOrder", groupBy: "focus" },
 } as const satisfies Record<string, PromoTheme>;
 

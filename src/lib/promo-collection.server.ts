@@ -14,6 +14,7 @@ const COVER_PICKS: Record<(typeof SLUGS)[number], readonly [string, string, stri
   "fast-aperture-primes": ["sigma-contemporary-16mm-f14-dc-dn-x", "fujifilm-xf-35mmf14-r-x", "fujifilm-xf-56mmf12-r-wr-x"],
   fisheye: ["laowa-cf-4mmf28-210-circular-fisheye-x", "ttartisan-aps-c-7p5mm-f2-fisheye-x", "laowa-cf-4p5-10mmf28-fisheye-zoom-x"],
   "23mm": ["fujifilm-xf-23mmf14-r-lm-wr-x", "sigma-contemporary-23mm-f14-dc-dn-x", "fujifilm-xf-23mmf2-r-wr-x"],
+  "35mm": ["fujifilm-xf-33mmf14-r-lm-wr-x", "fujifilm-xf-35mmf14-r-x", "viltrox-af-35mm-f17-air-x"],
   "under-200": ["ttartisan-af-27mm-f28-x", "viltrox-af-35mm-f17-air-x", "ttartisan-af-56mm-f18-x"],
   "travel-zoom": [
     "tamron-18-300mm-f35-63-di-iii-a-vc-vxd-x",
@@ -69,7 +70,9 @@ export function getPromoCollection(slug: string | undefined) {
         ? promoLabels.budgetPriceNotice
         : source.id === "23mm"
           ? promoLabels.focalRangeScope.replace("{min}", "22").replace("{max}", "24")
-          : undefined,
+          : source.id === "35mm"
+            ? promoLabels.focalRangeScope.replace("{min}", "33").replace("{max}", "36")
+            : undefined,
     lensCount: lenses.length,
     brandCount: new Set(lenses.map((lens) => lens.brand)).size,
     cover: picks.map((lens) => {
