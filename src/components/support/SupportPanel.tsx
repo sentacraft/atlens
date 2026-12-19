@@ -26,8 +26,9 @@ import { cn } from "@/lib/utils";
 
 // Every panel shares one height so switching tabs does not move the rest of the dialog; on a phone
 // the panels carry instructions around the code.
-const CHANNEL_PANEL_CLS = "flex flex-col items-center justify-center gap-4 py-4 text-center outline-none";
-const CHANNEL_PANEL_HEIGHT_CLS: Record<SupportDeviceMode, string> = { desktop: "min-h-72", phone: "min-h-76", wechat: "min-h-84" };
+const CHANNEL_PANEL_CLS = "flex flex-col items-center justify-center gap-4 text-center outline-none";
+const CHANNEL_PANEL_HEIGHT_CLS: Record<SupportDeviceMode, string> = { desktop: "min-h-64", phone: "min-h-72", wechat: "min-h-76" };
+const CHANNEL_CTA_CLS = cn(ACTION_PRIMARY_CLS, "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-5 text-sm font-medium");
 
 function useSupportDeviceMode(): SupportDeviceMode {
   const mobile = useIsMobileDevice();
@@ -72,7 +73,7 @@ function KofiPanel({ mode }: { mode: SupportDeviceMode }) {
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => track("support_channel", { channel: "kofi", action: "clicked", device: mode })}
-        className={cn(ACTION_PRIMARY_CLS, "inline-flex h-10 items-center gap-1.5 rounded-lg px-5 text-sm font-medium")}
+        className={CHANNEL_CTA_CLS}
       >
         {t("kofiButton")}
         <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -91,7 +92,7 @@ function AlipayPanel({ mode }: { mode: SupportDeviceMode }) {
         <a
           href={alipayLaunchUrl()}
           onClick={trackClick}
-          className={cn(ACTION_PRIMARY_CLS, "inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg px-5 text-sm font-medium")}
+          className={CHANNEL_CTA_CLS}
         >
           {t("alipayLaunchButton")}
           <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -241,6 +242,7 @@ export default function SupportPanel({ className }: { className?: string }) {
     <div className={cn("flex flex-col gap-4", className)}>
       <p className="text-sm leading-relaxed text-zinc-500">{t("body")}</p>
       <Tabs.Root
+        className="flex flex-col gap-4"
         value={pickedChannel ?? channels[0]}
         onValueChange={(channel: DonationChannel) => {
           setPickedChannel(channel);
