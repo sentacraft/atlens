@@ -205,10 +205,6 @@
       "key": "lens-images/7artisans-85mm-t21-x/001.8c77da645e9b44764102d4174127af36f0a672e885e1bbc8f113bdcb5ecb7a89.webp",
       "sha256": "8c77da645e9b44764102d4174127af36f0a672e885e1bbc8f113bdcb5ecb7a89"
     },
-    "lens-images/7artisans-af-10mm-f28-x/001": {
-      "key": "lens-images/7artisans-af-10mm-f28-x/001.3e01fa67beb9c33cfa8b7e903851319ed00544920215084827dcf8af4e05b140.webp",
-      "sha256": "3e01fa67beb9c33cfa8b7e903851319ed00544920215084827dcf8af4e05b140"
-    },
     "lens-images/7artisans-af-10mm-f28-x/002": {
       "key": "lens-images/7artisans-af-10mm-f28-x/002.30287ef7b03e28731aa08ca57433f983c09aa3d7fe296898c3754065e022d981.webp",
       "sha256": "30287ef7b03e28731aa08ca57433f983c09aa3d7fe296898c3754065e022d981"
@@ -1401,6 +1397,26 @@
       "key": "lens-images/fujifilm-xf-90mmf2-r-lm-wr-x/003.2ce73fbe0b88f119c9a7230bd45310e140cc23c7eac743731d7c71755da3477a.webp",
       "sha256": "2ce73fbe0b88f119c9a7230bd45310e140cc23c7eac743731d7c71755da3477a"
     },
+    "lens-images/laowa-cf-10mmf40-cookie-x/001": {
+      "key": "lens-images/laowa-cf-10mmf40-cookie-x/001.5632fc77afcf11949265599ba48ce46626bd73833351b1522da6e667f3a6db99.webp",
+      "sha256": "5632fc77afcf11949265599ba48ce46626bd73833351b1522da6e667f3a6db99"
+    },
+    "lens-images/laowa-cf-10mmf40-cookie-x/002": {
+      "key": "lens-images/laowa-cf-10mmf40-cookie-x/002.10b0e8edcdf09139d012d55f40336d14a9793ff1b6618631009a5e95b40d6a5e.webp",
+      "sha256": "10b0e8edcdf09139d012d55f40336d14a9793ff1b6618631009a5e95b40d6a5e"
+    },
+    "lens-images/laowa-cf-10mmf40-cookie-x/003": {
+      "key": "lens-images/laowa-cf-10mmf40-cookie-x/003.405fe7913f28050b92ad8e158f7efaa36b4becafd8f745f88b11cb915ef01de8.webp",
+      "sha256": "405fe7913f28050b92ad8e158f7efaa36b4becafd8f745f88b11cb915ef01de8"
+    },
+    "lens-images/laowa-cf-12-24mmf56-zoom-shift-x/001": {
+      "key": "lens-images/laowa-cf-12-24mmf56-zoom-shift-x/001.29a0331b3eeb7eb99b41f085f6dc08ffed70e2d18a72c2648cfe1f14a626cc75.webp",
+      "sha256": "29a0331b3eeb7eb99b41f085f6dc08ffed70e2d18a72c2648cfe1f14a626cc75"
+    },
+    "lens-images/laowa-cf-12-24mmf56-zoom-shift-x/002": {
+      "key": "lens-images/laowa-cf-12-24mmf56-zoom-shift-x/002.26d8377d1c2d83e3129365fc1c726e3663a3921466a088c9283a18aa2642a771.webp",
+      "sha256": "26d8377d1c2d83e3129365fc1c726e3663a3921466a088c9283a18aa2642a771"
+    },
     "lens-images/laowa-cf-4mmf28-210-circular-fisheye-x/001": {
       "key": "lens-images/laowa-cf-4mmf28-210-circular-fisheye-x/001.fd5fd7ad797850f27f92abccb19615089b7a82bc0b74491bbcfe3667e2d38fdb.webp",
       "sha256": "fd5fd7ad797850f27f92abccb19615089b7a82bc0b74491bbcfe3667e2d38fdb"
@@ -1449,6 +1465,14 @@
       "key": "lens-images/laowa-cf-8-16mmf35-50-c-dreamer-x/004.6f439ca7c213d9c7da20c30b95ceec5b2e82e9ba79e2fb3971762968f95528aa.webp",
       "sha256": "6f439ca7c213d9c7da20c30b95ceec5b2e82e9ba79e2fb3971762968f95528aa"
     },
+    "lens-images/laowa-cf-9mmf28-cd-dreamer-x/001": {
+      "key": "lens-images/laowa-cf-9mmf28-cd-dreamer-x/001.62235e67282724cb709c7fc4c4d4f5b48d9a3f4d38cee7dc4486332290ecc400.webp",
+      "sha256": "62235e67282724cb709c7fc4c4d4f5b48d9a3f4d38cee7dc4486332290ecc400"
+    },
+    "lens-images/laowa-cf-9mmf28-cd-dreamer-x/002": {
+      "key": "lens-images/laowa-cf-9mmf28-cd-dreamer-x/002.7f5ba4b96546b5c3182ac9d7d4215b6d99c238e34b7c20db8472ae88162b926b.webp",
+      "sha256": "7f5ba4b96546b5c3182ac9d7d4215b6d99c238e34b7c20db8472ae88162b926b"
+    },
     "lens-images/laowa-cf-argus-25mm-f095-apo-x/001": {
       "key": "lens-images/laowa-cf-argus-25mm-f095-apo-x/001.fd5683d2d33f252dcb72aab3d1ec5921c88d0b834b2ab89608f1dcea43c3fe00.webp",
       "sha256": "fd5683d2d33f252dcb72aab3d1ec5921c88d0b834b2ab89608f1dcea43c3fe00"
@@ -1488,6 +1512,26 @@
     "lens-images/laowa-ff-180mmf45-ca-dreamer-macro-15x-x/003": {
       "key": "lens-images/laowa-ff-180mmf45-ca-dreamer-macro-15x-x/003.63d31cef7a0b718b864cc9bb9c6cbc8ac19164d9e55c7ebfcf00f7d07464f2ee.webp",
       "sha256": "63d31cef7a0b718b864cc9bb9c6cbc8ac19164d9e55c7ebfcf00f7d07464f2ee"
+    },
+    "lens-images/laowa-ff-8-15mmf28-fisheye-zoom-g/001": {
+      "key": "lens-images/laowa-ff-8-15mmf28-fisheye-zoom-g/001.dc9ba0699aea042b8d0c0934744dae0313d80c829aee648fb1bd0d2fb0a24308.webp",
+      "sha256": "dc9ba0699aea042b8d0c0934744dae0313d80c829aee648fb1bd0d2fb0a24308"
+    },
+    "lens-images/laowa-ff-8-15mmf28-fisheye-zoom-g/002": {
+      "key": "lens-images/laowa-ff-8-15mmf28-fisheye-zoom-g/002.76bd487bc4cedea0b660e6e17d021b48cba224705123bf6c248d85510a66e667.webp",
+      "sha256": "76bd487bc4cedea0b660e6e17d021b48cba224705123bf6c248d85510a66e667"
+    },
+    "lens-images/laowa-ff-8-15mmf28-fisheye-zoom-g/003": {
+      "key": "lens-images/laowa-ff-8-15mmf28-fisheye-zoom-g/003.1b91b77d266d2fd8e1985628ebca58370cd1dbc5ba0023f880210312774d5072.webp",
+      "sha256": "1b91b77d266d2fd8e1985628ebca58370cd1dbc5ba0023f880210312774d5072"
+    },
+    "lens-images/laowa-ff-s-17mmf4-c-dreamer-g/001": {
+      "key": "lens-images/laowa-ff-s-17mmf4-c-dreamer-g/001.71116c9d306b9e5b91022a48a807e67cd21f9f8388b22083655fc805a1bb9387.webp",
+      "sha256": "71116c9d306b9e5b91022a48a807e67cd21f9f8388b22083655fc805a1bb9387"
+    },
+    "lens-images/laowa-ff-s-17mmf4-c-dreamer-g/002": {
+      "key": "lens-images/laowa-ff-s-17mmf4-c-dreamer-g/002.e7387ffe8e589eabc93522e9eb822ce3cc388e8327802ab18b96020b9032fc5c.webp",
+      "sha256": "e7387ffe8e589eabc93522e9eb822ce3cc388e8327802ab18b96020b9032fc5c"
     },
     "lens-images/laowa-ff-ts-100mmf28-macro-1x-g/001": {
       "key": "lens-images/laowa-ff-ts-100mmf28-macro-1x-g/001.cf25a648b202adcbfbd05742718b714deea6a29ee105b2bb14db19d822187f05.webp",
