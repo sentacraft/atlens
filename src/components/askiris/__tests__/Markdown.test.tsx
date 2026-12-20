@@ -284,9 +284,17 @@ describe("Markdown chat links", () => {
     ["an unknown collection", "[x](collection:nope)"],
     ["a review search with an unknown ref", `[x](reviews:${REF},zzzzz)`],
     ["a review search with more than three lenses", `[x](reviews:${REF},${OTHER},${GFX},abcde)`],
+    ["a bare relative href", "[x](svp3y)"],
+    ["a rooted relative path", "[x](/about)"],
   ])("renders %s as plain text", (_, markdown) => {
     const container = renderLinks(markdown);
     expect(container.querySelector("a, button")).toBeNull();
     expect(container.textContent).toBe("x");
+  });
+
+  it("drops a malformed citation marker that omitted its source: prefix", () => {
+    const container = renderLinks("Sharp wide open[^](svp3y).");
+    expect(container.querySelector("a, button")).toBeNull();
+    expect(container.textContent).toBe("Sharp wide open.");
   });
 });
