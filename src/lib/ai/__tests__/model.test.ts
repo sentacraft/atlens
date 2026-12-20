@@ -90,6 +90,7 @@ describe("agentCallSettings", () => {
     });
     expect(agentCallSettings(activeAgentModel(findAgentModelPreset("deepseek-flash-on"))).providerOptions.deepseek).toEqual({
       thinking: { type: "enabled" },
+      reasoningEffort: "high",
     });
   });
 });

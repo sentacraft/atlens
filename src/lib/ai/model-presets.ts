@@ -13,7 +13,7 @@ export interface AgentModelPreset {
 
 /** Models a developer can switch Iris to from the Test Hook panel; the first is production's. */
 export const AGENT_MODEL_PRESETS = [
-  { id: "deepseek-flash-on", label: "DeepSeek V4.1 Flash · reasoning", provider: "deepseek", modelId: "deepseek-flash", reasoning: "on" },
+  { id: "deepseek-flash-on", label: "DeepSeek V4.1 Flash · effort high", provider: "deepseek", modelId: "deepseek-flash", reasoning: "on" },
   { id: "deepseek-flash", label: "DeepSeek V4.1 Flash · no reasoning", provider: "deepseek", modelId: "deepseek-flash", reasoning: "off" },
   { id: "qwen3.7-plus", label: "qwen3.7-plus · no reasoning", provider: "dashscope", modelId: "qwen3.7-plus", reasoning: "off" },
   { id: "qwen3.8-flash", label: "qwen3.8-flash · no reasoning", provider: "dashscope", modelId: "qwen3.8-flash", reasoning: "off" },

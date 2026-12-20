@@ -66,7 +66,7 @@ export function agentCallSettings(choice: AgentModelChoice) {
     temperature: agentTemperature(choice),
     providerOptions: {
       openai: { reasoningEffort: OPENAI_EFFORT[choice.reasoning] },
-      deepseek: { thinking: { type: choice.reasoning === "off" ? "disabled" : "enabled" } },
+      deepseek: deepseekThinking(choice.reasoning),
     },
   } as const;
 }
@@ -74,6 +74,16 @@ export function agentCallSettings(choice: AgentModelChoice) {
 // Reasoning modes reject or ignore a temperature, so it is sent only without reasoning.
 function agentTemperature(choice: AgentModelChoice): number | undefined {
   return choice.reasoning === "off" ? AGENT_TEMPERATURE : undefined;
+}
+
+function deepseekThinking(reasoning: AgentReasoning) {
+  if (reasoning === "off") {
+    return { thinking: { type: "disabled" as const } };
+  }
+  return {
+    thinking: { type: "enabled" as const },
+    reasoningEffort: reasoning === "low" ? ("low" as const) : ("high" as const),
+  };
 }
 
 function openRouterReasoning(reasoning: AgentReasoning) {
