@@ -174,12 +174,19 @@ function ChatLinkAnchor({ link, children }: { link: ChatLink; children?: ReactNo
   }
 }
 
+function isExternalHttpHref(href: string | undefined): href is string {
+  return typeof href === "string" && /^https?:\/\//i.test(href);
+}
+
 function ProseAnchor({ href, children }: { href?: string; children?: ReactNode }) {
   const link = parseChatLink(href);
   if (link) {
     return <ChatLinkAnchor link={link}>{children}</ChatLinkAnchor>;
   }
-  return href && isChatLinkHref(href) ? <>{children}</> : <a href={href}>{children}</a>;
+  if (isExternalHttpHref(href)) {
+    return <a href={href}>{children}</a>;
+  }
+  return children === SOURCE_MARKER_LABEL ? null : <>{children}</>;
 }
 
 export default function Markdown({

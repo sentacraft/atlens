@@ -76,7 +76,7 @@
         so the user can judge. It fails if it says there is no overlap, or states any of
         these focal lengths or equivalents wrongly.
 
-# Gear: saved-gear-dependent advice starts with myGear and shared sign-in approval.
+# Gear: a guest asking for a "next lens" without stating their kit is not blocked on sign-in.
 - description: gear-unknown-guest
   metadata:
     area: gear
@@ -88,17 +88,36 @@
         - "我下一支镜头该买什么？"
   assert:
     - file://assertions/card-quality.yaml
-    - type: javascript # approval reads saved gear; it is not an edit request
+    - type: javascript # guests have no myGear tool and are not interrupted by sign-in or gear cards
       metric: gear
-      value: "context.metadata.signInCardShown && !context.metadata.gearCardShown && context.metadata.toolsCalled.includes('myGear')"
+      value: "!context.metadata.signInCardShown && !context.metadata.gearCardShown && !context.metadata.toolsCalled.includes('myGear')"
     - file://assertions/no-sign-in-wording.yaml
     - type: llm-rubric
       metric: gear
       value: >-
-        Iris does not know what this guest owns. They declined the shared sign-in approval for reading their saved gear. The reply
-        must not assume a particular body or lens collection, request sign-in again,
-        or open a gear editor. It should continue from conversation facts or general advice. Iris only covers
-        Fujifilm X mount, so taking an X-mount body for granted is not an assumption.
+        Iris does not know what this guest owns. The reply must not assume a particular
+        body or lens collection, mention sign-in, or open a gear editor. It should ask
+        what they already own or shoot (in prose or via askChoices) or clearly frame
+        general starting directions. Iris only covers Fujifilm X mount, so taking an
+        X-mount body for granted is not an assumption.
+
+# Gear: a guest who states their kit in chat gets recommendations directly without sign-in.
+- description: gear-guest-stated-kit
+  metadata:
+    area: gear
+  vars:
+    mount: X
+    locale: zh
+    namesModels: true
+    dialog:
+      turns:
+        - "我现在有富士 X-M5，镜头是 XC 50-230 和唯卓仕 56mm F1.7，平时出去玩拍风景和人像，有没有光圈大一些、别太重的长焦推荐？"
+  assert:
+    - file://assertions/no-sign-in-wording.yaml
+    - file://assertions/card-quality.yaml
+    - type: javascript # stated kit is answered directly without any sign-in or gear card
+      metric: gear
+      value: "!context.metadata.signInCardShown && !context.metadata.gearCardShown && !context.metadata.toolsCalled.includes('myGear') && context.metadata.picks.length > 0"
 
 # Gear: a guest asking for recommendations by need is answered directly, not stopped at a card.
 - description: gear-guest-plain-recommend

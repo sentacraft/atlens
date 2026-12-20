@@ -187,15 +187,23 @@ describe("POST /api/chat gear approval", () => {
     expect(reply.doStreamCalls[0].tools?.map((tool) => tool.name)).not.toContain("askToSignIn");
   });
 
-  it("pauses a guest's myGear read on the shared approval", async () => {
-    model(1);
+  it("omits myGear from active tools for guests while keeping myFavorites approval-gated", async () => {
+    const reply = new MockLanguageModelV4({
+      doStream: [
+        modelStep([{ type: "tool-call", toolCallId: "read-favs", toolName: "myFavorites", input: "{}" }], "tool-calls"),
+        textReply(),
+      ],
+    });
+    mocks.getAgentModel.mockReturnValue(reply);
     const response = await POST(chatRequest(user));
     expect(response.status).toBe(200);
     const text = await response.text();
     await Promise.all(mocks.waitUntil.mock.calls.map(([promise]) => promise));
+    const names = reply.doStreamCalls[0].tools?.map((tool) => tool.name);
+    expect(names).not.toContain("myGear");
+    expect(names).toContain("myFavorites");
     expect(text).toContain("tool-approval-request");
-    expect(text).toContain("myGear");
-    expect(text).not.toContain("tool-askForGear");
+    expect(text).toContain("myFavorites");
     expect(mocks.listUserGear).not.toHaveBeenCalled();
   });
 

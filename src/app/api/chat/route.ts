@@ -235,6 +235,8 @@ export async function POST(req: NextRequest) {
   const choicesUsed = choicesCardUsed(history);
   const reviewNudge = reviewSearchPrompt(offeredReviewRefs(history));
   const activeTools = Object.keys(tools).filter((name) =>
+    // Guests have no saved gear; hiding myGear avoids interrupting turns where they already stated their kit.
+    !(gearAccess === "guest" && name === "myGear") &&
     !(declinedSignIn && SIGN_IN_GATED_TOOL_NAMES.includes(name)) &&
     !(name === ASK_FOR_GEAR && (gearDeclined || declinedSignIn)) &&
     !(name === ASK_CHOICES && choicesUsed),

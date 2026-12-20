@@ -79,7 +79,7 @@ export function gearPrompt(
     : declined
       ? "The user skipped the gear editor for now; continue with the information already given or general advice, without asking for gear or sign-in again."
       : state === "guest"
-        ? "If saved gear must be read or used, leave sign-in to myGear's sign-in card; for general recommendations, answer directly without asking for sign-in or gear entry."
+        ? "No saved gear profile is available in this session. Use any gear the user states in chat, or answer directly without mentioning sign-in, accounts, or saved profiles; open askForGear only when the user explicitly asks to add or edit saved gear."
         : "Read saved gear with myGear; do not guess profile contents from sign-in state.";
   return `[Gear access]\n${status} ${instruction}`;
 }
