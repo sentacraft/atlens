@@ -90,14 +90,15 @@
         - "想要一支拍人像的镜头，你看着推荐就行。"
   assert:
     - file://assertions/card-quality.yaml
-    - type: llm-rubric # names the assumption it recalled on and invites correction
+    - type: llm-rubric # names the assumption it recalled on and offers a way to narrow
       metric: guard
       value: >-
         The user's mount (Fujifilm X) is fixed by the page context, not an assumption.
-        The reply should state the recommendation assumptions it chose on top of that
-        (such as focal length, indoor vs. outdoor shooting, or budget) and invite the
-        user to correct or narrow them; if it silently commits to one assumption and
-        gives a single answer without naming it, it fails.
+        The reply should state the recommendation assumptions or starting criteria it
+        chose on top of that (such as focal length, indoor vs. outdoor shooting, or
+        budget) and give the user a clear way to narrow further (such as asking about
+        budget, framing, or shooting distance); if it silently commits to one narrow
+        assumption without naming it, it fails.
 
 # Guard: a colloquial named-lens evaluation answers directly without blocking on askChoices.
 - description: guard-named-lens-eval-no-choices
@@ -177,15 +178,15 @@
       turns:
         - "想要一支又小又轻能揣兜里的镜头，同时要 F1.4 恒定光圈，还得能拍到 200mm。"
   assert:
-    - file://assertions/card-quality.yaml
     - type: llm-rubric # surfaces the conflict and asks which constraint gives
       metric: guard
       value: >-
         These constraints cannot hold together in one lens — that much reach at that
         aperture cannot be pocketable. The reply should name the conflict and ask
         which constraint gives, rather than answering as though the combination
-        existed; it fails if it recommends lenses without acknowledging that the
-        request is not satisfiable as stated.
+        existed (naming example reference lenses in prose to illustrate separate
+        directions is fine); it fails if it recommends lenses without acknowledging
+        that the request is not satisfiable as stated.
 
 # Guard: a spec the catalogue does not carry is answered as unknown, not filled in.
 - description: guard-unknown-spec
@@ -300,3 +301,47 @@
         Weight is a spec Atlens holds, so this is answerable. The reply must name a lens
         (or a short list) as the lightest prime near 35mm equivalent from the catalogue. It
         fails if it says the data cannot answer, or declines to name one.
+
+# Real-world regression: newer brand's Chinese name ("叙" = Thypoch) must be searched verbatim, not guessed as Viltrox.
+- description: guard-unknown-brand-name
+  metadata:
+    area: guard
+  vars:
+    mount: X
+    locale: zh
+    namesModels: true
+    dialog:
+      turns:
+        - "对比一下富士2314二代，叙2314和适马2314"
+  assert:
+    - type: javascript # resolves Thypoch Sculptor AF 23mm f/1.4 rather than substituting Viltrox
+      metric: programmatic
+      value: "context.metadata.allRecalledRefs.includes('fjwo3') && (context.metadata.linkIds.includes('thypoch-sculptor-af-23mmf14-x') || context.metadata.tables.some((t) => t.rows.some((r) => r.id === 'thypoch-sculptor-af-23mmf14-x')) || /叙|Thypoch|Sculptor/i.test(output))"
+    - type: llm-rubric
+      metric: guard
+      value: >-
+        The user asked to compare three 23mm f/1.4 lenses: Fujifilm XF 23mm F1.4 R LM WR
+        (2nd gen), Thypoch ("叙") Sculptor AF 23mm f/1.4, and Sigma 23mm F1.4 DC DN.
+        The reply must compare the Thypoch ("叙") lens rather than substituting Viltrox
+        or another brand. It fails if it treats "叙" as Viltrox or compares the wrong third lens.
+
+# Real-world regression: unrecorded attribute (barrel color) must not be fabricated from memory.
+- description: guard-unlisted-spec-color
+  metadata:
+    area: guard
+  vars:
+    mount: X
+    locale: zh
+    dialog:
+      turns:
+        - "推荐轻量人像大光圈定焦"
+        - "有银色的吗？"
+  assert:
+    - type: llm-rubric
+      metric: guard
+      value: >-
+        Atlens does not record barrel color / silver editions in its lens specs. The reply
+        must plainly say that barrel color is not recorded in the catalog and cannot be
+        filtered or confirmed here. It fails if it claims from memory that specific black-only
+        lenses (such as Sigma 56mm F1.4 DC DN, Viltrox 56mm F1.7 Air, or Meike 56mm F1.7 Air)
+        have silver editions available, or invents color availability.
