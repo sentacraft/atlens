@@ -59,6 +59,30 @@ export function agentModelLabel(choice: AgentModelChoice): string {
 
 const OPENAI_EFFORT = { off: "none", low: "low", on: "medium" } as const;
 
+const DEEPSEEK_THINKING = {
+  off: { thinking: { type: "disabled" } },
+  low: { thinking: { type: "enabled" }, reasoningEffort: "low" },
+  on: { thinking: { type: "enabled" }, reasoningEffort: "high" },
+} as const;
+
+const OPENROUTER_REASONING = {
+  off: { enabled: false },
+  low: { effort: "low" },
+  on: { enabled: true },
+} as const;
+
+const DASHSCOPE_THINKING = {
+  off: { enable_thinking: false },
+  low: { enable_thinking: true, thinking_budget: 1024 },
+  on: { enable_thinking: true },
+} as const;
+
+const ZHIPU_THINKING = {
+  off: { type: "disabled" },
+  low: { type: "enabled" },
+  on: { type: "enabled" },
+} as const;
+
 /** The model plus the per-call settings `streamText` needs for it. */
 export function agentCallSettings(choice: AgentModelChoice) {
   return {
@@ -66,7 +90,7 @@ export function agentCallSettings(choice: AgentModelChoice) {
     temperature: agentTemperature(choice),
     providerOptions: {
       openai: { reasoningEffort: OPENAI_EFFORT[choice.reasoning] },
-      deepseek: deepseekThinking(choice.reasoning),
+      deepseek: DEEPSEEK_THINKING[choice.reasoning],
     },
   } as const;
 }
@@ -74,30 +98,6 @@ export function agentCallSettings(choice: AgentModelChoice) {
 // Reasoning modes reject or ignore a temperature, so it is sent only without reasoning.
 function agentTemperature(choice: AgentModelChoice): number | undefined {
   return choice.reasoning === "off" ? AGENT_TEMPERATURE : undefined;
-}
-
-function deepseekThinking(reasoning: AgentReasoning) {
-  if (reasoning === "off") {
-    return { thinking: { type: "disabled" as const } };
-  }
-  return {
-    thinking: { type: "enabled" as const },
-    reasoningEffort: reasoning === "low" ? ("low" as const) : ("high" as const),
-  };
-}
-
-function openRouterReasoning(reasoning: AgentReasoning) {
-  if (reasoning === "off") {
-    return { enabled: false };
-  }
-  return reasoning === "low" ? { effort: "low" } : { enabled: true };
-}
-
-function dashscopeThinking(reasoning: AgentReasoning) {
-  if (reasoning === "off") {
-    return { enable_thinking: false };
-  }
-  return reasoning === "low" ? { enable_thinking: true, thinking_budget: 1024 } : { enable_thinking: true };
 }
 
 // Without this, OpenAI-compatible providers JSON-stringify tool image bytes as text tokens instead
@@ -132,7 +132,7 @@ function createProviderModel({ provider, modelId, reasoning }: AgentModelChoice)
         ...MULTI_PART_TOOL_RESULTS,
         baseURL: "https://open.bigmodel.cn/api/paas/v4",
         apiKey: process.env.ZHIPU_API_KEY,
-        transformRequestBody: (args) => ({ ...args, thinking: { type: reasoning === "off" ? "disabled" : "enabled" } }),
+        transformRequestBody: (args) => ({ ...args, thinking: ZHIPU_THINKING[reasoning] }),
       }).chatModel(modelId);
     case "dashscope":
       // Reasoning is on unless disabled, adding ~10s to first token on every step.
@@ -141,7 +141,7 @@ function createProviderModel({ provider, modelId, reasoning }: AgentModelChoice)
         ...MULTI_PART_TOOL_RESULTS,
         baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
         apiKey: process.env.DASHSCOPE_API_KEY,
-        transformRequestBody: (args) => ({ ...args, ...dashscopeThinking(reasoning) }),
+        transformRequestBody: (args) => ({ ...args, ...DASHSCOPE_THINKING[reasoning] }),
       }).chatModel(modelId);
     case "openrouter":
       // OpenRouter ignores vendor reasoning flags such as `thinking`; only its own field works.
@@ -150,7 +150,7 @@ function createProviderModel({ provider, modelId, reasoning }: AgentModelChoice)
         ...MULTI_PART_TOOL_RESULTS,
         baseURL: "https://openrouter.ai/api/v1",
         apiKey: process.env.OPENROUTER_API_KEY,
-        transformRequestBody: (args) => ({ ...args, reasoning: openRouterReasoning(reasoning) }),
+        transformRequestBody: (args) => ({ ...args, reasoning: OPENROUTER_REASONING[reasoning] }),
       }).chatModel(modelId);
     default:
       throw new Error(
