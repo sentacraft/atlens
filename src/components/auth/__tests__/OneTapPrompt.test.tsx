@@ -66,4 +66,27 @@ describe("OneTapPrompt", () => {
     });
     expect(mocks.oneTap).toHaveBeenCalledTimes(1);
   });
+
+  it("cancels the load listener if paused before window load", () => {
+    setReadyState("interactive");
+    const { rerender } = render(<OneTapPrompt paused={false} />);
+
+    rerender(<OneTapPrompt paused />);
+    act(() => {
+      setReadyState("complete");
+      window.dispatchEvent(new Event("load"));
+      vi.advanceTimersByTime(5000);
+    });
+    expect(mocks.oneTap).not.toHaveBeenCalled();
+  });
+
+  it("clears the delay timer if paused after window load", () => {
+    setReadyState("complete");
+    const { rerender } = render(<OneTapPrompt paused={false} />);
+
+    act(() => vi.advanceTimersByTime(1500));
+    rerender(<OneTapPrompt paused />);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(mocks.oneTap).not.toHaveBeenCalled();
+  });
 });
