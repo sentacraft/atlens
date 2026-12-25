@@ -25,6 +25,9 @@ const LAST_OPENED_AT_KEY = "atlens_support_last_opened_at";
 const REVISIT_DONE_KEY = "atlens_support_revisit_done";
 // Browsers that finished the card before it kept the time hold this; they are never prompted again.
 const LEGACY_DONE = "1";
+// Set once a supporter leaves their name; keeps all support prompts permanently silent in this browser.
+const SUPPORT_CLAIMED_KEY = "atlens_support_claimed";
+const CLAIMED_VALUE = "1";
 
 /** Prompts that show at most once per interval, and how many days that interval is. */
 const CLAIMED_PROMPTS = {
@@ -133,8 +136,20 @@ export function deepBrowseDue(sessionStore: PromptStore): boolean {
   return viewedLenses(sessionStore).length >= DEEP_BROWSE_LENS_COUNT;
 }
 
+/** Permanently silences support prompts in this browser after a supporter submits their name. */
+export function markSupportClaimed(store: PromptStore): void {
+  write(store, SUPPORT_CLAIMED_KEY, CLAIMED_VALUE);
+}
+
+export function isSupportClaimed(store: PromptStore): boolean {
+  return read(store, SUPPORT_CLAIMED_KEY) === CLAIMED_VALUE;
+}
+
 /** Whether any prompt may appear on its own now. */
 export function canShowProactivePrompt(store: PromptStore, now = Date.now()): boolean {
+  if (isSupportClaimed(store)) {
+    return false;
+  }
   const silences = [
     [LAST_SHOWN_AT_KEY, GLOBAL_SHOWN_COOLDOWN_MS],
     [LAST_DISMISSED_AT_KEY, DISMISS_COOLDOWN_MS],
@@ -167,6 +182,9 @@ export function finishFloatingPrompt(store: PromptStore, action: PromptAction, n
 
 /** Whether this browser holds a response to the floating card that an account should learn of. */
 export function revisitPromptDone(store: PromptStore, now = Date.now()): boolean {
+  if (isSupportClaimed(store)) {
+    return true;
+  }
   const done = read(store, REVISIT_DONE_KEY);
   return done === LEGACY_DONE || (typeof done === "string" && now - Number(done) < DISMISS_COOLDOWN_MS);
 }
@@ -186,6 +204,9 @@ export function accountSilencesPrompt(respondedAt: number | null, now = Date.now
 
 /** Whether `prompt` may show now; claiming it starts its interval. */
 export function claimPrompt(store: PromptStore, prompt: ClaimedPrompt, now = Date.now()): boolean {
+  if (isSupportClaimed(store)) {
+    return false;
+  }
   // The line after Helpful answers a tap, so it is not one of the prompts that appear on their own.
   const proactive = prompt !== "iris_helpful";
   if (proactive && !canShowProactivePrompt(store, now)) {

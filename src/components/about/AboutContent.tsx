@@ -12,8 +12,10 @@ import { CATALOG_COVERAGE, type BrandCoverage, type CoverageState } from "@/lib/
 import AckCard from "@/components/about/AckCard";
 import { isPurchaseLocale } from "@/lib/purchase/links";
 import SupportPanel from "@/components/support/SupportPanel";
+import SupporterClaimStrip from "@/components/support/SupporterClaimStrip";
 import { PAGE_GUTTER_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { SITE } from "@/config/site";
+import { getSupporterCredits } from "@/lib/supporters";
 import { ASK_IRIS_PATH, RECENTLY_ADDED_PATH } from "@/lib/url/routes";
 import { tagIris } from "@/components/iris/AiTag";
 
@@ -139,6 +141,7 @@ export default async function AboutContent() {
 
   const xCounts = lensCountsByBrand("X", locale);
   const gCounts = lensCountsByBrand("G", locale);
+  const supporterCredits = getSupporterCredits();
 
   const ackCredits = [
     {
@@ -180,6 +183,7 @@ export default async function AboutContent() {
           { id: "reuse", label: t("reuseTitle") },
           { id: "privacy", label: t("privacyTitle") },
           { id: "support", label: t("supportTitle") },
+          { id: "supporters", label: t("supportersTitle") },
           { id: "ack", label: t("ackTitle") },
         ]}
       />
@@ -415,7 +419,32 @@ export default async function AboutContent() {
         )}
         <div className="mt-2 rounded-2xl border border-zinc-200 p-5">
           <h3 className="mb-1 text-sm font-semibold text-zinc-900">{t("supportDirectTitle")}</h3>
-          <SupportPanel />
+          <SupportPanel placement="about" />
+        </div>
+      </Section>
+
+      <Section id="supporters" title={t("supportersTitle")}>
+        <p className="text-sm leading-relaxed text-zinc-500">{t("supportersSubtitle")}</p>
+
+        {supporterCredits.hasPublicNames && (
+          <ul className="flex flex-wrap gap-2">
+            {supporterCredits.names.map((name) => (
+              <li
+                key={name}
+                className="inline-flex h-8.5 items-center rounded-full border border-zinc-200 bg-white px-3.5 text-[13.5px] font-medium text-zinc-900"
+              >
+                {name}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 px-4 py-2.5">
+          <SupporterClaimStrip
+            variant="about"
+            hasPublicNames={supporterCredits.hasPublicNames}
+            unlistedCount={supporterCredits.unlistedCount}
+          />
         </div>
       </Section>
 

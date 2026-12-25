@@ -16,6 +16,7 @@ export const PAGE_LINKS = {
   aboutDataAccuracy: { href: aboutPath("data-accuracy"), label: "{About.dataAccuracyTitle}" },
   aboutCoverage: { href: aboutPath("coverage"), label: "{About.coverageTitle}" },
   aboutSupport: { href: aboutPath("support"), label: "{About.supportTitle}" },
+  aboutSupporters: { href: aboutPath("supporters"), label: "{About.supportersTitle}" },
   aboutPrivacy: { href: aboutPath("privacy"), label: "{About.privacyTitle}" },
   aboutDisclaimer: { href: aboutPath("disclaimer"), label: "{About.disclaimerTitle}" },
   aboutAck: { href: aboutPath("ack"), label: "{About.ackTitle}" },

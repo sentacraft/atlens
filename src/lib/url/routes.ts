@@ -20,6 +20,7 @@ export type AboutSection =
   | "data-accuracy"
   | "coverage"
   | "support"
+  | "supporters"
   | "privacy"
   | "disclaimer"
   | "reuse"

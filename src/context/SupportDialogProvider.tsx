@@ -57,7 +57,7 @@ function SupportBody() {
         ref={scrollRef}
         className="-mb-[var(--safe-inset-bottom)] min-h-0 overflow-y-auto px-5 pb-[calc(1.25rem+var(--safe-inset-bottom))]"
       >
-        <SupportPanel />
+        <SupportPanel placement="dialog" />
       </div>
       <div
         aria-hidden

@@ -16,7 +16,7 @@ vi.mock("@opennextjs/cloudflare", () => ({
   getCloudflareContext: () => ({ env }),
 }));
 
-const { DAILY_CAPS, isOverDailyCap, isRateLimited, rateLimitedResponse } = await import("../rate-limit");
+const { DAILY_CAPS, GLOBAL_DAILY_CAPS, isOverDailyCap, isOverGlobalDailyCap, isRateLimited, rateLimitedResponse } = await import("../rate-limit");
 
 function request(headers: Record<string, string>): Request {
   return new Request("https://atlens.app/api/feedback", { method: "POST", headers });
@@ -129,6 +129,28 @@ describe("isOverDailyCap", () => {
       expect(await isOverDailyCap(req(undefined, "rate_bypass=s3cret"), "feedback")).toBe(false);
     }
     expect(kv.size).toBe(0);
+  });
+});
+
+describe("isOverGlobalDailyCap", () => {
+  beforeEach(() => {
+    kv.clear();
+    vi.useFakeTimers({ now: new Date("2026-10-28T12:00:00Z") });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it("caps requests across all IPs for the UTC day and resets the next day", async () => {
+    for (let i = 0; i < GLOBAL_DAILY_CAPS.supporterClaim; i++) {
+      expect(await isOverGlobalDailyCap(request({ "cf-connecting-ip": `203.0.113.${i + 1}` }), "supporterClaim")).toBe(false);
+    }
+    expect(await isOverGlobalDailyCap(request({ "cf-connecting-ip": "198.51.100.9" }), "supporterClaim")).toBe(true);
+
+    vi.setSystemTime(new Date("2026-10-29T00:00:01Z"));
+    expect(await isOverGlobalDailyCap(request({ "cf-connecting-ip": "198.51.100.9" }), "supporterClaim")).toBe(false);
   });
 });
 

@@ -117,6 +117,13 @@ export const HANDWRITTEN_FACTS: SiteFact[] = [
     links: ["page:aboutSupport"],
   },
   {
+    id: "supporters",
+    topic: "business",
+    text: "Supporters who tip Atlens can optionally leave a name or handle to be credited in the \"{About.supportersTitle}\" section of the \"{Nav.about}\" page. Submissions are sent privately to the author and added to the site's static credits list manually.",
+    sources: ["src/data/supporters.json", "src/app/api/supporter-claim/"],
+    links: ["page:aboutSupporters", "page:aboutSupport"],
+  },
+  {
     id: "ads",
     topic: "business",
     text: "Atlens currently has no ads.",

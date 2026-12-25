@@ -38,6 +38,7 @@ const EVENT_FIELDS = {
   support_open: { entry: "string" },
   support_prompt: { prompt: "string", action: "string" },
   support_channel: { channel: "string", action: "string", device: "string" },
+  supporter_claim: { source: "string", channel: "string" },
   nav_click: { item: "string", place: "string" },
 } as const satisfies Record<string, Record<string, FieldKind>>;
 
@@ -478,6 +479,26 @@ export const EVENT_DOCS: EventDocs = {
           shown: { label: "Shown", description: "The prompt appeared" },
           dismissed: { label: "Dismissed", description: "Closed, or Not now" },
           opened: { label: "Opened", description: "Followed to the support dialog" },
+        },
+      },
+    },
+  },
+  supporter_claim: {
+    description: "A visitor submitted a name for the supporter credits list.",
+    fields: {
+      source: {
+        description: "Where the form was submitted.",
+        values: {
+          dialog: { label: "Support dialog", description: "The inline strip inside the support dialog" },
+          about: { label: "About page", description: "The supporters section on the About page" },
+        },
+      },
+      channel: {
+        description: "The active tipping tab in the support dialog when submitted; empty from the About page.",
+        values: {
+          alipay: { label: "Alipay", description: "Alipay tab was open" },
+          kofi: { label: "Ko-fi", description: "Ko-fi tab was open" },
+          wechat: { label: "WeChat", description: "WeChat tab was open" },
         },
       },
     },
