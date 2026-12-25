@@ -9,6 +9,12 @@ import {
   type AgentReasoning,
 } from "@/lib/ai/model-presets";
 
+type WrappedModel = Extract<Parameters<typeof wrapLanguageModel>[0]["model"], { specificationVersion: "v4" }>;
+type StreamPart =
+  Awaited<ReturnType<WrappedModel["doStream"]>>["stream"] extends ReadableStream<infer Part> ? Part : never;
+type StreamUsage = Extract<StreamPart, { type: "finish" }>["usage"];
+type StreamFinishReason = Extract<StreamPart, { type: "finish" }>["finishReason"];
+
 // Production runs the first preset. AGENT_MODEL ("provider:modelId") is an optional local
 // override and is unset in production; a Test Hook preset, development only, wins over both
 // for one turn. Qwen goes through Alibaba's own endpoint, not a gateway: the promotional
@@ -104,7 +110,93 @@ function agentTemperature(choice: AgentModelChoice): number | undefined {
 // of structured image_url parts.
 const MULTI_PART_TOOL_RESULTS = { supportsMultiPartToolContent: true } as const;
 
-function inlineImageUrls(model: Parameters<typeof wrapLanguageModel>[0]["model"]): LanguageModel {
+const EMPTY_STREAM_USAGE: StreamUsage = {
+  inputTokens: { total: undefined, noCache: undefined, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: undefined, text: undefined, reasoning: undefined },
+};
+
+export class InterruptedStreamError extends Error {
+  constructor() {
+    super("Upstream stream interrupted");
+    this.name = "InterruptedStreamError";
+  }
+}
+
+function isUpstreamInterruptedFinish(finishReason: StreamFinishReason): boolean {
+  // DeepSeek maps premature EOF to `interrupted`, `insufficient_system_resource` to `error`
+  // without an error chunk, and explicit upstream `aborted` to `{ unified: "other", raw: "aborted" }`.
+  return (
+    finishReason.unified === "interrupted" ||
+    finishReason.unified === "error" ||
+    finishReason.raw === "aborted"
+  );
+}
+
+/**
+ * Turns silent upstream interruptions (premature EOF or DeepSeek `aborted` /
+ * `insufficient_system_resource` finishes without an error chunk) into an explicit stream error
+ * so the client surfaces Retry and the route skips saving a blank or truncated reply.
+ */
+export function failOnInterruptedStream(model: WrappedModel): LanguageModel {
+  return wrapLanguageModel({
+    model,
+    middleware: {
+      specificationVersion: "v4",
+      wrapStream: async ({ doStream, params }) => {
+        const result = await doStream();
+        let sawErrorChunk = false;
+        let sawFinish = false;
+        let sawOutput = false;
+
+        const stream = result.stream.pipeThrough(
+          new TransformStream<StreamPart, StreamPart>({
+            transform(part, controller) {
+              if (part.type === "error") {
+                sawErrorChunk = true;
+                controller.enqueue(part);
+                return;
+              }
+              if (part.type === "finish") {
+                sawFinish = true;
+                if (!sawErrorChunk && !params.abortSignal?.aborted && isUpstreamInterruptedFinish(part.finishReason)) {
+                  // Emit the error chunk first so the client enters its retry error state, then
+                  // emit a terminal `interrupted` finish chunk so `streamText` keeps usage and
+                  // stops instead of starting another step after a truncated tool call.
+                  controller.enqueue({ type: "error", error: new InterruptedStreamError() });
+                  controller.enqueue({
+                    ...part,
+                    finishReason: { unified: "interrupted", raw: part.finishReason.raw },
+                  });
+                  return;
+                }
+                controller.enqueue(part);
+                return;
+              }
+              if (part.type !== "stream-start" && part.type !== "response-metadata" && part.type !== "raw") {
+                sawOutput = true;
+              }
+              controller.enqueue(part);
+            },
+            flush(controller) {
+              if (!sawFinish && !sawErrorChunk && sawOutput && !params.abortSignal?.aborted) {
+                controller.enqueue({ type: "error", error: new InterruptedStreamError() });
+                controller.enqueue({
+                  type: "finish",
+                  finishReason: { unified: "interrupted", raw: undefined },
+                  usage: EMPTY_STREAM_USAGE,
+                });
+              }
+            },
+          }),
+        );
+
+        return { ...result, stream };
+      },
+    },
+  });
+}
+
+function inlineImageUrls(model: WrappedModel): WrappedModel {
   return wrapLanguageModel({
     model,
     middleware: {
@@ -160,7 +252,7 @@ function createProviderModel({ provider, modelId, reasoning }: AgentModelChoice)
 }
 
 export function getAgentModel(choice: AgentModelChoice): LanguageModel {
-  return inlineImageUrls(createProviderModel(choice));
+  return failOnInterruptedStream(inlineImageUrls(createProviderModel(choice)));
 }
 
 // Provider constructors do not throw on a missing key; the error would surface mid-stream,

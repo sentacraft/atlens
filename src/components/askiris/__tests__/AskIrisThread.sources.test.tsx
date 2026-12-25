@@ -93,12 +93,12 @@ describe("native sign-in approvals", () => {
     expect(screen.queryByTestId("sign-in-gate")).toBeNull();
   });
 
-  it.each(["busy", "old"])("makes a %s approval inactive", (kind) => {
+  it.each(["busy", "old", "failed"])("makes a %s approval inactive", (kind) => {
     const history: AskIrisUIMessage[] = [{ id: "inactive", role: "assistant", parts: [{
       type: "tool-myFavorites", toolCallId: "inactive-call", input: {}, state: "approval-requested", approval: { id: "inactive-id" },
     }] }];
     if (kind === "old") {history.push({ id: "new", role: "user", parts: [{ type: "text", text: "Next question." }] });}
-    render(<AskIrisThread messages={history} cards={cards()} busy={kind === "busy"} />);
+    render(<AskIrisThread messages={history} cards={cards()} busy={kind === "busy"} failed={kind === "failed"} />);
     expect(screen.getByTestId("sign-in-gate")).toHaveAttribute("data-active", "false");
   });
 });
@@ -187,5 +187,70 @@ describe("the source list under a reply", () => {
     rerender(<AskIrisThread messages={thread} failed />);
     expect(screen.getAllByText("title")).toHaveLength(1);
     expect(screen.getAllByTestId("response-feedback")).toHaveLength(1);
+  });
+
+  it("hides sources and feedback when a stored reply has only silent tools and reasoning", () => {
+    const emptyInterrupted: AskIrisUIMessage[] = [
+      { id: "u1", role: "user", parts: [{ type: "text", text: "Recommend a 23mm prime" }] },
+      {
+        id: "a1",
+        role: "assistant",
+        metadata: { turnId: "t1", traceId: "tr1" },
+        parts: [
+          { type: "reasoning", text: "Cut off mid-thought" } as never,
+          { type: "tool-queryLenses", toolCallId: "c1", state: "output-available", input: {}, output: {} } as never,
+          { type: "tool-lensReviews", toolCallId: "c2", state: "output-available", input: {}, output: {} } as never,
+        ],
+      },
+    ];
+
+    render(<AskIrisThread messages={emptyInterrupted} />);
+
+    expect(screen.queryByText("title")).toBeNull();
+    expect(screen.queryByTestId("response-feedback")).toBeNull();
+  });
+
+  it("hides sources and feedback when showLensImages has no intro and no display images", () => {
+    const emptyImages: AskIrisUIMessage[] = [
+      { id: "u1", role: "user", parts: [{ type: "text", text: "Show MTF" }] },
+      {
+        id: "a1",
+        role: "assistant",
+        metadata: { turnId: "t1", traceId: "tr1" },
+        parts: [
+          { type: "tool-showLensImages", toolCallId: "c1", state: "output-available", input: {}, output: { displayImages: [] } } as never,
+        ],
+      },
+    ];
+
+    render(<AskIrisThread messages={emptyImages} />);
+
+    expect(screen.queryByText("title")).toBeNull();
+    expect(screen.queryByTestId("response-feedback")).toBeNull();
+  });
+
+  it("keeps sources and feedback on a completed table-only reply with no intro or trailing prose", () => {
+    const cardOnly: AskIrisUIMessage[] = [
+      { id: "u1", role: "user", parts: [{ type: "text", text: "Compare these" }] },
+      {
+        id: "a1",
+        role: "assistant",
+        metadata: { turnId: "t1", traceId: "tr1" },
+        parts: [
+          {
+            type: "tool-listLenses",
+            toolCallId: "c1",
+            state: "output-available",
+            input: {},
+            output: { lenses: [{ id: "xf-23-f2", name: "XF 23mm F2" }], columns: [] },
+          } as never,
+        ],
+      },
+    ];
+
+    render(<AskIrisThread messages={cardOnly} />);
+
+    expect(screen.getByText("title")).toBeTruthy();
+    expect(screen.getByTestId("response-feedback")).toBeTruthy();
   });
 });

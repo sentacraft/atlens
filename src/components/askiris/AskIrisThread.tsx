@@ -295,6 +295,38 @@ function useHeldKey(key: ActivityKey | null): ActivityKey | null {
 
 const NO_CITATIONS = { byKey: new Map(), list: [] };
 
+function hasVisibleCardTool(part: ToolUIPart | DynamicToolUIPart): boolean {
+  if (part.state !== "output-available") {
+    return false;
+  }
+  const name = getToolName(part);
+  if (name === "prepareFeedback") {
+    return true;
+  }
+  if (name === "recommendLenses") {
+    const output = part.output as { recommendations?: unknown[] } | undefined;
+    return Boolean(leadOf(part) || output?.recommendations?.length);
+  }
+  if (name === "listLenses") {
+    const output = part.output as { lenses?: unknown[] } | undefined;
+    return Boolean(leadOf(part) || output?.lenses?.length);
+  }
+  if (name === "showLensImages") {
+    const output = part.output as { displayImages?: unknown[] } | undefined;
+    return Boolean(leadOf(part) || output?.displayImages?.length);
+  }
+  return false;
+}
+
+function hasReplyContent(message: AskIrisUIMessage): boolean {
+  return message.parts.some((part) => {
+    if (part.type === "text") {
+      return part.text.trim().length > 0;
+    }
+    return isToolUIPart(part) && hasVisibleCardTool(part);
+  });
+}
+
 export default function AskIrisThread({
   messages,
   debug = false,
@@ -316,12 +348,13 @@ export default function AskIrisThread({
   const activeKey = useHeldKey(activityKey(messages, busy, debug));
   const activity = activeKey ? t(activeKey) : null;
   const latestId = messages[messages.length - 1]?.id;
-  // A reply that finished: it can be rated, and it counts toward the support card.
+  // A reply that finished with user-visible content: it can be rated, and it counts toward the support card.
   const isCompletedReply = (message: AskIrisUIMessage) =>
     message.role !== "user" &&
     Boolean(message.metadata?.turnId) &&
     !((busy || failed) && message.id === latestId) &&
-    !message.parts.some(isAwaitingUserToolPart);
+    !message.parts.some(isAwaitingUserToolPart) &&
+    hasReplyContent(message);
   const completedReplies = messages.filter(isCompletedReply);
   const support = useIrisTurnsSupport(!busy && completedReplies.length >= 2);
   const supportAfterId = completedReplies.at(-1)?.id;
@@ -335,8 +368,9 @@ export default function AskIrisThread({
         const isStreamingResponse = busy && isLatest;
         const isFailedResponse = failed && isLatest;
         const hasCatalog = citations ? usedCatalog(message) : false;
+        const hasContent = isUser ? true : hasReplyContent(message);
         const showSources = Boolean(
-          citations && !isStreamingResponse && !isFailedResponse && (citations.list.length > 0 || hasCatalog),
+          citations && hasContent && !isStreamingResponse && !isFailedResponse && (citations.list.length > 0 || hasCatalog),
         );
         const showFeedback = isCompletedReply(message);
         const modelLabel = !isUser && !isStreamingResponse && !isFailedResponse ? (message.metadata?.model ?? null) : null;
@@ -378,7 +412,7 @@ export default function AskIrisThread({
                 part={part}
                 debug={debug}
                 cards={cards}
-                latest={isLatest && !busy}
+                latest={isLatest && !busy && !failed}
                 streaming={isStreamingResponse}
                 onExpand={onExpand}
               />

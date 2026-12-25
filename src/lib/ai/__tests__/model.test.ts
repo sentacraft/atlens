@@ -1,7 +1,19 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { generateText } from "ai";
-import { activeAgentModel, agentCallSettings, agentModelLabel, missingAgentModelKey, getAgentModel } from "../model";
+import { generateText, streamText } from "ai";
+import { MockLanguageModelV4, simulateReadableStream } from "ai/test";
+import {
+  activeAgentModel,
+  agentCallSettings,
+  agentModelLabel,
+  failOnInterruptedStream,
+  getAgentModel,
+  InterruptedStreamError,
+  missingAgentModelKey,
+} from "../model";
 import { findAgentModelPreset } from "../model-presets";
+
+type LanguageModelV4StreamPart =
+  Awaited<ReturnType<MockLanguageModelV4["doStream"]>>["stream"] extends ReadableStream<infer Part> ? Part : never;
 
 // The chat route refuses a turn when the model it is about to call has no key. The
 // check has to follow AGENT_MODEL rather than name one provider: with a hardcoded
@@ -191,5 +203,118 @@ describe("image tool results", () => {
     const responseReq = requests.find(({ url }) => url.endsWith("/responses"));
     expect(responseReq?.body).toContain("data:image/webp;base64,");
     expect(responseReq?.body).not.toContain(IMAGE_URL);
+  });
+});
+
+describe("failOnInterruptedStream", () => {
+  const usage = {
+    inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+    outputTokens: { total: 5, text: 5, reasoning: 0 },
+  };
+
+  function streamChunks(chunks: LanguageModelV4StreamPart[]) {
+    return {
+      stream: simulateReadableStream<LanguageModelV4StreamPart>({
+        chunks: [{ type: "stream-start", warnings: [] }, ...chunks],
+      }),
+    };
+  }
+
+  it.each([
+    { label: "premature EOF (interrupted)", finishReason: { unified: "interrupted" as const, raw: undefined } },
+    { label: "DeepSeek upstream aborted", finishReason: { unified: "other" as const, raw: "aborted" } },
+    { label: "DeepSeek insufficient_system_resource", finishReason: { unified: "error" as const, raw: "insufficient_system_resource" } },
+  ])("turns $label into InterruptedStreamError and keeps usage", async ({ finishReason }) => {
+    let calls = 0;
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        return streamChunks([
+          { type: "reasoning-start", id: "reasoning-0" },
+          { type: "reasoning-delta", id: "reasoning-0", delta: "Cut off" },
+          { type: "reasoning-end", id: "reasoning-0" },
+          { type: "finish", finishReason, usage },
+        ]);
+      },
+    });
+
+    const result = streamText({
+      model: failOnInterruptedStream(base),
+      prompt: "Recommend a lens",
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(calls).toBe(1);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(InterruptedStreamError);
+    expect(await result.totalUsage).toMatchObject({ inputTokens: 10, outputTokens: 5 });
+  });
+
+  it("emits InterruptedStreamError when a stream with output hits EOF without a finish chunk", async () => {
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () =>
+        streamChunks([
+          { type: "reasoning-start", id: "reasoning-0" },
+          { type: "reasoning-delta", id: "reasoning-0", delta: "Cut off without finish" },
+        ]),
+    });
+
+    const result = streamText({
+      model: failOnInterruptedStream(base),
+      prompt: "Recommend a lens",
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(InterruptedStreamError);
+  });
+
+  it("does not emit a second error when an error chunk precedes an interrupted finish", async () => {
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () =>
+        streamChunks([
+          { type: "error", error: new Error("upstream 500") },
+          { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+        ]),
+    });
+
+    const result = streamText({
+      model: failOnInterruptedStream(base),
+      prompt: "Recommend a lens",
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).not.toBeInstanceOf(InterruptedStreamError);
+  });
+
+  it("does not turn a user abort into an InterruptedStreamError", async () => {
+    const controller = new AbortController();
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        controller.abort();
+        return streamChunks([
+          { type: "reasoning-start", id: "reasoning-0" },
+          { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+        ]);
+      },
+    });
+
+    const result = streamText({
+      model: failOnInterruptedStream(base),
+      prompt: "Recommend a lens",
+      abortSignal: controller.signal,
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(errors).toHaveLength(0);
   });
 });

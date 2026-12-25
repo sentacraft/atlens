@@ -117,6 +117,7 @@ export class AskIrisTraceCollector {
   private toolErrors: AskIrisToolError[] = [];
   private aborted = false;
   private errored = false;
+  private errorCode: string | undefined;
   private finalized = false;
 
   constructor(
@@ -164,9 +165,13 @@ export class AskIrisTraceCollector {
     this.aborted = true;
   }
 
-  recordError(): boolean {
+  recordError(errorCode = "stream_failed", finishReason?: string): boolean {
     const firstError = !this.errored;
     this.errored = true;
+    this.errorCode ??= errorCode;
+    if (finishReason !== undefined) {
+      this.finishReason = finishReason;
+    }
     return firstError;
   }
 
@@ -177,12 +182,21 @@ export class AskIrisTraceCollector {
     finishReason?: string;
   }): AskIrisTraceCompletion | undefined {
     const isAborted = result.isAborted || result.isCancelled === true || this.aborted;
-    const isErrored = this.errored || result.finishReason === "error";
+    const isInterrupted =
+      this.errorCode === "stream_interrupted" ||
+      result.finishReason === "interrupted" ||
+      this.finishReason === "interrupted";
+    const finishReason = isInterrupted ? "interrupted" : (result.finishReason ?? this.finishReason);
+    const isErrored = this.errored || finishReason === "error" || isInterrupted;
     return this.finalize({
       status: isAborted ? "aborted" : isErrored ? "error" : "completed",
       responseMessage: result.responseMessage,
-      finishReason: result.finishReason,
-      errorCode: isErrored ? "stream_failed" : undefined,
+      finishReason,
+      errorCode: isAborted
+        ? undefined
+        : isErrored
+          ? (this.errorCode ?? (isInterrupted ? "stream_interrupted" : "stream_failed"))
+          : undefined,
     });
   }
 

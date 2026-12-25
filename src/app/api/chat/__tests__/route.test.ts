@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MockLanguageModelV4 } from "ai/test";
 import { simulateReadableStream, type UIMessage } from "ai";
 import { lensRef } from "@/lib/ai/lens-ref";
+import { failOnInterruptedStream, InterruptedStreamError } from "@/lib/ai/model";
 import { ASKIRIS_TURN_EVENT } from "@/lib/analytics/events";
 
 const mocks = vi.hoisted(() => ({
@@ -631,6 +632,118 @@ describe("POST /api/chat trace status", () => {
       status: "error",
       errorCode: "stream_failed",
     });
+  });
+
+  it("traces an unrecoverable interrupted stream as stream_interrupted and does not persist the blank reply", async () => {
+    mocks.getAgentModel.mockReturnValue(
+      new MockLanguageModelV4({
+        doStream: {
+          stream: simulateReadableStream<LanguageModelV4StreamPart>({
+            chunks: [
+              { type: "stream-start", warnings: [] },
+              { type: "error", error: new InterruptedStreamError() },
+            ],
+          }),
+        },
+      }),
+    );
+
+    await settle(await POST(chatRequest()));
+
+    expect(mocks.writeAskIrisTrace).toHaveBeenCalledOnce();
+    expect(mocks.writeAskIrisTrace.mock.calls[0][1]).toMatchObject({
+      status: "error",
+      finishReason: "interrupted",
+      errorCode: "stream_interrupted",
+    });
+    expect(mocks.appendAskIrisTurn).not.toHaveBeenCalled();
+  });
+
+  it("fails cleanly without persisting when a mid-turn step is silently interrupted", async () => {
+    let stepCalls = 0;
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        stepCalls += 1;
+        if (stepCalls === 1) {
+          return modelStep(
+            [
+              {
+                type: "tool-call",
+                toolCallId: "call-1",
+                toolName: "queryBodies",
+                input: JSON.stringify({ names: ["X-E5"] }),
+              },
+            ],
+            "tool-calls",
+          );
+        }
+        return {
+          stream: simulateReadableStream<LanguageModelV4StreamPart>({
+            chunks: [
+              { type: "stream-start", warnings: [] },
+              { type: "reasoning-start", id: "reasoning-0" },
+              { type: "reasoning-delta", id: "reasoning-0", delta: "Cut off" },
+              { type: "reasoning-end", id: "reasoning-0" },
+              { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+            ],
+          }),
+        };
+      },
+    });
+    mocks.getAgentModel.mockReturnValue(failOnInterruptedStream(base));
+
+    await settle(await POST(chatRequest()));
+
+    expect(stepCalls).toBe(2);
+    expect(mocks.writeAskIrisTrace).toHaveBeenCalledOnce();
+    expect(mocks.writeAskIrisTrace.mock.calls[0][1]).toMatchObject({
+      status: "error",
+      finishReason: "interrupted",
+      errorCode: "stream_interrupted",
+      inputTokens: 20,
+      outputTokens: 10,
+    });
+    expect(mocks.appendAskIrisTurn).not.toHaveBeenCalled();
+  });
+
+  it("stops without launching a next step when interrupted after a truncated tool call", async () => {
+    let calls = 0;
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        return {
+          stream: simulateReadableStream<LanguageModelV4StreamPart>({
+            chunks: [
+              { type: "stream-start", warnings: [] },
+              { type: "tool-input-start", id: "call-1", toolName: "askChoices" },
+              { type: "tool-input-delta", id: "call-1", delta: "{\"questions\":[{\"question\":\"Use?\"" },
+              { type: "tool-input-end", id: "call-1" },
+              {
+                type: "tool-call",
+                toolCallId: "call-1",
+                toolName: "askChoices",
+                input: "{\"questions\":[{\"question\":\"Use?\"",
+              },
+              { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+            ],
+          }),
+        };
+      },
+    });
+    mocks.getAgentModel.mockReturnValue(failOnInterruptedStream(base));
+
+    await settle(await POST(chatRequest()));
+
+    expect(calls).toBe(1);
+    expect(mocks.writeAskIrisTrace).toHaveBeenCalledOnce();
+    expect(mocks.writeAskIrisTrace.mock.calls[0][1]).toMatchObject({
+      status: "error",
+      finishReason: "interrupted",
+      errorCode: "stream_interrupted",
+      inputTokens: 10,
+      outputTokens: 5,
+    });
+    expect(mocks.appendAskIrisTurn).not.toHaveBeenCalled();
   });
 });
 
