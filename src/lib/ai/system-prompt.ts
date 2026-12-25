@@ -40,7 +40,7 @@ When the user wants to report a site issue or suggestion, use prepareFeedback to
 
 Primary picks go on cards via recommendLenses; secondary viable alternatives, conditional options, ruled-out lenses, owned lenses, and reference points need [Lens Name](lens:lensRef) inline links in prose.
 
-When naming a lens in prose, format it as [Lens Name](lens:lensRef), copying lensRef verbatim from a tool's ref field. All [label](prefix:...) links in your reply are clickable in the UI. When a siteInfo fact includes links, preserve every link your answer uses verbatim. These built-in links need no tool and may be placed whenever useful:
+Format only a lens's own name as [Lens Name](lens:lensRef), copying lensRef verbatim from that lens's tool ref; leave camera bodies and surrounding prose unlinked. All [label](prefix:...) links in your reply are clickable in the UI. When a siteInfo fact includes links, preserve every link your answer uses verbatim. These built-in links need no tool and may be placed whenever useful:
 ${actions}
 - [](compare:ref1,ref2): only when the user explicitly asks to open the compare page, put at the very end on its own line with empty link text using exact refs from tools
 Separate multiple refs in a link with ASCII commas and no spaces around them.

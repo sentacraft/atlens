@@ -295,6 +295,17 @@ function useHeldKey(key: ActivityKey | null): ActivityKey | null {
 
 const NO_CITATIONS = { byKey: new Map(), list: [] };
 
+const REPLY_CARD_TOOLS = new Set(["recommendLenses", "listLenses", "showLensImages", "prepareFeedback"]);
+
+function hasReplyContent(message: AskIrisUIMessage): boolean {
+  return message.parts.some((part) => {
+    if (part.type === "text") {
+      return part.text.trim().length > 0;
+    }
+    return isToolUIPart(part) && part.state === "output-available" && REPLY_CARD_TOOLS.has(getToolName(part));
+  });
+}
+
 export default function AskIrisThread({
   messages,
   debug = false,
@@ -316,12 +327,13 @@ export default function AskIrisThread({
   const activeKey = useHeldKey(activityKey(messages, busy, debug));
   const activity = activeKey ? t(activeKey) : null;
   const latestId = messages[messages.length - 1]?.id;
-  // A reply that finished: it can be rated, and it counts toward the support card.
+  // A reply that finished with user-visible content: it can be rated, and it counts toward the support card.
   const isCompletedReply = (message: AskIrisUIMessage) =>
     message.role !== "user" &&
     Boolean(message.metadata?.turnId) &&
     !((busy || failed) && message.id === latestId) &&
-    !message.parts.some(isAwaitingUserToolPart);
+    !message.parts.some(isAwaitingUserToolPart) &&
+    hasReplyContent(message);
   const completedReplies = messages.filter(isCompletedReply);
   const support = useIrisTurnsSupport(!busy && completedReplies.length >= 2);
   const supportAfterId = completedReplies.at(-1)?.id;
@@ -335,8 +347,9 @@ export default function AskIrisThread({
         const isStreamingResponse = busy && isLatest;
         const isFailedResponse = failed && isLatest;
         const hasCatalog = citations ? usedCatalog(message) : false;
+        const hasContent = isUser ? true : hasReplyContent(message);
         const showSources = Boolean(
-          citations && !isStreamingResponse && !isFailedResponse && (citations.list.length > 0 || hasCatalog),
+          citations && hasContent && !isStreamingResponse && !isFailedResponse && (citations.list.length > 0 || hasCatalog),
         );
         const showFeedback = isCompletedReply(message);
         const modelLabel = !isUser && !isStreamingResponse && !isFailedResponse ? (message.metadata?.model ?? null) : null;

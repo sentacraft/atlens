@@ -1,7 +1,19 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { generateText } from "ai";
-import { activeAgentModel, agentCallSettings, agentModelLabel, missingAgentModelKey, getAgentModel } from "../model";
+import { generateText, streamText } from "ai";
+import { MockLanguageModelV4, simulateReadableStream } from "ai/test";
+import {
+  activeAgentModel,
+  agentCallSettings,
+  agentModelLabel,
+  getAgentModel,
+  InterruptedStreamError,
+  missingAgentModelKey,
+  withInterruptedStreamRetry,
+} from "../model";
 import { findAgentModelPreset } from "../model-presets";
+
+type LanguageModelV4StreamPart =
+  Awaited<ReturnType<MockLanguageModelV4["doStream"]>>["stream"] extends ReadableStream<infer Part> ? Part : never;
 
 // The chat route refuses a turn when the model it is about to call has no key. The
 // check has to follow AGENT_MODEL rather than name one provider: with a hardcoded
@@ -191,5 +203,131 @@ describe("image tool results", () => {
     const responseReq = requests.find(({ url }) => url.endsWith("/responses"));
     expect(responseReq?.body).toContain("data:image/webp;base64,");
     expect(responseReq?.body).not.toContain(IMAGE_URL);
+  });
+});
+
+describe("withInterruptedStreamRetry", () => {
+  const usage = {
+    inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+    outputTokens: { total: 5, text: 5, reasoning: 0 },
+  };
+
+  function streamChunks(chunks: LanguageModelV4StreamPart[]) {
+    return {
+      stream: simulateReadableStream<LanguageModelV4StreamPart>({
+        chunks: [{ type: "stream-start", warnings: [] }, ...chunks],
+      }),
+    };
+  }
+
+  it("retries once when interrupted during hidden reasoning before any visible output", async () => {
+    let calls = 0;
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        if (calls === 1) {
+          return streamChunks([
+            { type: "reasoning-start", id: "reasoning-0" },
+            { type: "reasoning-delta", id: "reasoning-0", delta: "Cut off mid-thought" },
+            { type: "reasoning-end", id: "reasoning-0" },
+            { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+          ]);
+        }
+        return streamChunks([
+          { type: "reasoning-start", id: "reasoning-0" },
+          { type: "reasoning-delta", id: "reasoning-0", delta: "Fresh thought" },
+          { type: "reasoning-end", id: "reasoning-0" },
+          { type: "text-start", id: "txt-0" },
+          { type: "text-delta", id: "txt-0", delta: "Recovered reply." },
+          { type: "text-end", id: "txt-0" },
+          { type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage },
+        ]);
+      },
+    });
+
+    const result = streamText({ model: withInterruptedStreamRetry(base), prompt: "Recommend a lens" });
+    expect(await result.text).toBe("Recovered reply.");
+    expect(await result.finishReason).toBe("stop");
+    expect(calls).toBe(2);
+  });
+
+  it("does not retry after visible text has already streamed and emits InterruptedStreamError", async () => {
+    let calls = 0;
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        return streamChunks([
+          { type: "text-start", id: "txt-0" },
+          { type: "text-delta", id: "txt-0", delta: "Half a sentence" },
+          { type: "text-end", id: "txt-0" },
+          { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+        ]);
+      },
+    });
+
+    const result = streamText({
+      model: withInterruptedStreamRetry(base),
+      prompt: "Recommend a lens",
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(calls).toBe(1);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(InterruptedStreamError);
+  });
+
+  it("stops after one retry when the retry is also interrupted", async () => {
+    let calls = 0;
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        return streamChunks([
+          { type: "reasoning-start", id: "reasoning-0" },
+          { type: "reasoning-delta", id: "reasoning-0", delta: "Still interrupted" },
+          { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+        ]);
+      },
+    });
+
+    const result = streamText({
+      model: withInterruptedStreamRetry(base),
+      prompt: "Recommend a lens",
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(calls).toBe(2);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(InterruptedStreamError);
+  });
+
+  it("does not retry or turn a user abort into an InterruptedStreamError", async () => {
+    const controller = new AbortController();
+    let calls = 0;
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        controller.abort();
+        return streamChunks([
+          { type: "reasoning-start", id: "reasoning-0" },
+          { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+        ]);
+      },
+    });
+
+    const result = streamText({
+      model: withInterruptedStreamRetry(base),
+      prompt: "Recommend a lens",
+      abortSignal: controller.signal,
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(calls).toBe(1);
+    expect(errors).toHaveLength(0);
   });
 });

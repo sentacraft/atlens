@@ -15,6 +15,7 @@ import {
   activeAgentModel,
   agentCallSettings,
   agentModelLabel,
+  InterruptedStreamError,
   missingAgentModelKey,
 } from "@/lib/ai/model";
 import { gearPrompt, languagePrompt, reviewSearchPrompt, systemPrompt } from "@/lib/ai/system-prompt";
@@ -292,7 +293,13 @@ export async function POST(req: NextRequest) {
   }
 
   const markStreamError = (error: unknown) => {
-    if (traceCollector.recordError()) {
+    const interrupted = error instanceof InterruptedStreamError;
+    if (
+      traceCollector.recordError(
+        interrupted ? "stream_interrupted" : "stream_failed",
+        interrupted ? "interrupted" : undefined,
+      )
+    ) {
       console.error("[askiris] stream error", error);
     }
   };
@@ -410,8 +417,8 @@ export async function POST(req: NextRequest) {
           recordTurnOutcome(completion);
         }
         persistTrace(completion);
-        // A failed turn stores nothing; its retry arrives as a new turn or a regenerate.
-        if (result.outcome.status === "failed" || !appDb || !userId) {
+        // A failed or interrupted turn stores nothing; its retry arrives as a new turn or a regenerate.
+        if (result.outcome.status === "failed" || completion?.status === "error" || !appDb || !userId) {
           return;
         }
         const save = appendAskIrisTurn(appDb, {

@@ -9,7 +9,7 @@ export const LEAD_TOOLS: ReadonlySet<string> = new Set(["recommendLenses", "show
 
 const INTRO_DESCRIPTION =
   "1–2 concise opening sentences shown above the cards, table, images, or questions, in the user's language: " +
-  "frame the user's need, relevant saved gear, and selection criteria. Use [Lens Name](lens:ref) for any lens named here.";
+  "frame the user's need, relevant saved gear, and selection criteria. Link named lenses as [Lens Name](lens:ref); leave camera bodies unlinked.";
 
 /** The `intro` input of a lead tool. It goes first in the schema so it streams first. */
 export function introField(required: true): z.ZodString;

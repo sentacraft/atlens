@@ -188,4 +188,44 @@ describe("the source list under a reply", () => {
     expect(screen.getAllByText("title")).toHaveLength(1);
     expect(screen.getAllByTestId("response-feedback")).toHaveLength(1);
   });
+
+  it("hides sources and feedback when a stored reply has only silent tools and reasoning", () => {
+    const emptyInterrupted: AskIrisUIMessage[] = [
+      { id: "u1", role: "user", parts: [{ type: "text", text: "Recommend a 23mm prime" }] },
+      {
+        id: "a1",
+        role: "assistant",
+        metadata: { turnId: "t1", traceId: "tr1" },
+        parts: [
+          { type: "reasoning", text: "Cut off mid-thought" } as never,
+          { type: "tool-queryLenses", toolCallId: "c1", state: "output-available", input: {}, output: {} } as never,
+          { type: "tool-lensReviews", toolCallId: "c2", state: "output-available", input: {}, output: {} } as never,
+        ],
+      },
+    ];
+
+    render(<AskIrisThread messages={emptyInterrupted} />);
+
+    expect(screen.queryByText("title")).toBeNull();
+    expect(screen.queryByTestId("response-feedback")).toBeNull();
+  });
+
+  it("keeps sources and feedback on a completed card-only reply with no trailing prose", () => {
+    const cardOnly: AskIrisUIMessage[] = [
+      { id: "u1", role: "user", parts: [{ type: "text", text: "Compare these" }] },
+      {
+        id: "a1",
+        role: "assistant",
+        metadata: { turnId: "t1", traceId: "tr1" },
+        parts: [
+          { type: "tool-listLenses", toolCallId: "c1", state: "output-available", input: { intro: "Two lenses." }, output: { lenses: [], columns: [] } } as never,
+        ],
+      },
+    ];
+
+    render(<AskIrisThread messages={cardOnly} />);
+
+    expect(screen.getByText("title")).toBeTruthy();
+    expect(screen.getByTestId("response-feedback")).toBeTruthy();
+  });
 });

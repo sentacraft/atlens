@@ -236,4 +236,49 @@ describe("AskIrisTraceCollector", () => {
     });
     expect(collector.finalizeError("another_error")).toBeUndefined();
   });
+
+  it("marks an interrupted stream as stream_interrupted instead of completed", () => {
+    const collector = new AskIrisTraceCollector(1_000);
+
+    expect(
+      collector.finalizeStream({
+        responseMessage: { id: "assistant-1", role: "assistant", parts: [] },
+        isAborted: false,
+        finishReason: "interrupted",
+      }),
+    ).toMatchObject({
+      status: "error",
+      finishReason: "interrupted",
+      errorCode: "stream_interrupted",
+    });
+  });
+
+  it("keeps recorded interrupted metadata and lets user aborts win over interrupted", () => {
+    const interrupted = new AskIrisTraceCollector(1_000);
+    interrupted.recordError("stream_interrupted", "interrupted");
+    expect(
+      interrupted.finalizeStream({
+        responseMessage: { id: "assistant-1", role: "assistant", parts: [] },
+        isAborted: false,
+      }),
+    ).toMatchObject({
+      status: "error",
+      finishReason: "interrupted",
+      errorCode: "stream_interrupted",
+    });
+
+    const aborted = new AskIrisTraceCollector(1_000);
+    aborted.recordAbort();
+    expect(
+      aborted.finalizeStream({
+        responseMessage: { id: "assistant-2", role: "assistant", parts: [] },
+        isAborted: true,
+        finishReason: "interrupted",
+      }),
+    ).toMatchObject({
+      status: "aborted",
+      finishReason: "interrupted",
+      errorCode: undefined,
+    });
+  });
 });

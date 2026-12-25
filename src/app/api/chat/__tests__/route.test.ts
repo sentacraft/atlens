@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MockLanguageModelV4 } from "ai/test";
 import { simulateReadableStream, type UIMessage } from "ai";
 import { lensRef } from "@/lib/ai/lens-ref";
+import { InterruptedStreamError, withInterruptedStreamRetry } from "@/lib/ai/model";
 import { ASKIRIS_TURN_EVENT } from "@/lib/analytics/events";
 
 const mocks = vi.hoisted(() => ({
@@ -631,6 +632,86 @@ describe("POST /api/chat trace status", () => {
       status: "error",
       errorCode: "stream_failed",
     });
+  });
+
+  it("traces an unrecoverable interrupted stream as stream_interrupted and does not persist the blank reply", async () => {
+    mocks.getAgentModel.mockReturnValue(
+      new MockLanguageModelV4({
+        doStream: {
+          stream: simulateReadableStream<LanguageModelV4StreamPart>({
+            chunks: [
+              { type: "stream-start", warnings: [] },
+              { type: "error", error: new InterruptedStreamError() },
+            ],
+          }),
+        },
+      }),
+    );
+
+    await settle(await POST(chatRequest()));
+
+    expect(mocks.writeAskIrisTrace).toHaveBeenCalledOnce();
+    expect(mocks.writeAskIrisTrace.mock.calls[0][1]).toMatchObject({
+      status: "error",
+      finishReason: "interrupted",
+      errorCode: "stream_interrupted",
+    });
+    expect(mocks.appendAskIrisTurn).not.toHaveBeenCalled();
+  });
+
+  it("recovers a mid-turn interrupted step via single-step retry without re-running earlier tools", async () => {
+    let stepCalls = 0;
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        stepCalls += 1;
+        if (stepCalls === 1) {
+          return modelStep(
+            [
+              {
+                type: "tool-call",
+                toolCallId: "call-1",
+                toolName: "queryBodies",
+                input: JSON.stringify({ names: ["X-E5"] }),
+              },
+            ],
+            "tool-calls",
+          );
+        }
+        if (stepCalls === 2) {
+          return {
+            stream: simulateReadableStream<LanguageModelV4StreamPart>({
+              chunks: [
+                { type: "stream-start", warnings: [] },
+                { type: "reasoning-start", id: "reasoning-0" },
+                { type: "reasoning-delta", id: "reasoning-0", delta: "Cut off" },
+                { type: "reasoning-end", id: "reasoning-0" },
+                { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+              ],
+            }),
+          };
+        }
+        return modelStep(
+          [
+            { type: "text-start", id: "text-1" },
+            { type: "text-delta", id: "text-1", delta: "X-E5 answer." },
+            { type: "text-end", id: "text-1" },
+          ],
+          "stop",
+        );
+      },
+    });
+    mocks.getAgentModel.mockReturnValue(withInterruptedStreamRetry(base));
+
+    await settle(await POST(chatRequest()));
+
+    expect(stepCalls).toBe(3);
+    expect(mocks.writeAskIrisTrace).toHaveBeenCalledOnce();
+    expect(mocks.writeAskIrisTrace.mock.calls[0][1]).toMatchObject({
+      status: "completed",
+      finishReason: "stop",
+      errorCode: undefined,
+    });
+    expect(mocks.appendAskIrisTurn).toHaveBeenCalledOnce();
   });
 });
 

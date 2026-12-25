@@ -3,6 +3,10 @@ import { google } from "@ai-sdk/google";
 import { openai } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { wrapLanguageModel, type LanguageModel } from "ai";
+
+type WrappedModel = Extract<Parameters<typeof wrapLanguageModel>[0]["model"], { specificationVersion: "v4" }>;
+type StreamPart =
+  Awaited<ReturnType<WrappedModel["doStream"]>>["stream"] extends ReadableStream<infer Part> ? Part : never;
 import {
   DEFAULT_AGENT_MODEL_PRESET,
   type AgentModelPreset,
@@ -104,7 +108,147 @@ function agentTemperature(choice: AgentModelChoice): number | undefined {
 // of structured image_url parts.
 const MULTI_PART_TOOL_RESULTS = { supportsMultiPartToolContent: true } as const;
 
-function inlineImageUrls(model: Parameters<typeof wrapLanguageModel>[0]["model"]): LanguageModel {
+const MAX_INTERRUPTED_STEP_RETRIES = 1;
+
+export class InterruptedStreamError extends Error {
+  constructor() {
+    super("Upstream stream interrupted");
+    this.name = "InterruptedStreamError";
+  }
+}
+
+function isVisibleStepPart(part: StreamPart): boolean {
+  switch (part.type) {
+    case "text-start":
+    case "text-delta":
+    case "text-end":
+    case "tool-input-start":
+    case "tool-input-delta":
+    case "tool-input-end":
+    case "tool-call":
+    case "tool-result":
+    case "file":
+    case "source":
+      return true;
+    default:
+      return false;
+  }
+}
+
+function remapRetryReasoningId(part: StreamPart, retryAttempt: number): StreamPart {
+  if (retryAttempt === 0) {
+    return part;
+  }
+  if (part.type === "reasoning-start" || part.type === "reasoning-delta" || part.type === "reasoning-end") {
+    return { ...part, id: `${part.id}-retry-${retryAttempt}` };
+  }
+  return part;
+}
+
+/**
+ * Retries a step once when the upstream stream drops silently with `finishReason: "interrupted"`
+ * before any user-visible output has been emitted. Unlike `streamText`'s `streamRetries`, this
+ * never buffers tool inputs so lead intros keep streaming immediately.
+ */
+export function withInterruptedStreamRetry(model: WrappedModel): LanguageModel {
+  return wrapLanguageModel({
+    model,
+    middleware: {
+      specificationVersion: "v4",
+      wrapStream: async ({ doStream, params }) => {
+        const initial = await doStream();
+        let reader = initial.stream.getReader();
+        let retries = 0;
+        let hasVisibleOutput = false;
+        const openReasoningIds = new Set<string>();
+        const openTextIds = new Set<string>();
+
+        const closeOpenParts = (controller: ReadableStreamDefaultController<StreamPart>) => {
+          for (const id of openReasoningIds) {
+            controller.enqueue({ type: "reasoning-end", id });
+          }
+          openReasoningIds.clear();
+          for (const id of openTextIds) {
+            controller.enqueue({ type: "text-end", id });
+          }
+          openTextIds.clear();
+        };
+
+        const stream = new ReadableStream<StreamPart>({
+          async pull(controller) {
+            while (true) {
+              let next: ReadableStreamReadResult<StreamPart>;
+              try {
+                next = await reader.read();
+              } catch (error) {
+                controller.error(error);
+                return;
+              }
+              if (next.done) {
+                controller.close();
+                return;
+              }
+              const part = next.value;
+              if (retries > 0 && part.type === "stream-start") {
+                continue;
+              }
+              if (part.type === "finish" && part.finishReason.unified === "interrupted") {
+                if (params.abortSignal?.aborted) {
+                  controller.enqueue(part);
+                  return;
+                }
+                if (!hasVisibleOutput && retries < MAX_INTERRUPTED_STEP_RETRIES) {
+                  closeOpenParts(controller);
+                  await reader.cancel().catch(() => {});
+                  retries += 1;
+                  try {
+                    const retryResult = await doStream();
+                    reader = retryResult.stream.getReader();
+                  } catch (error) {
+                    if (params.abortSignal?.aborted) {
+                      controller.error(error);
+                      return;
+                    }
+                    controller.enqueue({ type: "error", error });
+                    controller.close();
+                    return;
+                  }
+                  continue;
+                }
+                closeOpenParts(controller);
+                controller.enqueue({ type: "error", error: new InterruptedStreamError() });
+                controller.close();
+                return;
+              }
+              const remapped = remapRetryReasoningId(part, retries);
+              if (remapped.type === "reasoning-start") {
+                openReasoningIds.add(remapped.id);
+              } else if (remapped.type === "reasoning-end") {
+                openReasoningIds.delete(remapped.id);
+              } else if (remapped.type === "text-start") {
+                openTextIds.add(remapped.id);
+              } else if (remapped.type === "text-end") {
+                openTextIds.delete(remapped.id);
+              }
+              if (isVisibleStepPart(remapped)) {
+                hasVisibleOutput = true;
+              }
+              controller.enqueue(remapped);
+              return;
+            }
+          },
+          cancel(reason) {
+            return reader.cancel(reason);
+          },
+        });
+
+        return { ...initial, stream };
+      },
+    },
+  });
+}
+
+function inlineImageUrls(model: WrappedModel): WrappedModel {
   return wrapLanguageModel({
     model,
     middleware: {
@@ -160,7 +304,7 @@ function createProviderModel({ provider, modelId, reasoning }: AgentModelChoice)
 }
 
 export function getAgentModel(choice: AgentModelChoice): LanguageModel {
-  return inlineImageUrls(createProviderModel(choice));
+  return withInterruptedStreamRetry(inlineImageUrls(createProviderModel(choice)));
 }
 
 // Provider constructors do not throw on a missing key; the error would surface mid-stream,
