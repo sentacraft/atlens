@@ -317,4 +317,24 @@ describe("failOnInterruptedStream", () => {
 
     expect(errors).toHaveLength(0);
   });
+
+  it("ignores bare structural chunks without content on EOF so the SDK handles empty streams", async () => {
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () =>
+        streamChunks([
+          { type: "text-start", id: "txt-0" },
+        ]),
+    });
+
+    const result = streamText({
+      model: failOnInterruptedStream(base),
+      prompt: "Recommend a lens",
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).not.toBeInstanceOf(InterruptedStreamError);
+  });
 });

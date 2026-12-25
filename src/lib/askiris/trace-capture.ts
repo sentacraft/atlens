@@ -117,7 +117,9 @@ export class AskIrisTraceCollector {
   private toolErrors: AskIrisToolError[] = [];
   private aborted = false;
   private errored = false;
+  private erroredBeforeAbort = false;
   private errorCode: string | undefined;
+  private pendingErrorUsage: AskIrisTraceUsage | undefined;
   private finalized = false;
 
   constructor(
@@ -141,6 +143,7 @@ export class AskIrisTraceCollector {
         });
       }
     }
+    this.pendingErrorUsage = undefined;
     this.usage = addTraceUsage(this.usage, traceUsage(step.usage));
     this.stepCount = Math.max(this.stepCount, step.stepNumber + 1);
     this.maxContextTokens = Math.max(this.maxContextTokens, step.usage.inputTokens ?? 0);
@@ -148,6 +151,7 @@ export class AskIrisTraceCollector {
   }
 
   recordGenerationEnd(result: GenerationSnapshot & { steps?: ReadonlyArray<Pick<StepSnapshot, "usage">> }) {
+    this.pendingErrorUsage = undefined;
     this.usage = traceUsage(result.usage);
     this.stepCount = result.stepNumber + 1;
     for (const step of result.steps ?? []) {
@@ -165,12 +169,18 @@ export class AskIrisTraceCollector {
     this.aborted = true;
   }
 
-  recordError(errorCode = "stream_failed", finishReason?: string): boolean {
+  recordError(errorCode = "stream_failed", finishReason?: string, pendingUsage?: AskIrisTraceUsage): boolean {
     const firstError = !this.errored;
     this.errored = true;
+    if (!this.aborted) {
+      this.erroredBeforeAbort = true;
+    }
     this.errorCode ??= errorCode;
     if (finishReason !== undefined) {
       this.finishReason = finishReason;
+    }
+    if (pendingUsage !== undefined) {
+      this.pendingErrorUsage = pendingUsage;
     }
     return firstError;
   }
@@ -181,7 +191,17 @@ export class AskIrisTraceCollector {
     isCancelled?: true;
     finishReason?: string;
   }): AskIrisTraceCompletion | undefined {
-    const isAborted = result.isAborted || result.isCancelled === true || this.aborted;
+    // If a client disconnects right after receiving our SSE error chunk, `finalizeStream` can run
+    // before `recordStep` processes the trailing finish chunk; fold in any pending error usage.
+    if (this.pendingErrorUsage) {
+      this.usage = addTraceUsage(this.usage, this.pendingErrorUsage);
+      this.stepCount += 1;
+      this.maxContextTokens = Math.max(this.maxContextTokens, this.pendingErrorUsage.inputTokens ?? 0);
+      this.pendingErrorUsage = undefined;
+    }
+    // A late disconnect/abort after an upstream error must not downgrade the error to `aborted`
+    // (which would otherwise allow the route to persist the truncated reply).
+    const isAborted = !this.erroredBeforeAbort && (result.isAborted || result.isCancelled === true || this.aborted);
     const isInterrupted =
       this.errorCode === "stream_interrupted" ||
       result.finishReason === "interrupted" ||

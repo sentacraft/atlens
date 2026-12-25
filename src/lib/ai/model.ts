@@ -116,9 +116,29 @@ const EMPTY_STREAM_USAGE: StreamUsage = {
 };
 
 export class InterruptedStreamError extends Error {
-  constructor() {
+  readonly usage: StreamUsage | undefined;
+
+  constructor(usage?: StreamUsage) {
     super("Upstream stream interrupted");
     this.name = "InterruptedStreamError";
+    this.usage = usage;
+  }
+}
+
+function hasStepOutput(part: StreamPart): boolean {
+  switch (part.type) {
+    case "text-delta":
+    case "reasoning-delta":
+    case "tool-input-delta":
+      return part.delta.length > 0;
+    case "tool-call":
+    case "tool-result":
+    case "file":
+    case "reasoning-file":
+    case "source":
+      return true;
+    default:
+      return false;
   }
 }
 
@@ -158,11 +178,13 @@ export function failOnInterruptedStream(model: WrappedModel): LanguageModel {
               }
               if (part.type === "finish") {
                 sawFinish = true;
-                if (!sawErrorChunk && !params.abortSignal?.aborted && isUpstreamInterruptedFinish(part.finishReason)) {
+                if (!params.abortSignal?.aborted && isUpstreamInterruptedFinish(part.finishReason)) {
                   // Emit the error chunk first so the client enters its retry error state, then
                   // emit a terminal `interrupted` finish chunk so `streamText` keeps usage and
                   // stops instead of starting another step after a truncated tool call.
-                  controller.enqueue({ type: "error", error: new InterruptedStreamError() });
+                  if (!sawErrorChunk) {
+                    controller.enqueue({ type: "error", error: new InterruptedStreamError(part.usage) });
+                  }
                   controller.enqueue({
                     ...part,
                     finishReason: { unified: "interrupted", raw: part.finishReason.raw },
@@ -172,14 +194,16 @@ export function failOnInterruptedStream(model: WrappedModel): LanguageModel {
                 controller.enqueue(part);
                 return;
               }
-              if (part.type !== "stream-start" && part.type !== "response-metadata" && part.type !== "raw") {
+              if (hasStepOutput(part)) {
                 sawOutput = true;
               }
               controller.enqueue(part);
             },
             flush(controller) {
-              if (!sawFinish && !sawErrorChunk && sawOutput && !params.abortSignal?.aborted) {
-                controller.enqueue({ type: "error", error: new InterruptedStreamError() });
+              if (!sawFinish && !params.abortSignal?.aborted && (sawOutput || sawErrorChunk)) {
+                if (!sawErrorChunk) {
+                  controller.enqueue({ type: "error", error: new InterruptedStreamError() });
+                }
                 controller.enqueue({
                   type: "finish",
                   finishReason: { unified: "interrupted", raw: undefined },

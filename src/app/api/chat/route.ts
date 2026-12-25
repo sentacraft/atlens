@@ -294,10 +294,24 @@ export async function POST(req: NextRequest) {
 
   const markStreamError = (error: unknown) => {
     const interrupted = error instanceof InterruptedStreamError;
+    const pendingUsage =
+      interrupted && error.usage
+        ? {
+            inputTokens: error.usage.inputTokens.total,
+            outputTokens: error.usage.outputTokens.total,
+            cacheReadTokens: error.usage.inputTokens.cacheRead,
+            reasoningTokens: error.usage.outputTokens.reasoning,
+            totalTokens:
+              error.usage.inputTokens.total === undefined && error.usage.outputTokens.total === undefined
+                ? undefined
+                : (error.usage.inputTokens.total ?? 0) + (error.usage.outputTokens.total ?? 0),
+          }
+        : undefined;
     if (
       traceCollector.recordError(
         interrupted ? "stream_interrupted" : "stream_failed",
         interrupted ? "interrupted" : undefined,
+        pendingUsage,
       )
     ) {
       console.error("[askiris] stream error", error);

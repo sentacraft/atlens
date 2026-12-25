@@ -280,5 +280,30 @@ describe("AskIrisTraceCollector", () => {
       finishReason: "interrupted",
       errorCode: undefined,
     });
+
+    const lateAbort = new AskIrisTraceCollector(1_000);
+    lateAbort.recordStep({
+      usage: usage({ inputTokens: 10, outputTokens: 5, totalTokens: 15 }),
+      stepNumber: 0,
+      finishReason: "tool-calls",
+      content: [],
+    });
+    lateAbort.recordError("stream_interrupted", "interrupted", { inputTokens: 10, outputTokens: 5, totalTokens: 15 });
+    lateAbort.recordAbort();
+    expect(
+      lateAbort.finalizeStream({
+        responseMessage: { id: "assistant-3", role: "assistant", parts: [] },
+        isAborted: true,
+        isCancelled: true,
+      }),
+    ).toMatchObject({
+      status: "error",
+      finishReason: "interrupted",
+      errorCode: "stream_interrupted",
+      stepCount: 2,
+      inputTokens: 20,
+      outputTokens: 10,
+      totalTokens: 30,
+    });
   });
 });
