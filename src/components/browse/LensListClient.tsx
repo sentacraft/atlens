@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef, useLayoutEffect } from "react";
+import { Suspense, useCallback, useState, useMemo, useRef, useLayoutEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -40,6 +40,16 @@ interface LensListClientProps {
   lenses: Lens[];
 }
 
+// Isolating useSearchParams behind a zero-UI Suspense boundary lets the static prerender emit
+// the default lens grid instead of bailing out to a skeleton until client JS hydrates.
+function BrowseSearchParamsSync({ onSync }: { onSync: (search: string) => void }) {
+  const search = useSearchParams().toString();
+  useLayoutEffect(() => {
+    onSync(search);
+  }, [search, onSync]);
+  return null;
+}
+
 /** The filters, result count and card grid of the browse page; its page supplies the section tabs around it. */
 export default function LensListClient({ lenses }: LensListClientProps) {
   const t = useTranslations("LensList");
@@ -49,8 +59,11 @@ export default function LensListClient({ lenses }: LensListClientProps) {
   const hookAttr = useUiHookAttr();
   const mount = useEffectiveMount();
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+  const [urlState, setUrlState] = useState<{ search: string; synced: boolean }>({ search: "", synced: false });
+  const handleSearchSync = useCallback((search: string) => {
+    setUrlState((current) => (current.synced && current.search === search ? current : { search, synced: true }));
+  }, []);
+  const filters = useMemo(() => parseFilters(new URLSearchParams(urlState.search)), [urlState.search]);
   const [searchOpen, setSearchOpen] = useState(false);
   const { compareIds, toggle } = useCompare();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -87,9 +100,17 @@ export default function LensListClient({ lenses }: LensListClientProps) {
     setFilters(defaultFilters);
   }
 
-  const shownRef = useRef(displayed);
+  const shownRef = useRef<Lens[] | null>(null);
   useLayoutEffect(() => {
-    // Only a new filter or sort fades the grid; the list that first mounts, and a strict-mode replay of it, does not.
+    // Only a new filter or sort fades the grid; the list that first mounts (including after the
+    // initial URL sync) and a strict-mode replay of it do not.
+    if (!urlState.synced) {
+      return;
+    }
+    if (shownRef.current === null) {
+      shownRef.current = displayed;
+      return;
+    }
     if (shownRef.current === displayed) {
       return;
     }
@@ -105,10 +126,13 @@ export default function LensListClient({ lenses }: LensListClientProps) {
       duration: 300,
       easing: "ease-out",
     });
-  }, [displayed]);
+  }, [displayed, urlState.synced]);
 
   return (
     <>
+      <Suspense fallback={null}>
+        <BrowseSearchParamsSync onSync={handleSearchSync} />
+      </Suspense>
       <div className="pt-4">
         <LensFilters
           filters={filters}
@@ -117,6 +141,7 @@ export default function LensListClient({ lenses }: LensListClientProps) {
           onFiltersChange={setFilters}
           activeFilterCount={activeFilterCount}
           onReset={clearAllFilters}
+          telemetryReady={urlState.synced}
           assistSlot={displayed.length > 0 && <BrowseIrisPrompt />}
           searchSlot={
             <>
