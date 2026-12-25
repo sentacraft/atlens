@@ -28,6 +28,7 @@ interface Props {
   onFiltersChange: (filters: FilterState) => void;
   activeFilterCount: number;
   onReset: () => void;
+  telemetryReady?: boolean;
   searchSlot?: ReactNode;
   /** Sits at the end of the more-filters row on desktop, or below the filter groups on mobile. */
   assistSlot: ReactNode;
@@ -40,6 +41,7 @@ export default function LensFilters({
   onFiltersChange,
   activeFilterCount,
   onReset,
+  telemetryReady = true,
   searchSlot,
   assistSlot,
 }: Props) {
@@ -50,7 +52,7 @@ export default function LensFilters({
   const [customWeightFor, setCustomWeightFor] = useState<number | null | undefined>(undefined);
   const secondaryId = useId();
 
-  useFiltersTelemetry(filters);
+  useFiltersTelemetry(filters, telemetryReady);
 
   function updateFilters<K extends keyof FilterState>(key: K, value: FilterState[K]) {
     onFiltersChange({ ...filters, [key]: value });

@@ -1,16 +1,147 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Drawer } from "@base-ui/react/drawer";
-import AskIrisChat from "@/components/askiris/AskIrisChat";
+import { X } from "lucide-react";
+import AiTag from "@/components/iris/AiTag";
 import type { IrisPanelRequest } from "@/context/IrisPanelProvider";
 import { useCurrentPagePath } from "@/hooks/useCurrentPagePath";
 import { IRIS_PANEL_WIDTH, Z } from "@/config/ui";
+import { ICON_CLOSE_BTN_CLS, SKELETON_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { askIrisChatDataQuery } from "@/lib/askiris/chat-data";
 import { cn } from "@/lib/utils";
+
+// Keep the shell (Drawer, Back/route close, slide transition) static while splitting the heavy
+// AskIrisChat bundle (AI SDK, markdown pipeline, history UI) into a lazy chunk.
+const loadAskIrisChat = () => import("@/components/askiris/AskIrisChat");
+
+function PanelPlaceholderTopBar({ layout, onClose }: { layout: "side" | "sheet"; onClose: () => void }) {
+  const t = useTranslations("AskIris");
+  return (
+    <div className="flex h-12 shrink-0 items-center justify-between">
+      <div className="flex items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-900">
+          Iris
+          <AiTag />
+        </span>
+        <span className={cn(SKELETON_CLS, "h-7 w-20 rounded-full")} />
+      </div>
+      {/* Always show close on side panels and on tablet sheets (640-1023px) where TabBar is hidden. */}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={t("closePanel")}
+        className={cn(ICON_CLOSE_BTN_CLS, "h-8 w-8", layout === "sheet" && "hidden sm:inline-flex")}
+      >
+        <X className="size-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+/** Matches AskIrisEmptyState geometry while the chat chunk or catalog data loads. */
+function IrisPanelSkeleton({ layout, onClose }: { layout: "side" | "sheet"; onClose: () => void }) {
+  const t = useTranslations("AskIris");
+  return (
+    <div role="status" aria-label={t("loadingConversation")} className="flex h-full w-full flex-col px-4">
+      <PanelPlaceholderTopBar layout={layout} onClose={onClose} />
+      <div
+        aria-hidden="true"
+        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 pb-6 text-center"
+      >
+        <div className={cn(SKELETON_CLS, layout === "sheet" ? "size-16 rounded-full" : "size-18 rounded-full")} />
+        <div className="flex flex-col items-center gap-2">
+          <div className={cn(SKELETON_CLS, "h-6 w-36 rounded-md")} />
+          <div className={cn(SKELETON_CLS, "h-4 w-56 rounded-md")} />
+        </div>
+        <div className={cn(SKELETON_CLS, "h-12 w-full max-w-2xl rounded-3xl")} />
+        <div className="flex flex-col items-center gap-2.5">
+          <div className="flex flex-wrap justify-center gap-2.5">
+            <div className={cn(SKELETON_CLS, "h-9 w-22 rounded-full")} />
+            <div className={cn(SKELETON_CLS, "h-9 w-20 rounded-full")} />
+            <div className={cn(SKELETON_CLS, "h-9 w-16 rounded-full")} />
+          </div>
+          <div className="flex flex-col items-center gap-2.5">
+            <div className={cn(SKELETON_CLS, "h-9 w-56 rounded-full")} />
+            <div className={cn(SKELETON_CLS, "h-9 w-64 rounded-full")} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PanelErrorState({
+  layout,
+  onClose,
+  onRetry,
+}: {
+  layout: "side" | "sheet";
+  onClose: () => void;
+  onRetry: () => void;
+}) {
+  const t = useTranslations("AskIris");
+  return (
+    <div className="flex h-full w-full flex-col px-4">
+      <PanelPlaceholderTopBar layout={layout} onClose={onClose} />
+      <div className="flex flex-1 flex-col items-center justify-center px-4 text-center text-sm text-zinc-500">
+        <p>
+          {t.rich("errorRetry", {
+            retry: (chunks) => (
+              <button
+                type="button"
+                onClick={onRetry}
+                className={cn(TEXT_LINK_CLS, "cursor-pointer font-medium text-zinc-800")}
+              >
+                {chunks}
+              </button>
+            ),
+          })}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+class IrisChatErrorBoundary extends Component<
+  { onError: () => void; fallback: ReactNode; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/** Runs its effect only once its Suspense sibling has resolved and committed. */
+function ChatLoadedSignal({ onLoaded }: { onLoaded: () => void }) {
+  useEffect(() => {
+    onLoaded();
+  }, [onLoaded]);
+  return null;
+}
 
 /**
  * Ask Iris beside the page: a side panel below the nav on wide screens, which the page makes
@@ -29,7 +160,6 @@ export default function IrisPanel({
   request: IrisPanelRequest | null;
   onClose: () => void;
 }) {
-  const t = useTranslations("AskIris");
   const locale = useLocale();
   const data = useQuery(askIrisChatDataQuery(locale));
   const pagePath = useCurrentPagePath();
@@ -38,17 +168,64 @@ export default function IrisPanel({
   const expanded = layout === "sheet" || side.expanded;
   const openCount = useOpenCount(shown);
 
-  const chat = data.data ? (
-    <AskIrisChat
-      shell={{ variant: "panel", layout, openCount, pagePath, request, onClose, expanded, onExpandedChange: side.setExpanded }}
-      linkTargets={data.data.linkTargets}
-      lenses={data.data.lenses}
-    />
-  ) : (
-    <p className="grid flex-1 place-items-center text-sm text-zinc-500">
-      {data.isError ? t("errorUnavailable") : t("loadingConversation")}
-    </p>
-  );
+  // Lazy wrapper is held in state so retrying after a chunk error replaces React's cached rejection.
+  const [LazyAskIrisChat, setLazyAskIrisChat] = useState(() => lazy(loadAskIrisChat));
+  const [retryKey, setRetryKey] = useState(0);
+  const [chunkFailed, setChunkFailed] = useState(false);
+  const [chatLoaded, setChatLoaded] = useState(false);
+
+  const handleChatLoaded = useCallback(() => setChatLoaded(true), []);
+  const handleChunkError = useCallback(() => setChunkFailed(true), []);
+
+  const retryLoad = useCallback(() => {
+    setChunkFailed(false);
+    setLazyAskIrisChat(() => lazy(loadAskIrisChat));
+    setRetryKey((key) => key + 1);
+    if (data.isError) {
+      void data.refetch();
+    }
+  }, [data]);
+
+  // If a previous chunk load failed, reopening the panel automatically retries instead of staying stuck.
+  const prevShown = useRef(shown);
+  useEffect(() => {
+    const reopened = !prevShown.current && shown;
+    prevShown.current = shown;
+    if (reopened && chunkFailed) {
+      retryLoad();
+    }
+  }, [shown, chunkFailed, retryLoad]);
+
+  // Do not mount the chat for the first time while hidden (closing mid-load cancels the unstarted
+  // request instead of emitting askiris_view or sending /api/chat behind the user's back). Once
+  // loaded while visible, keep it mounted so an active reply survives closing.
+  const mountChat = shown || chatLoaded;
+
+  let chat: ReactNode = null;
+  if (mountChat) {
+    if (data.isError) {
+      chat = <PanelErrorState layout={layout} onClose={onClose} onRetry={retryLoad} />;
+    } else if (!data.data) {
+      chat = <IrisPanelSkeleton layout={layout} onClose={onClose} />;
+    } else {
+      chat = (
+        <IrisChatErrorBoundary
+          key={retryKey}
+          onError={handleChunkError}
+          fallback={<PanelErrorState layout={layout} onClose={onClose} onRetry={retryLoad} />}
+        >
+          <Suspense fallback={<IrisPanelSkeleton layout={layout} onClose={onClose} />}>
+            <LazyAskIrisChat
+              shell={{ variant: "panel", layout, openCount, pagePath, request, onClose, expanded, onExpandedChange: side.setExpanded }}
+              linkTargets={data.data.linkTargets}
+              lenses={data.data.lenses}
+            />
+            <ChatLoadedSignal onLoaded={handleChatLoaded} />
+          </Suspense>
+        </IrisChatErrorBoundary>
+      );
+    }
+  }
 
   if (layout === "side") {
     return (

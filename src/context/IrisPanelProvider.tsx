@@ -57,8 +57,25 @@ export function IrisPanelProvider({ children }: { children: ReactNode }) {
       const id = window.requestIdleCallback(prefetch, { timeout: 5000 });
       return () => window.cancelIdleCallback(id);
     }
-    const id = window.setTimeout(prefetch, 2000);
-    return () => window.clearTimeout(id);
+    let timerId: number | undefined;
+    const schedule = () => {
+      timerId = window.setTimeout(prefetch, 2000);
+    };
+    if (document.readyState === "complete") {
+      schedule();
+      return () => {
+        if (timerId !== undefined) {
+          window.clearTimeout(timerId);
+        }
+      };
+    }
+    window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+    };
   }, [queryClient, locale, onAskIrisPage]);
 
   const routeRef = useRef({ wide, onAskIrisPage, router });

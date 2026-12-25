@@ -66,4 +66,21 @@ describe("useFiltersTelemetry", () => {
 
     expect(track).not.toHaveBeenCalled();
   });
+
+  it("treats the first ready filter state as baseline instead of logging a phantom filter_apply", () => {
+    const { rerender } = renderHook(
+      ({ filters, ready }) => useFiltersTelemetry(filters, ready),
+      { initialProps: { filters: defaultFilters, ready: false }, wrapper: StrictMode },
+    );
+
+    rerender({ filters: { ...defaultFilters, brands: ["fujifilm"] }, ready: true });
+    act(() => vi.advanceTimersByTime(1500));
+    expect(track).not.toHaveBeenCalled();
+
+    rerender({ filters: { ...defaultFilters, brands: ["fujifilm", "sigma"] }, ready: true });
+    act(() => vi.advanceTimersByTime(1000));
+    expect(track).toHaveBeenCalledExactlyOnceWith("filter_apply", {
+      filters_json: '{"brands":["fujifilm","sigma"]}',
+    });
+  });
 });

@@ -15,7 +15,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push }),
 }));
 vi.mock("@/hooks/useViewport", () => ({ useBreakpoint: () => env.wide }));
-vi.mock("next-intl", () => ({ useLocale: () => "en" }));
+vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 vi.mock("@/lib/analytics/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/components/iris-panel/IrisPanel", () => ({
   default: ({
@@ -82,18 +82,19 @@ function renderProvider() {
 }
 
 describe("IrisPanelProvider", () => {
-  it("reopens the panel on the conversation a sign-in left the page from, once", () => {
+  it("reopens the panel on the conversation a sign-in left the page from, once", async () => {
     // Google sign-in leaves the page and comes back to it fresh; the panel's state was only in memory.
     window.history.replaceState(null, "", "/lenses/x/browse?mount=x&iris=conv-1");
     renderProvider();
 
-    expect(screen.getByTestId("panel")).toHaveAttribute("data-shown", "true");
-    expect(screen.getByTestId("panel")).toHaveTextContent("conv-1");
+    const panel = await screen.findByTestId("panel");
+    expect(panel).toHaveAttribute("data-shown", "true");
+    expect(panel).toHaveTextContent("conv-1");
     expect(window.location.search).toBe("?mount=x");
     expect(track).toHaveBeenLastCalledWith("askiris_open", { entry: "sign_in", surface: "panel", pool: undefined });
   });
 
-  it("opens the side panel on a wide screen, makes room for it, and sends the question there", () => {
+  it("opens the side panel on a wide screen, makes room for it, and sends the question there", async () => {
     render(
       <IrisPanelProvider>
         <Ask />
@@ -101,50 +102,53 @@ describe("IrisPanelProvider", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "ask" }));
 
-    expect(screen.getByTestId("panel")).toHaveAttribute("data-shown", "true");
-    expect(screen.getByTestId("panel")).toHaveTextContent("Which 23mm?");
+    const panel = await screen.findByTestId("panel");
+    expect(panel).toHaveAttribute("data-shown", "true");
+    expect(panel).toHaveTextContent("Which 23mm?");
     expect(document.documentElement.style.getPropertyValue("--iris-panel-width")).toBe("400px");
     expect(push).not.toHaveBeenCalled();
     expect(track).toHaveBeenLastCalledWith("askiris_open", { entry: "alternatives", surface: "panel", pool: undefined });
   });
 
-  it("opens a bottom sheet on a narrow screen, without making room beside the page", () => {
+  it("opens a bottom sheet on a narrow screen, without making room beside the page", async () => {
     env.wide = false;
     renderProvider();
     fireEvent.click(screen.getByRole("button", { name: "ask" }));
 
-    expect(screen.getByTestId("panel")).toHaveAttribute("data-layout", "sheet");
-    expect(screen.getByTestId("panel")).toHaveAttribute("data-shown", "true");
-    expect(screen.getByTestId("panel")).toHaveTextContent("Which 23mm?");
+    const panel = await screen.findByTestId("panel");
+    expect(panel).toHaveAttribute("data-layout", "sheet");
+    expect(panel).toHaveAttribute("data-shown", "true");
+    expect(panel).toHaveTextContent("Which 23mm?");
     expect(document.documentElement.style.getPropertyValue("--iris-panel-width")).toBe("0px");
     expect(push).not.toHaveBeenCalled();
     expect(track).toHaveBeenLastCalledWith("askiris_open", { entry: "alternatives", surface: "sheet", pool: undefined });
   });
 
-  it("opens the sheet from the nav on a narrow screen, as on a wide one", () => {
+  it("opens the sheet from the nav on a narrow screen, as on a wide one", async () => {
     env.wide = false;
     renderProvider();
     fireEvent.click(screen.getByRole("button", { name: "nav" }));
 
     expect(push).not.toHaveBeenCalled();
-    expect(screen.getByTestId("panel")).toHaveAttribute("data-shown", "true");
+    expect(await screen.findByTestId("panel")).toHaveAttribute("data-shown", "true");
     expect(screen.getByTestId("shown")).toHaveTextContent("true");
     expect(track).toHaveBeenLastCalledWith("askiris_open", { entry: "nav", surface: "sheet", pool: undefined });
   });
 
-  it("hands the panel a new opening each time the nav opens it, so the chat starts fresh", () => {
+  it("hands the panel a new opening each time the nav opens it, so the chat starts fresh", async () => {
     renderProvider();
     fireEvent.click(screen.getByRole("button", { name: "nav" }));
-    expect(screen.getByTestId("panel")).toHaveAttribute("data-request", "1:open");
+    expect(await screen.findByTestId("panel")).toHaveAttribute("data-request", "1:open");
 
     fireEvent.click(screen.getByRole("button", { name: "close" }));
     fireEvent.click(screen.getByRole("button", { name: "nav" }));
     expect(screen.getByTestId("panel")).toHaveAttribute("data-request", "2:open");
   });
 
-  it("closes the panel and reports Iris hidden", () => {
+  it("closes the panel and reports Iris hidden", async () => {
     renderProvider();
     fireEvent.click(screen.getByRole("button", { name: "nav" }));
+    await screen.findByTestId("panel");
     fireEvent.click(screen.getByRole("button", { name: "close" }));
 
     expect(screen.getByTestId("panel")).toHaveAttribute("data-shown", "false");
