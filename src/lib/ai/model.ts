@@ -110,8 +110,6 @@ function agentTemperature(choice: AgentModelChoice): number | undefined {
 // of structured image_url parts.
 const MULTI_PART_TOOL_RESULTS = { supportsMultiPartToolContent: true } as const;
 
-const MAX_INTERRUPTED_STEP_RETRIES = 1;
-
 const EMPTY_STREAM_USAGE: StreamUsage = {
   inputTokens: { total: undefined, noCache: undefined, cacheRead: undefined, cacheWrite: undefined },
   outputTokens: { total: undefined, text: undefined, reasoning: undefined },
@@ -121,57 +119,6 @@ export class InterruptedStreamError extends Error {
   constructor() {
     super("Upstream stream interrupted");
     this.name = "InterruptedStreamError";
-  }
-}
-
-function addOptionalCount(a: number | undefined, b: number | undefined): number | undefined {
-  return a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0);
-}
-
-function addStreamUsage(a: StreamUsage | undefined, b: StreamUsage | undefined): StreamUsage {
-  if (!a) {
-    return b ?? EMPTY_STREAM_USAGE;
-  }
-  if (!b) {
-    return a;
-  }
-  return {
-    inputTokens: {
-      total: addOptionalCount(a.inputTokens.total, b.inputTokens.total),
-      noCache: addOptionalCount(a.inputTokens.noCache, b.inputTokens.noCache),
-      cacheRead: addOptionalCount(a.inputTokens.cacheRead, b.inputTokens.cacheRead),
-      cacheWrite: addOptionalCount(a.inputTokens.cacheWrite, b.inputTokens.cacheWrite),
-    },
-    outputTokens: {
-      total: addOptionalCount(a.outputTokens.total, b.outputTokens.total),
-      text: addOptionalCount(a.outputTokens.text, b.outputTokens.text),
-      reasoning: addOptionalCount(a.outputTokens.reasoning, b.outputTokens.reasoning),
-    },
-  };
-}
-
-function isReasoningPart(part: StreamPart): boolean {
-  return part.type === "reasoning-start" || part.type === "reasoning-delta" || part.type === "reasoning-end";
-}
-
-function isVisibleStepPart(part: StreamPart): boolean {
-  switch (part.type) {
-    case "text-start":
-    case "text-delta":
-    case "text-end":
-    case "tool-input-start":
-    case "tool-input-delta":
-    case "tool-input-end":
-    case "tool-call":
-    case "tool-result":
-    case "tool-approval-request":
-    case "reasoning-file":
-    case "file":
-    case "source":
-    case "custom":
-      return true;
-    default:
-      return false;
   }
 }
 
@@ -186,198 +133,64 @@ function isUpstreamInterruptedFinish(finishReason: StreamFinishReason): boolean 
 }
 
 /**
- * Retries a step once when the upstream stream drops silently or ends with an upstream
- * interruption (`interrupted`, `aborted`, or finish-only `error`) before any user-visible output
- * has been emitted. Buffers only hidden reasoning while a retry is still possible so failed
- * thoughts never leak into saved messages or subsequent provider requests, and never buffers tool
- * inputs so lead intros keep streaming immediately.
+ * Turns silent upstream interruptions (premature EOF or DeepSeek `aborted` /
+ * `insufficient_system_resource` finishes without an error chunk) into an explicit stream error
+ * so the client surfaces Retry and the route skips saving a blank or truncated reply.
  */
-export function withInterruptedStreamRetry(model: WrappedModel): LanguageModel {
+export function failOnInterruptedStream(model: WrappedModel): LanguageModel {
   return wrapLanguageModel({
     model,
     middleware: {
       specificationVersion: "v4",
       wrapStream: async ({ doStream, params }) => {
-        const initial = await doStream();
-        let reader = initial.stream.getReader();
-        let retries = 0;
-        let hasVisibleOutput = false;
+        const result = await doStream();
         let sawErrorChunk = false;
         let sawFinish = false;
-        let cancelled = false;
-        let bufferedReasoning: StreamPart[] = [];
-        let discardedUsage: StreamUsage | undefined;
-        const openReasoningIds = new Set<string>();
-        const openTextIds = new Set<string>();
+        let sawOutput = false;
 
-        const isStopped = () => cancelled || params.abortSignal?.aborted === true;
-
-        const enqueueTracked = (
-          controller: ReadableStreamDefaultController<StreamPart>,
-          part: StreamPart,
-        ) => {
-          if (part.type === "reasoning-start") {
-            openReasoningIds.add(part.id);
-          } else if (part.type === "reasoning-end") {
-            openReasoningIds.delete(part.id);
-          } else if (part.type === "text-start") {
-            openTextIds.add(part.id);
-          } else if (part.type === "text-end") {
-            openTextIds.delete(part.id);
-          }
-          controller.enqueue(part);
-        };
-
-        const flushBufferedReasoning = (
-          controller: ReadableStreamDefaultController<StreamPart>,
-        ) => {
-          for (const part of bufferedReasoning) {
-            enqueueTracked(controller, part);
-          }
-          bufferedReasoning = [];
-        };
-
-        const closeOpenParts = (controller: ReadableStreamDefaultController<StreamPart>) => {
-          for (const id of openReasoningIds) {
-            controller.enqueue({ type: "reasoning-end", id });
-          }
-          openReasoningIds.clear();
-          for (const id of openTextIds) {
-            controller.enqueue({ type: "text-end", id });
-          }
-          openTextIds.clear();
-        };
-
-        const failInterrupted = (
-          controller: ReadableStreamDefaultController<StreamPart>,
-          usage: StreamUsage | undefined,
-          rawFinishReason: string | undefined,
-        ) => {
-          bufferedReasoning = [];
-          closeOpenParts(controller);
-          // Emit the error chunk first so the client enters its retry error state, then emit a
-          // terminal `interrupted` finish chunk so `streamText` preserves usage and stops instead
-          // of starting another step after a truncated tool call.
-          controller.enqueue({ type: "error", error: new InterruptedStreamError() });
-          controller.enqueue({
-            type: "finish",
-            finishReason: { unified: "interrupted", raw: rawFinishReason },
-            usage: addStreamUsage(discardedUsage, usage),
-          });
-          controller.close();
-        };
-
-        const attemptRetry = async (
-          controller: ReadableStreamDefaultController<StreamPart>,
-          usage: StreamUsage | undefined,
-        ): Promise<boolean> => {
-          discardedUsage = addStreamUsage(discardedUsage, usage);
-          bufferedReasoning = [];
-          closeOpenParts(controller);
-          await reader.cancel().catch(() => {});
-          if (isStopped()) {
-            controller.close();
-            return false;
-          }
-          retries += 1;
-          try {
-            const retryResult = await doStream();
-            if (isStopped()) {
-              await retryResult.stream.cancel().catch(() => {});
-              controller.close();
-              return false;
-            }
-            reader = retryResult.stream.getReader();
-            return true;
-          } catch (error) {
-            if (isStopped()) {
-              controller.error(error);
-              return false;
-            }
-            controller.enqueue({ type: "error", error });
-            controller.close();
-            return false;
-          }
-        };
-
-        const stream = new ReadableStream<StreamPart>({
-          async pull(controller) {
-            while (true) {
-              let next: ReadableStreamReadResult<StreamPart>;
-              try {
-                next = await reader.read();
-              } catch (error) {
-                controller.error(error);
-                return;
-              }
-              if (next.done) {
-                if (!sawFinish && !sawErrorChunk && !isStopped() && (bufferedReasoning.length > 0 || hasVisibleOutput)) {
-                  if (!hasVisibleOutput && retries < MAX_INTERRUPTED_STEP_RETRIES) {
-                    if (await attemptRetry(controller, undefined)) {
-                      continue;
-                    }
-                    return;
-                  }
-                  failInterrupted(controller, undefined, undefined);
-                  return;
-                }
-                flushBufferedReasoning(controller);
-                controller.close();
-                return;
-              }
-              const part = next.value;
-              if (retries > 0 && part.type === "stream-start") {
-                continue;
-              }
+        const stream = result.stream.pipeThrough(
+          new TransformStream<StreamPart, StreamPart>({
+            transform(part, controller) {
               if (part.type === "error") {
                 sawErrorChunk = true;
-                flushBufferedReasoning(controller);
                 controller.enqueue(part);
                 return;
               }
               if (part.type === "finish") {
                 sawFinish = true;
-                if (!sawErrorChunk && isUpstreamInterruptedFinish(part.finishReason)) {
-                  if (isStopped()) {
-                    flushBufferedReasoning(controller);
-                    controller.enqueue({ ...part, usage: addStreamUsage(discardedUsage, part.usage) });
-                    return;
-                  }
-                  if (!hasVisibleOutput && retries < MAX_INTERRUPTED_STEP_RETRIES) {
-                    sawFinish = false;
-                    if (await attemptRetry(controller, part.usage)) {
-                      continue;
-                    }
-                    return;
-                  }
-                  failInterrupted(controller, part.usage, part.finishReason.raw);
+                if (!sawErrorChunk && !params.abortSignal?.aborted && isUpstreamInterruptedFinish(part.finishReason)) {
+                  // Emit the error chunk first so the client enters its retry error state, then
+                  // emit a terminal `interrupted` finish chunk so `streamText` keeps usage and
+                  // stops instead of starting another step after a truncated tool call.
+                  controller.enqueue({ type: "error", error: new InterruptedStreamError() });
+                  controller.enqueue({
+                    ...part,
+                    finishReason: { unified: "interrupted", raw: part.finishReason.raw },
+                  });
                   return;
                 }
-                flushBufferedReasoning(controller);
-                controller.enqueue(
-                  discardedUsage ? { ...part, usage: addStreamUsage(discardedUsage, part.usage) } : part,
-                );
+                controller.enqueue(part);
                 return;
               }
-              if (isReasoningPart(part) && !hasVisibleOutput && !sawErrorChunk && retries < MAX_INTERRUPTED_STEP_RETRIES) {
-                bufferedReasoning.push(part);
-                continue;
+              if (part.type !== "stream-start" && part.type !== "response-metadata" && part.type !== "raw") {
+                sawOutput = true;
               }
-              if (isVisibleStepPart(part)) {
-                hasVisibleOutput = true;
-                flushBufferedReasoning(controller);
+              controller.enqueue(part);
+            },
+            flush(controller) {
+              if (!sawFinish && !sawErrorChunk && sawOutput && !params.abortSignal?.aborted) {
+                controller.enqueue({ type: "error", error: new InterruptedStreamError() });
+                controller.enqueue({
+                  type: "finish",
+                  finishReason: { unified: "interrupted", raw: undefined },
+                  usage: EMPTY_STREAM_USAGE,
+                });
               }
-              enqueueTracked(controller, part);
-              return;
-            }
-          },
-          cancel(reason) {
-            cancelled = true;
-            return reader.cancel(reason);
-          },
-        });
+            },
+          }),
+        );
 
-        return { ...initial, stream };
+        return { ...result, stream };
       },
     },
   });
@@ -439,7 +252,7 @@ function createProviderModel({ provider, modelId, reasoning }: AgentModelChoice)
 }
 
 export function getAgentModel(choice: AgentModelChoice): LanguageModel {
-  return withInterruptedStreamRetry(inlineImageUrls(createProviderModel(choice)));
+  return failOnInterruptedStream(inlineImageUrls(createProviderModel(choice)));
 }
 
 // Provider constructors do not throw on a missing key; the error would surface mid-stream,
