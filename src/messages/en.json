@@ -1045,7 +1045,6 @@
     "supportIntegrity": "Affiliate links never affect rankings or price data. The code is open source if you want to check how it works. If you run into a broken link, a wrong model match, or a store issue, please <feedback>tell me</feedback> so I can fix it.",
     "supportDirectTitle": "Support Atlens directly",
     "supportersTitle": "Supporters",
-    "supportersCount": "{count, plural, one {# supporter} other {# supporters}}",
     "supportersSubtitle": "Thanks to everyone helping keep Atlens free, open source, and ad-free.",
     "supportersUnlisted": "And <strong>{count, plural, one {# other} other {# others}}</strong> not listed by name.",
     "supportersColdStart": "Thanks to the <strong>{count, plural, one {# person} other {# people}}</strong> who {count, plural, one {has} other {have}} already supported Atlens. Supported before?",

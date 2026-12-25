@@ -424,18 +424,8 @@ export default async function AboutContent() {
         </div>
       </Section>
 
-      <section id="supporters" className="flex flex-col gap-3.5 scroll-mt-[calc(var(--nav-height)+4.5rem)]">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-baseline gap-2.5">
-            <h2 className="text-base font-semibold text-zinc-900">{t("supportersTitle")}</h2>
-            {supporterCredits.totalCount > 0 && (
-              <span className="font-mono text-xs text-zinc-500">
-                {t("supportersCount", { count: supporterCredits.totalCount })}
-              </span>
-            )}
-          </div>
-          <p className="text-sm leading-relaxed text-zinc-500">{t("supportersSubtitle")}</p>
-        </div>
+      <Section id="supporters" title={t("supportersTitle")}>
+        <p className="text-sm leading-relaxed text-zinc-500">{t("supportersSubtitle")}</p>
 
         {supporterCredits.hasPublicNames && (
           <ul className="flex flex-wrap gap-2">
@@ -474,7 +464,7 @@ export default async function AboutContent() {
             }
           />
         </div>
-      </section>
+      </Section>
 
       <Section id="ack" title={t("ackTitle")}>
         <p className="text-sm text-zinc-600 leading-relaxed">

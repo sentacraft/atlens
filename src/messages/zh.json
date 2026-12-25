@@ -1045,7 +1045,6 @@
     "supportIntegrity": "联盟合作不会影响排序和价格展示。Atlens 的代码是开源的，随时可以查看具体实现。如果遇到链接失效、型号对应错误或其他问题，欢迎<feedback>告诉我</feedback>，我会尽快处理。",
     "supportDirectTitle": "直接支持 Atlens",
     "supportersTitle": "支持者致谢",
-    "supportersCount": "{count} 位支持者",
     "supportersSubtitle": "谢谢每一位支持者，让 Atlens 继续保持免费、开源、无广告。",
     "supportersUnlisted": "以及另外 <strong>{count} 位</strong>未留名的支持者。",
     "supportersColdStart": "感谢已经支持过 Atlens 的 <strong>{count} 位</strong>支持者。之前支持过？",
