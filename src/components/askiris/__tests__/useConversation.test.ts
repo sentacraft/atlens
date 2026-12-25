@@ -307,6 +307,16 @@ describe("useTurnSync", () => {
     expect(client.fetchConversationMessages).toHaveBeenCalledWith(result.current.conversationId);
   });
 
+  it("does not overwrite client messages with server history when the turn failed", () => {
+    const { rerender, turn } = setupWithTurns();
+
+    rerender({ ...turn, busy: true, historyChanged: true });
+    rerender({ ...turn, busy: false, historyChanged: true, turnFailed: true });
+
+    expect(client.fetchConversationMessages).not.toHaveBeenCalled();
+    expect(turn.setMessages).not.toHaveBeenCalled();
+  });
+
   it("does not reload after a turn on an unchanged history", () => {
     const { rerender, turn } = setupWithTurns();
 

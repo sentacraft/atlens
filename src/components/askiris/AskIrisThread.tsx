@@ -295,14 +295,35 @@ function useHeldKey(key: ActivityKey | null): ActivityKey | null {
 
 const NO_CITATIONS = { byKey: new Map(), list: [] };
 
-const REPLY_CARD_TOOLS = new Set(["recommendLenses", "listLenses", "showLensImages", "prepareFeedback"]);
+function hasVisibleCardTool(part: ToolUIPart | DynamicToolUIPart): boolean {
+  if (part.state !== "output-available") {
+    return false;
+  }
+  const name = getToolName(part);
+  if (name === "prepareFeedback") {
+    return true;
+  }
+  if (name === "recommendLenses") {
+    const output = part.output as { recommendations?: unknown[] } | undefined;
+    return Boolean(leadOf(part) || output?.recommendations?.length);
+  }
+  if (name === "listLenses") {
+    const output = part.output as { lenses?: unknown[] } | undefined;
+    return Boolean(leadOf(part) || output?.lenses?.length);
+  }
+  if (name === "showLensImages") {
+    const output = part.output as { displayImages?: unknown[] } | undefined;
+    return Boolean(leadOf(part) || output?.displayImages?.length);
+  }
+  return false;
+}
 
 function hasReplyContent(message: AskIrisUIMessage): boolean {
   return message.parts.some((part) => {
     if (part.type === "text") {
       return part.text.trim().length > 0;
     }
-    return isToolUIPart(part) && part.state === "output-available" && REPLY_CARD_TOOLS.has(getToolName(part));
+    return isToolUIPart(part) && hasVisibleCardTool(part);
   });
 }
 
@@ -391,7 +412,7 @@ export default function AskIrisThread({
                 part={part}
                 debug={debug}
                 cards={cards}
-                latest={isLatest && !busy}
+                latest={isLatest && !busy && !failed}
                 streaming={isStreamingResponse}
                 onExpand={onExpand}
               />

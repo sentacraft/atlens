@@ -220,7 +220,7 @@ describe("withInterruptedStreamRetry", () => {
     };
   }
 
-  it("retries once when interrupted during hidden reasoning before any visible output", async () => {
+  it("retries once when interrupted during hidden reasoning, drops failed reasoning, and keeps usage", async () => {
     let calls = 0;
     const base = new MockLanguageModelV4({
       doStream: async () => {
@@ -228,14 +228,14 @@ describe("withInterruptedStreamRetry", () => {
         if (calls === 1) {
           return streamChunks([
             { type: "reasoning-start", id: "reasoning-0" },
-            { type: "reasoning-delta", id: "reasoning-0", delta: "Cut off mid-thought" },
+            { type: "reasoning-delta", id: "reasoning-0", delta: "ABANDONED thought" },
             { type: "reasoning-end", id: "reasoning-0" },
             { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
           ]);
         }
         return streamChunks([
           { type: "reasoning-start", id: "reasoning-0" },
-          { type: "reasoning-delta", id: "reasoning-0", delta: "Fresh thought" },
+          { type: "reasoning-delta", id: "reasoning-0", delta: "GOOD thought" },
           { type: "reasoning-end", id: "reasoning-0" },
           { type: "text-start", id: "txt-0" },
           { type: "text-delta", id: "txt-0", delta: "Recovered reply." },
@@ -248,7 +248,131 @@ describe("withInterruptedStreamRetry", () => {
     const result = streamText({ model: withInterruptedStreamRetry(base), prompt: "Recommend a lens" });
     expect(await result.text).toBe("Recovered reply.");
     expect(await result.finishReason).toBe("stop");
+    expect(await result.reasoningText).toBe("GOOD thought");
+    expect(JSON.stringify(await result.steps)).not.toContain("ABANDONED");
+    expect(await result.totalUsage).toMatchObject({ inputTokens: 20, outputTokens: 10 });
     expect(calls).toBe(2);
+  });
+
+  it.each([
+    { label: "DeepSeek upstream aborted", finishReason: { unified: "other" as const, raw: "aborted" } },
+    { label: "DeepSeek insufficient_system_resource", finishReason: { unified: "error" as const, raw: "insufficient_system_resource" } },
+  ])("retries once on $label and emits InterruptedStreamError if retry also fails", async ({ finishReason }) => {
+    let calls = 0;
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        return streamChunks([
+          { type: "reasoning-start", id: "reasoning-0" },
+          { type: "reasoning-delta", id: "reasoning-0", delta: "Cut off" },
+          { type: "reasoning-end", id: "reasoning-0" },
+          { type: "finish", finishReason, usage },
+        ]);
+      },
+    });
+
+    const result = streamText({
+      model: withInterruptedStreamRetry(base),
+      prompt: "Recommend a lens",
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(calls).toBe(2);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(InterruptedStreamError);
+    expect(await result.totalUsage).toMatchObject({ inputTokens: 20, outputTokens: 10 });
+  });
+
+  it("retries once when a reasoning-only stream hits EOF without a finish chunk", async () => {
+    let calls = 0;
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        if (calls === 1) {
+          return streamChunks([
+            { type: "reasoning-start", id: "reasoning-0" },
+            { type: "reasoning-delta", id: "reasoning-0", delta: "ABANDONED eof" },
+          ]);
+        }
+        return streamChunks([
+          { type: "text-start", id: "txt-0" },
+          { type: "text-delta", id: "txt-0", delta: "Recovered after EOF." },
+          { type: "text-end", id: "txt-0" },
+          { type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage },
+        ]);
+      },
+    });
+
+    const result = streamText({ model: withInterruptedStreamRetry(base), prompt: "Recommend a lens" });
+    expect(await result.text).toBe("Recovered after EOF.");
+    expect(JSON.stringify(await result.steps)).not.toContain("ABANDONED");
+    expect(calls).toBe(2);
+  });
+
+  it("does not retry when an error chunk precedes an interrupted finish", async () => {
+    let calls = 0;
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        return streamChunks([
+          { type: "error", error: new Error("upstream 500") },
+          { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+        ]);
+      },
+    });
+
+    const result = streamText({
+      model: withInterruptedStreamRetry(base),
+      prompt: "Recommend a lens",
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(calls).toBe(1);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).not.toBeInstanceOf(InterruptedStreamError);
+  });
+
+  it("cancels an in-flight retry stream when the consumer aborts mid-retry", async () => {
+    const controller = new AbortController();
+    let calls = 0;
+    let retryCancelled = false;
+    const errors: unknown[] = [];
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        if (calls === 1) {
+          return streamChunks([
+            { type: "reasoning-start", id: "reasoning-0" },
+            { type: "reasoning-delta", id: "reasoning-0", delta: "Thinking" },
+            { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+          ]);
+        }
+        controller.abort();
+        return {
+          stream: new ReadableStream<LanguageModelV4StreamPart>({
+            cancel() {
+              retryCancelled = true;
+            },
+          }),
+        };
+      },
+    });
+
+    const result = streamText({
+      model: withInterruptedStreamRetry(base),
+      prompt: "Recommend a lens",
+      abortSignal: controller.signal,
+      onError: ({ error }) => errors.push(error),
+    });
+    await result.consumeStream();
+
+    expect(calls).toBe(2);
+    expect(retryCancelled).toBe(true);
+    expect(errors).toHaveLength(0);
   });
 
   it("does not retry after visible text has already streamed and emits InterruptedStreamError", async () => {

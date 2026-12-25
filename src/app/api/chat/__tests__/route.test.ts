@@ -692,6 +692,9 @@ describe("POST /api/chat trace status", () => {
         }
         return modelStep(
           [
+            { type: "reasoning-start", id: "reasoning-0" },
+            { type: "reasoning-delta", id: "reasoning-0", delta: "Clean thought" },
+            { type: "reasoning-end", id: "reasoning-0" },
             { type: "text-start", id: "text-1" },
             { type: "text-delta", id: "text-1", delta: "X-E5 answer." },
             { type: "text-end", id: "text-1" },
@@ -710,8 +713,53 @@ describe("POST /api/chat trace status", () => {
       status: "completed",
       finishReason: "stop",
       errorCode: undefined,
+      inputTokens: 30,
+      outputTokens: 15,
     });
     expect(mocks.appendAskIrisTurn).toHaveBeenCalledOnce();
+    const saved = mocks.appendAskIrisTurn.mock.calls[0][1].responseMessage;
+    expect(JSON.stringify(saved.parts)).toContain("Clean thought");
+    expect(JSON.stringify(saved.parts)).not.toContain("Cut off");
+  });
+
+  it("stops without launching a next step when interrupted after a truncated tool call", async () => {
+    let calls = 0;
+    const base = new MockLanguageModelV4({
+      doStream: async () => {
+        calls += 1;
+        return {
+          stream: simulateReadableStream<LanguageModelV4StreamPart>({
+            chunks: [
+              { type: "stream-start", warnings: [] },
+              { type: "tool-input-start", id: "call-1", toolName: "askChoices" },
+              { type: "tool-input-delta", id: "call-1", delta: "{\"questions\":[{\"question\":\"Use?\"" },
+              { type: "tool-input-end", id: "call-1" },
+              {
+                type: "tool-call",
+                toolCallId: "call-1",
+                toolName: "askChoices",
+                input: "{\"questions\":[{\"question\":\"Use?\"",
+              },
+              { type: "finish", finishReason: { unified: "interrupted", raw: undefined }, usage },
+            ],
+          }),
+        };
+      },
+    });
+    mocks.getAgentModel.mockReturnValue(withInterruptedStreamRetry(base));
+
+    await settle(await POST(chatRequest()));
+
+    expect(calls).toBe(1);
+    expect(mocks.writeAskIrisTrace).toHaveBeenCalledOnce();
+    expect(mocks.writeAskIrisTrace.mock.calls[0][1]).toMatchObject({
+      status: "error",
+      finishReason: "interrupted",
+      errorCode: "stream_interrupted",
+      inputTokens: 10,
+      outputTokens: 5,
+    });
+    expect(mocks.appendAskIrisTurn).not.toHaveBeenCalled();
   });
 });
 
