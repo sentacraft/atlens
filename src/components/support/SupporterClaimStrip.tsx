@@ -3,33 +3,35 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Heart } from "lucide-react";
-import { ACTION_OUTLINE_CLS, ACTION_PRIMARY_CLS, SUPPORT_HEART_CLS } from "@/config/ui-tokens";
+import { ACTION_OUTLINE_CLS, ACTION_PRIMARY_CLS, SUPPORT_HEART_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { track } from "@/lib/analytics/analytics";
 import type { DonationChannel } from "@/lib/support";
 import { submitSupporterClaim } from "@/lib/supporter-claim-client";
-import {
-  MAX_SUPPORTER_NAME_LENGTH,
-  supporterClaimSchema,
-  type SupporterClaimSource,
-} from "@/lib/supporter-claim-contract";
+import { MAX_SUPPORTER_NAME_LENGTH, supporterClaimSchema } from "@/lib/supporter-claim-contract";
 import { browserPromptStore, markSupportClaimed } from "@/lib/support-prompts";
 import { cn } from "@/lib/utils";
 
 type ClaimPhase = "idle" | "editing" | "done";
 
+type SupporterClaimStripProps =
+  | {
+      variant: "dialog";
+      channel: DonationChannel;
+      className?: string;
+    }
+  | {
+      variant: "about";
+      hasPublicNames: boolean;
+      unlistedCount: number;
+      className?: string;
+    };
+
 /** Inline three-state supporter name-claim strip shared by the support dialog and About page. */
-export default function SupporterClaimStrip({
-  source,
-  channel,
-  prompt,
-  className,
-}: {
-  source: SupporterClaimSource;
-  channel?: DonationChannel;
-  prompt: React.ReactNode;
-  className?: string;
-}) {
+export default function SupporterClaimStrip(props: SupporterClaimStripProps) {
+  const { variant, className } = props;
+  const channel = variant === "dialog" ? props.channel : undefined;
   const t = useTranslations("Support");
+  const tAbout = useTranslations("About");
   const [phase, setPhase] = useState<ClaimPhase>("idle");
   const [name, setName] = useState("");
   const [website, setWebsite] = useState("");
@@ -66,7 +68,7 @@ export default function SupporterClaimStrip({
 
     const payload = {
       name,
-      source,
+      source: variant,
       ...(channel ? { channel } : {}),
       ...(website ? { website } : {}),
     };
@@ -82,7 +84,7 @@ export default function SupporterClaimStrip({
     try {
       await submitSupporterClaim(payload);
       markSupportClaimed(browserPromptStore());
-      track("supporter_claim", { source, ...(channel ? { channel } : {}) });
+      track("supporter_claim", { source: variant, ...(channel ? { channel } : {}) });
       setPhase("done");
     } catch (err) {
       const code = err instanceof Error ? err.message : "request_failed";
@@ -152,9 +154,39 @@ export default function SupporterClaimStrip({
     );
   }
 
+  if (variant === "about") {
+    const richValues = {
+      count: props.unlistedCount,
+      strong: (chunks: React.ReactNode) => <strong className="font-semibold text-zinc-800">{chunks}</strong>,
+      claim: (chunks: React.ReactNode) => (
+        <button
+          type="button"
+          onClick={() => setPhase("editing")}
+          className={cn(TEXT_LINK_CLS, "cursor-pointer font-medium text-zinc-800 decoration-zinc-400 hover:text-zinc-950")}
+        >
+          {chunks}
+        </button>
+      ),
+    };
+    const key =
+      props.hasPublicNames && props.unlistedCount > 0
+        ? "supportersUnlisted"
+        : !props.hasPublicNames && props.unlistedCount > 0
+          ? "supportersColdStart"
+          : "supportersPastPrompt";
+    return (
+      <div className={cn("flex min-h-9 items-center max-sm:min-h-10", className)}>
+        <div className="flex items-start gap-2 text-[13px] leading-relaxed text-zinc-600">
+          <Heart className={cn("mt-[3.5px] size-3.5 shrink-0 fill-current", SUPPORT_HEART_CLS)} aria-hidden="true" />
+          <p>{tAbout.rich(key, richValues)}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={cn("flex min-h-9 flex-wrap items-center gap-x-2.5 gap-y-2 max-sm:min-h-10", className)}>
-      {prompt}
+      <p className="text-[13px] leading-[19px] text-zinc-600">{t("claimPrompt")}</p>
       <button
         type="button"
         onClick={() => setPhase("editing")}

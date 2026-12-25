@@ -1,7 +1,7 @@
 import { StatsPreference } from "@/components/about/StatsPreference";
 import SectionNav from "@/components/nav/SectionNav";
 import { getTranslations, getLocale } from "next-intl/server";
-import { ArrowUpRight, ArrowRight, Heart } from "lucide-react";
+import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import FeedbackTrigger from "@/components/feedback/FeedbackTrigger";
 import AnthropicLogo from "@/components/logos/AnthropicLogo";
@@ -13,12 +13,11 @@ import AckCard from "@/components/about/AckCard";
 import { isPurchaseLocale } from "@/lib/purchase/links";
 import SupportPanel from "@/components/support/SupportPanel";
 import SupporterClaimStrip from "@/components/support/SupporterClaimStrip";
-import { PAGE_GUTTER_CLS, SUPPORT_HEART_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
+import { PAGE_GUTTER_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { SITE } from "@/config/site";
 import { getSupporterCredits } from "@/lib/supporters";
 import { ASK_IRIS_PATH, RECENTLY_ADDED_PATH } from "@/lib/url/routes";
 import { tagIris } from "@/components/iris/AiTag";
-import { cn } from "@/lib/utils";
 
 function Check() {
   return <span className="text-zinc-700 text-sm">✓</span>;
@@ -442,26 +441,9 @@ export default async function AboutContent() {
 
         <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 px-4 py-2.5">
           <SupporterClaimStrip
-            source="about"
-            className="gap-x-3"
-            prompt={
-              <span className="inline-flex items-center gap-2 text-[13px] leading-5 text-zinc-600">
-                <Heart className={cn("size-3.5 shrink-0 fill-current", SUPPORT_HEART_CLS)} aria-hidden="true" />
-                <span>
-                  {supporterCredits.hasPublicNames && supporterCredits.unlistedCount > 0
-                    ? t.rich("supportersUnlisted", {
-                        count: supporterCredits.unlistedCount,
-                        strong: (chunks) => <strong className="font-semibold text-zinc-800">{chunks}</strong>,
-                      })
-                    : !supporterCredits.hasPublicNames && supporterCredits.unlistedCount > 0
-                      ? t.rich("supportersColdStart", {
-                          count: supporterCredits.unlistedCount,
-                          strong: (chunks) => <strong className="font-semibold text-zinc-800">{chunks}</strong>,
-                        })
-                      : t("supportersPastPrompt")}
-                </span>
-              </span>
-            }
+            variant="about"
+            hasPublicNames={supporterCredits.hasPublicNames}
+            unlistedCount={supporterCredits.unlistedCount}
           />
         </div>
       </Section>

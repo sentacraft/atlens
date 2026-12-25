@@ -270,11 +270,7 @@ export default function SupportPanel({ placement, className }: { placement: "dia
       </Tabs.Root>
       {placement === "dialog" && (
         <div className="border-y border-zinc-100 py-3">
-          <SupporterClaimStrip
-            source="dialog"
-            channel={activeChannel}
-            prompt={<p className="text-[13px] leading-[19px] text-zinc-600">{t("claimPrompt")}</p>}
-          />
+          <SupporterClaimStrip variant="dialog" channel={activeChannel} />
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
