@@ -1,7 +1,7 @@
 import { StatsPreference } from "@/components/about/StatsPreference";
 import SectionNav from "@/components/nav/SectionNav";
 import { getTranslations, getLocale } from "next-intl/server";
-import { ArrowUpRight, ArrowRight } from "lucide-react";
+import { ArrowUpRight, ArrowRight, Heart } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import FeedbackTrigger from "@/components/feedback/FeedbackTrigger";
 import AnthropicLogo from "@/components/logos/AnthropicLogo";
@@ -12,10 +12,13 @@ import { CATALOG_COVERAGE, type BrandCoverage, type CoverageState } from "@/lib/
 import AckCard from "@/components/about/AckCard";
 import { isPurchaseLocale } from "@/lib/purchase/links";
 import SupportPanel from "@/components/support/SupportPanel";
-import { PAGE_GUTTER_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
+import SupporterClaimStrip from "@/components/support/SupporterClaimStrip";
+import { PAGE_GUTTER_CLS, SUPPORT_HEART_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { SITE } from "@/config/site";
+import { getSupporterCredits } from "@/lib/supporters";
 import { ASK_IRIS_PATH, RECENTLY_ADDED_PATH } from "@/lib/url/routes";
 import { tagIris } from "@/components/iris/AiTag";
+import { cn } from "@/lib/utils";
 
 function Check() {
   return <span className="text-zinc-700 text-sm">✓</span>;
@@ -139,6 +142,7 @@ export default async function AboutContent() {
 
   const xCounts = lensCountsByBrand("X", locale);
   const gCounts = lensCountsByBrand("G", locale);
+  const supporterCredits = getSupporterCredits();
 
   const ackCredits = [
     {
@@ -180,6 +184,7 @@ export default async function AboutContent() {
           { id: "reuse", label: t("reuseTitle") },
           { id: "privacy", label: t("privacyTitle") },
           { id: "support", label: t("supportTitle") },
+          { id: "supporters", label: t("supportersTitle") },
           { id: "ack", label: t("ackTitle") },
         ]}
       />
@@ -415,9 +420,61 @@ export default async function AboutContent() {
         )}
         <div className="mt-2 rounded-2xl border border-zinc-200 p-5">
           <h3 className="mb-1 text-sm font-semibold text-zinc-900">{t("supportDirectTitle")}</h3>
-          <SupportPanel />
+          <SupportPanel placement="about" />
         </div>
       </Section>
+
+      <section id="supporters" className="flex flex-col gap-3.5 scroll-mt-[calc(var(--nav-height)+4.5rem)]">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-base font-semibold text-zinc-900">{t("supportersTitle")}</h2>
+            {supporterCredits.totalCount > 0 && (
+              <span className="font-mono text-xs text-zinc-500">
+                {t("supportersCount", { count: supporterCredits.totalCount })}
+              </span>
+            )}
+          </div>
+          <p className="text-sm leading-relaxed text-zinc-500">{t("supportersSubtitle")}</p>
+        </div>
+
+        {supporterCredits.hasPublicNames && (
+          <ul className="flex flex-wrap gap-2">
+            {supporterCredits.names.map((name) => (
+              <li
+                key={name}
+                className="inline-flex h-8.5 items-center rounded-full border border-zinc-200 bg-white px-3.5 text-[13.5px] font-medium text-zinc-900"
+              >
+                {name}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 px-4 py-2.5">
+          <SupporterClaimStrip
+            source="about"
+            className="gap-x-3"
+            prompt={
+              <span className="inline-flex items-center gap-2 text-[13px] leading-5 text-zinc-600">
+                <Heart className={cn("size-3.5 shrink-0 fill-current", SUPPORT_HEART_CLS)} aria-hidden="true" />
+                <span>
+                  {supporterCredits.hasPublicNames && supporterCredits.unlistedCount > 0
+                    ? t.rich("supportersUnlisted", {
+                        count: supporterCredits.unlistedCount,
+                        strong: (chunks) => <strong className="font-semibold text-zinc-800">{chunks}</strong>,
+                      })
+                    : !supporterCredits.hasPublicNames && supporterCredits.unlistedCount > 0
+                      ? t.rich("supportersColdStart", {
+                          count: supporterCredits.unlistedCount,
+                          strong: (chunks) => <strong className="font-semibold text-zinc-800">{chunks}</strong>,
+                        })
+                      : t("supportersPastPrompt")}
+                </span>
+              </span>
+            }
+          />
+        </div>
+      </section>
 
       <Section id="ack" title={t("ackTitle")}>
         <p className="text-sm text-zinc-600 leading-relaxed">

@@ -12,11 +12,13 @@ export default function SupportPitch({
   title,
   body,
   entry,
+  footer,
   className,
 }: {
   title: string;
   body: string;
   entry: SupportEntry;
+  footer?: React.ReactNode;
   className?: string;
 }) {
   const t = useTranslations("Support");
@@ -28,13 +30,16 @@ export default function SupportPitch({
         <p>{title}</p>
       </div>
       <p className="max-w-2xl text-[13px] leading-relaxed text-zinc-600">{body}</p>
-      <button
-        type="button"
-        onClick={() => openSupport(entry)}
-        className={cn(ACTION_PRIMARY_CLS, "inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-[13px] font-medium max-sm:h-10 max-sm:w-full")}
-      >
-        {t("revisitSupport")}
-      </button>
+      <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2.5 sm:w-auto">
+        <button
+          type="button"
+          onClick={() => openSupport(entry)}
+          className={cn(ACTION_PRIMARY_CLS, "inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-[13px] font-medium max-sm:h-10 max-sm:w-full")}
+        >
+          {t("revisitSupport")}
+        </button>
+        {footer}
+      </div>
     </div>
   );
 }

@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
+import { ArrowRight, Heart } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { PAGE_GUTTER_CLS, SUPPORT_HEART_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { buildAlternates } from "@/lib/seo";
 import { getLensesByMount } from "@/lib/lens/data";
 import { THEME_GROUPS } from "@/lib/collections";
 import { buildChartPreviews, type ChartPreviews } from "@/lib/charts/previews";
 import { getFeaturedCollectionsWithStats } from "@/lib/collection-stats";
+import { getSupporterCredits } from "@/lib/supporters";
+import { aboutPath } from "@/lib/url/routes";
+import { cn } from "@/lib/utils";
 import DataInfo from "@/components/DataFooter";
 import HeroBrand from "@/components/mount/MountTag";
 import HeroIris from "@/components/iris/HeroIris";
@@ -76,6 +82,8 @@ function HomeContent({
   locale: string;
 }) {
   const t = useTranslations("Common");
+  const tSupport = useTranslations("Support");
+  const credits = getSupporterCredits();
 
   return (
     <HomeIrisStage>
@@ -109,7 +117,23 @@ function HomeContent({
       <HomeFold mode="move" className="flex flex-col gap-10 pb-8 sm:gap-12">
         {chartPreviews && <HomeCharts previews={chartPreviews} />}
         <HomeCollections featured={featured} total={THEME_GROUPS.reduce((n, group) => n + group.collections.length, 0)} locale={locale} />
-        <div className="flex justify-center">
+        <div className="flex flex-col items-center gap-4">
+          {credits.hasPublicNames && (
+            <div className={cn("mx-auto flex w-full max-w-6xl justify-center border-t border-zinc-100 pt-6", PAGE_GUTTER_CLS)}>
+              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] text-zinc-600">
+                <Heart className={cn("size-3.5 shrink-0 fill-current", SUPPORT_HEART_CLS)} aria-hidden="true" />
+                <span>{tSupport("homeCredit", { count: credits.totalCount })}</span>
+                <span className="text-zinc-300" aria-hidden="true">·</span>
+                <Link
+                  href={aboutPath("supporters")}
+                  className={cn(TEXT_LINK_CLS, "inline-flex items-center gap-1 text-[12.5px]")}
+                >
+                  {tSupport("viewCredits")}
+                  <ArrowRight className="size-3" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          )}
           <Tagline />
         </div>
       </HomeFold>

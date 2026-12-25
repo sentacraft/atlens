@@ -7,7 +7,9 @@ import {
   deepBrowseDue,
   finishFloatingPrompt,
   isComparePath,
+  isSupportClaimed,
   lensDetailIdFromPath,
+  markSupportClaimed,
   recordLensView,
   recordProactiveShown,
   recordSupportAction,
@@ -72,6 +74,18 @@ describe("quiet periods shared by the prompts that appear on their own", () => {
 
     expect(canShowProactivePrompt(store, START)).toBe(false);
     expect(revisitPromptDone(store, START)).toBe(true);
+  });
+
+  it("permanently silences all prompts after a supporter leaves their name", () => {
+    const store = memoryStore();
+    markSupportClaimed(store);
+
+    expect(isSupportClaimed(store)).toBe(true);
+    expect(canShowProactivePrompt(store, START + 365 * DAY)).toBe(false);
+    expect(revisitPromptDone(store, START + 365 * DAY)).toBe(true);
+    expect(claimPrompt(store, "poster", START + 365 * DAY)).toBe(false);
+    expect(claimPrompt(store, "iris_helpful", START + 365 * DAY)).toBe(false);
+    expect(claimPrompt(store, "iris_turns", START + 365 * DAY)).toBe(false);
   });
 });
 

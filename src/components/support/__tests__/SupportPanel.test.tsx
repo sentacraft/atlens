@@ -14,9 +14,11 @@ import SupportPanel from "../SupportPanel";
 const device = vi.hoisted(() => ({ mobile: false, wechat: false }));
 const track = vi.hoisted(() => vi.fn());
 const saveImage = vi.hoisted(() => vi.fn(async () => true));
+const submitSupporterClaim = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.mock("@/lib/analytics/analytics", () => ({ track }));
 vi.mock("@/lib/share-image", () => ({ saveImage }));
+vi.mock("@/lib/supporter-claim-client", () => ({ submitSupporterClaim }));
 
 vi.mock("@/hooks/useViewport", async () => {
   const { useSyncExternalStore } = await import("react");
@@ -32,6 +34,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   track.mockClear();
   saveImage.mockClear();
+  submitSupporterClaim.mockReset().mockResolvedValue(undefined);
   device.mobile = false;
   device.wechat = false;
   document.body.innerHTML = "";
@@ -40,15 +43,15 @@ afterEach(() => {
 // The app types messages as en.json; zh.json has the same keys with other literals.
 const MESSAGES = { en, zh: zh as unknown as typeof en };
 
-function panel(locale: "en" | "zh") {
+function panel(locale: "en" | "zh", placement: "dialog" | "about" = "dialog") {
   return (
     <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>
-      <SupportPanel />
+      <SupportPanel placement={placement} />
     </NextIntlClientProvider>
   );
 }
 
-const renderPanel = (locale: "en" | "zh") => render(panel(locale));
+const renderPanel = (locale: "en" | "zh", placement: "dialog" | "about" = "dialog") => render(panel(locale, placement));
 
 function tabNames(): string[] {
   return screen.getAllByRole("tab").map((tab) => tab.textContent ?? "");
@@ -200,6 +203,38 @@ describe("SupportPanel", () => {
       follow(screen.getByRole("link", { name: zh.Support.wechatEnlarge }));
 
       expect(track).toHaveBeenCalledWith("support_channel", { channel: "wechat", action: "clicked", device: "desktop" });
+    });
+  });
+
+  describe("supporter claim strip", () => {
+    it("opens inline in the dialog, submits with the active channel, and marks support claimed", async () => {
+      const storage = new Map<string, string>();
+      vi.stubGlobal("localStorage", {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => void storage.set(key, value),
+      });
+      renderPanel("zh", "dialog");
+
+      fireEvent.click(screen.getByRole("button", { name: zh.Support.claimOpen }));
+      fireEvent.change(screen.getByLabelText(zh.Support.claimPlaceholder), { target: { value: "Sillycon" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: zh.Support.claimSubmit }));
+      });
+
+      expect(submitSupporterClaim).toHaveBeenCalledWith({
+        name: "Sillycon",
+        source: "dialog",
+        channel: "wechat",
+      });
+      expect(track).toHaveBeenCalledWith("supporter_claim", { source: "dialog", channel: "wechat" });
+      expect(storage.get("atlens_support_claimed")).toBe("1");
+      expect(screen.getByText(zh.Support.claimDone)).toBeInTheDocument();
+    });
+
+    it("omits the claim strip on the About page where the supporters section provides it", () => {
+      renderPanel("zh", "about");
+
+      expect(screen.queryByRole("button", { name: zh.Support.claimOpen })).not.toBeInTheDocument();
     });
   });
 });

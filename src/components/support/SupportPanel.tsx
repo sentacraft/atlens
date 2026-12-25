@@ -7,12 +7,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ArrowUpRight, Download, Share, Star } from "lucide-react";
 import { Tabs } from "@base-ui/react/tabs";
-import { ACTION_OUTLINE_CLS, ACTION_PRIMARY_CLS, SEGMENTED_INDICATOR_CLS, SEGMENTED_LIST_CLS, SEGMENTED_TAB_CLS } from "@/config/ui-tokens";
+import { ACTION_OUTLINE_CLS, ACTION_PRIMARY_CLS, SEGMENTED_INDICATOR_CLS, SEGMENTED_LIST_CLS, SEGMENTED_TAB_CLS, UTILITY_BTN_CLS } from "@/config/ui-tokens";
 import { SITE } from "@/config/site";
 import { useIsMobileDevice, useIsWeChatBrowser } from "@/hooks/useViewport";
 import { track } from "@/lib/analytics/analytics";
 import { shareLink } from "@/lib/share-env";
 import { saveImage } from "@/lib/share-image";
+import SupporterClaimStrip from "@/components/support/SupporterClaimStrip";
 import {
   ALIPAY_QR_SRC,
   alipayLaunchUrl,
@@ -38,7 +39,7 @@ function useSupportDeviceMode(): SupportDeviceMode {
   }
   return wechat ? "wechat" : "phone";
 }
-const HELP_BTN_CLS = cn(ACTION_OUTLINE_CLS, "h-9 px-3 text-[13px] max-sm:h-11 max-sm:flex-1 max-sm:justify-center");
+const HELP_BTN_CLS = cn(UTILITY_BTN_CLS, "font-medium text-zinc-600");
 
 function KofiMark() {
   return (
@@ -230,20 +231,21 @@ async function shareSite(url: string, text: string, copiedLabel: string) {
 }
 
 /** The ways to support Atlens: a tab per tipping channel, this visitor's likeliest first and open, then free ways to help. */
-export default function SupportPanel({ className }: { className?: string }) {
+export default function SupportPanel({ placement, className }: { placement: "dialog" | "about"; className?: string }) {
   const t = useTranslations("Support");
   const locale = useLocale();
   const mode = useSupportDeviceMode();
   const channels = donationChannels(locale, mode);
   // Until a tab is picked, follow the first channel: it changes when hydration learns the device.
   const [pickedChannel, setPickedChannel] = useState<DonationChannel | null>(null);
+  const activeChannel = pickedChannel ?? channels[0];
   const channelLabels: Record<DonationChannel, string> = { alipay: t("alipayTitle"), wechat: t("wechatTitle"), kofi: "Ko-fi" };
   return (
     <div className={cn("flex flex-col gap-4", className)}>
       <p className="text-sm leading-relaxed text-zinc-500">{t("body")}</p>
       <Tabs.Root
         className="flex flex-col gap-4"
-        value={pickedChannel ?? channels[0]}
+        value={activeChannel}
         onValueChange={(channel: DonationChannel) => {
           setPickedChannel(channel);
           track("support_channel", { channel, action: "switched", device: mode });
@@ -266,9 +268,18 @@ export default function SupportPanel({ className }: { className?: string }) {
           );
         })}
       </Tabs.Root>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      {placement === "dialog" && (
+        <div className="border-y border-zinc-100 py-3">
+          <SupporterClaimStrip
+            source="dialog"
+            channel={activeChannel}
+            prompt={<p className="text-[13px] leading-[19px] text-zinc-600">{t("claimPrompt")}</p>}
+          />
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-zinc-500">{t("otherWays")}</span>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-1">
           <a href={SITE.repoUrl} target="_blank" rel="noopener noreferrer" className={HELP_BTN_CLS}>
             <Star className="size-3.5" aria-hidden="true" />
             {t("star")}
