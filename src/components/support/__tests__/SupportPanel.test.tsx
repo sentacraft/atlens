@@ -231,6 +231,18 @@ describe("SupportPanel", () => {
       expect(screen.getByText(zh.Support.claimDone)).toBeInTheDocument();
     });
 
+    it("returns to the idle strip when cancelled via close button or Escape", () => {
+      renderPanel("zh", "dialog");
+
+      fireEvent.click(screen.getByRole("button", { name: zh.Support.claimOpen }));
+      fireEvent.click(screen.getByRole("button", { name: zh.Support.close }));
+      expect(screen.getByRole("button", { name: zh.Support.claimOpen })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: zh.Support.claimOpen }));
+      fireEvent.keyDown(screen.getByLabelText(zh.Support.claimPlaceholder), { key: "Escape" });
+      expect(screen.getByRole("button", { name: zh.Support.claimOpen })).toBeInTheDocument();
+    });
+
     it("omits the claim strip on the About page where the supporters section provides it", () => {
       renderPanel("zh", "about");
 

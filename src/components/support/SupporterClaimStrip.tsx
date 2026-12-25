@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Heart } from "lucide-react";
-import { ACTION_OUTLINE_CLS, ACTION_PRIMARY_CLS, SUPPORT_HEART_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
+import { Heart, X } from "lucide-react";
+import { ACTION_OUTLINE_CLS, ACTION_PRIMARY_CLS, ICON_NAV_BTN_CLS, SUPPORT_HEART_CLS, TEXT_LINK_CLS } from "@/config/ui-tokens";
 import { track } from "@/lib/analytics/analytics";
 import type { DonationChannel } from "@/lib/support";
 import { submitSupporterClaim } from "@/lib/supporter-claim-client";
@@ -103,10 +103,15 @@ export default function SupporterClaimStrip(props: SupporterClaimStripProps) {
     );
   }
 
+  function cancelEditing() {
+    setError(null);
+    setPhase("idle");
+  }
+
   if (phase === "editing") {
     return (
       <form onSubmit={handleSubmit} className={cn("flex w-full flex-col gap-1.5", className)} noValidate>
-        <div className="flex w-full items-center gap-2">
+        <div className="flex w-full items-center gap-1.5 sm:gap-2">
           <input
             ref={inputRef}
             type="text"
@@ -117,12 +122,18 @@ export default function SupporterClaimStrip(props: SupporterClaimStripProps) {
                 setError(null);
               }
             }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                cancelEditing();
+              }
+            }}
             maxLength={MAX_SUPPORTER_NAME_LENGTH}
             placeholder={t("claimPlaceholder")}
             aria-label={t("claimPlaceholder")}
             aria-invalid={error ? true : undefined}
             disabled={submitting}
-            className="h-9 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-[13.5px] text-zinc-900 placeholder:text-zinc-400 outline-none transition-colors focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 disabled:opacity-50 max-sm:h-10"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-[13.5px] text-zinc-900 placeholder:text-zinc-400 outline-none transition-colors focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 disabled:opacity-50 max-sm:h-10 max-sm:px-2.5"
           />
           <input
             type="text"
@@ -139,10 +150,19 @@ export default function SupporterClaimStrip(props: SupporterClaimStripProps) {
             disabled={submitting || name.trim().length === 0}
             className={cn(
               ACTION_PRIMARY_CLS,
-              "inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3.5 text-[13.5px] font-medium whitespace-nowrap max-sm:h-10 max-sm:px-4",
+              "inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3.5 text-[13.5px] font-medium whitespace-nowrap max-sm:h-10 max-sm:px-3 max-sm:text-[13px]",
             )}
           >
             {submitting ? t("claimSubmitting") : t("claimSubmit")}
+          </button>
+          <button
+            type="button"
+            onClick={cancelEditing}
+            disabled={submitting}
+            aria-label={t("close")}
+            className={cn(ICON_NAV_BTN_CLS, "size-8 text-zinc-400 hover:text-zinc-700 disabled:opacity-40")}
+          >
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
         {error && (
