@@ -316,6 +316,25 @@ describe("useTurnSync", () => {
     expect(turn.setMessages).not.toHaveBeenCalled();
   });
 
+  it("ignores error -> idle without a new turn and syncs once after error -> busy -> idle", async () => {
+    const serverHistory = [message("u0"), message("u1")];
+    client.fetchConversationMessages.mockResolvedValue(serverHistory);
+    const { result, rerender, turn } = setupWithTurns();
+
+    rerender({ ...turn, turnStatus: "busy", historyChanged: true });
+    rerender({ ...turn, turnStatus: "error", historyChanged: true });
+    rerender({ ...turn, turnStatus: "idle", historyChanged: true });
+
+    expect(param()).toBeNull();
+    expect(client.fetchConversationMessages).not.toHaveBeenCalled();
+
+    rerender({ ...turn, turnStatus: "busy", historyChanged: true });
+    rerender({ ...turn, turnStatus: "idle", historyChanged: true });
+
+    await waitFor(() => expect(turn.setMessages).toHaveBeenCalledExactlyOnceWith(serverHistory));
+    expect(param()).toBe(result.current.conversationId);
+  });
+
   it("does not reload after a turn on an unchanged history", () => {
     const { rerender, turn } = setupWithTurns();
 

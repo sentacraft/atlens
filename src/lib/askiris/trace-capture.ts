@@ -110,6 +110,34 @@ export function traceMessageContext(
 
 type TraceOutcome = { kind: "aborted" } | { kind: "error"; code: string };
 
+function resolveStreamOutcome({
+  recorded,
+  isAborted,
+  isCancelled,
+  isInterrupted,
+  finishReason,
+}: {
+  recorded: TraceOutcome | undefined;
+  isAborted: boolean;
+  isCancelled: boolean;
+  isInterrupted: boolean;
+  finishReason: string | undefined;
+}): TraceOutcome | undefined {
+  if (recorded) {
+    return recorded;
+  }
+  if (isAborted || isCancelled) {
+    return { kind: "aborted" };
+  }
+  if (isInterrupted) {
+    return { kind: "error", code: "stream_interrupted" };
+  }
+  if (finishReason === "error") {
+    return { kind: "error", code: "stream_failed" };
+  }
+  return undefined;
+}
+
 export class AskIrisTraceCollector {
   private usage: AskIrisTraceUsage = {};
   private stepCount = 0;
@@ -203,15 +231,13 @@ export class AskIrisTraceCollector {
       result.finishReason === "interrupted" ||
       this.finishReason === "interrupted";
     const finishReason = isInterrupted ? "interrupted" : (result.finishReason ?? this.finishReason);
-    const outcome =
-      this.outcome ??
-      (result.isAborted || result.isCancelled === true
-        ? ({ kind: "aborted" } as const)
-        : isInterrupted
-          ? ({ kind: "error", code: "stream_interrupted" } as const)
-          : finishReason === "error"
-            ? ({ kind: "error", code: "stream_failed" } as const)
-            : undefined);
+    const outcome = resolveStreamOutcome({
+      recorded: this.outcome,
+      isAborted: result.isAborted,
+      isCancelled: result.isCancelled === true,
+      isInterrupted,
+      finishReason,
+    });
     return this.finalize({
       status: outcome?.kind ?? "completed",
       responseMessage: result.responseMessage,
