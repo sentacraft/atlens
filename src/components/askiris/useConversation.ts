@@ -271,7 +271,7 @@ export function useTurnSync({
     if (!turnFailed && location.read() !== conversationId) {
       location.write(conversationId, "replace");
     }
-    if (historyChanged) {
+    if (historyChanged && !turnFailed) {
       queryClient
         .fetchQuery(conversationMessagesQuery(conversationId))
         .then((result) => {
