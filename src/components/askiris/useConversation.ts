@@ -16,6 +16,7 @@ import type { ConversationLocation } from "@/lib/url/askiris";
 
 export type ConversationNotice = "unavailable" | "loadFailed" | "saveFailed";
 export type ConversationListState = "idle" | "loading" | "ready" | "error";
+export type TurnStatus = "idle" | "busy" | "error";
 
 interface ActiveConversation {
   id: string;
@@ -232,16 +233,14 @@ export function useConversation({
 export function useTurnSync({
   conversationId,
   userId,
-  busy,
-  turnFailed,
+  turnStatus,
   historyChanged,
   setMessages,
   location,
 }: {
   conversationId: string;
   userId: string | undefined;
-  busy: boolean;
-  turnFailed: boolean;
+  turnStatus: TurnStatus;
   // The server reported a history this client had not seen.
   historyChanged: boolean;
   // Bound to the chat that ran the turn, so a reload landing after a switch changes nothing on screen.
@@ -252,11 +251,11 @@ export function useTurnSync({
 
   // The server saves a turn before its stream closes, so a finished turn can be
   // reopened from the URL and reloaded at once.
-  const wasBusyRef = useRef(busy);
+  const previousStatusRef = useRef(turnStatus);
   const lastConversationIdRef = useRef(conversationId);
   useEffect(() => {
-    const wasBusy = wasBusyRef.current;
-    wasBusyRef.current = busy;
+    const wasBusy = previousStatusRef.current === "busy";
+    previousStatusRef.current = turnStatus;
     if (lastConversationIdRef.current !== conversationId) {
       lastConversationIdRef.current = conversationId;
       // Switching away mid-reply stops it; the server still saves what was written.
@@ -265,25 +264,27 @@ export function useTurnSync({
       }
       return;
     }
-    if (!wasBusy || busy) {
+    if (!wasBusy || turnStatus === "busy") {
       return;
     }
-    if (!turnFailed && location.read() !== conversationId) {
-      location.write(conversationId, "replace");
-    }
-    if (historyChanged && !turnFailed) {
-      queryClient
-        .fetchQuery(conversationMessagesQuery(conversationId))
-        .then((result) => {
-          if (result !== "unavailable") {
-            setMessages(result);
-          }
-        })
-        // The thread on screen stays usable; the next turn reports the difference again.
-        .catch(() => {});
+    if (turnStatus === "idle") {
+      if (location.read() !== conversationId) {
+        location.write(conversationId, "replace");
+      }
+      if (historyChanged) {
+        queryClient
+          .fetchQuery(conversationMessagesQuery(conversationId))
+          .then((result) => {
+            if (result !== "unavailable") {
+              setMessages(result);
+            }
+          })
+          // The thread on screen stays usable; the next turn reports the difference again.
+          .catch(() => {});
+      }
     }
     if (userId) {
       void queryClient.invalidateQueries({ queryKey: conversationListQueryKey(userId) });
     }
-  }, [busy, turnFailed, historyChanged, conversationId, setMessages, queryClient, userId, location]);
+  }, [turnStatus, historyChanged, conversationId, setMessages, queryClient, userId, location]);
 }

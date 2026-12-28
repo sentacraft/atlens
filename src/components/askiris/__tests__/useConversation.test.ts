@@ -63,8 +63,7 @@ function setup(overrides: Partial<Props> = {}) {
 // Both hooks over one query cache, as AskIrisChat uses them.
 function setupWithTurns(userId: string | undefined = "user-1") {
   const turn: TurnProps = {
-    busy: false,
-    turnFailed: false,
+    turnStatus: "idle",
     historyChanged: false,
     setMessages: vi.fn(),
     location: URL_CONVERSATION_LOCATION,
@@ -279,8 +278,8 @@ describe("useTurnSync", () => {
     expect(param()).toBeNull();
     const lengthBefore = window.history.length;
 
-    rerender({ ...turn, busy: true });
-    rerender({ ...turn, busy: false });
+    rerender({ ...turn, turnStatus: "busy" });
+    rerender({ ...turn, turnStatus: "idle" });
 
     expect(param()).toBe(result.current.conversationId);
     expect(window.history.length).toBe(lengthBefore);
@@ -289,8 +288,8 @@ describe("useTurnSync", () => {
   it("keeps a conversation whose turn failed out of the URL", () => {
     const { rerender, turn } = setupWithTurns();
 
-    rerender({ ...turn, busy: true });
-    rerender({ ...turn, busy: false, turnFailed: true });
+    rerender({ ...turn, turnStatus: "busy" });
+    rerender({ ...turn, turnStatus: "error" });
 
     expect(param()).toBeNull();
   });
@@ -300,8 +299,8 @@ describe("useTurnSync", () => {
     client.fetchConversationMessages.mockResolvedValue(serverHistory);
     const { result, rerender, turn } = setupWithTurns();
 
-    rerender({ ...turn, busy: true, historyChanged: true });
-    rerender({ ...turn, busy: false, historyChanged: true });
+    rerender({ ...turn, turnStatus: "busy", historyChanged: true });
+    rerender({ ...turn, turnStatus: "idle", historyChanged: true });
 
     await waitFor(() => expect(turn.setMessages).toHaveBeenLastCalledWith(serverHistory));
     expect(client.fetchConversationMessages).toHaveBeenCalledWith(result.current.conversationId);
@@ -310,8 +309,8 @@ describe("useTurnSync", () => {
   it("does not overwrite client messages with server history when the turn failed", () => {
     const { rerender, turn } = setupWithTurns();
 
-    rerender({ ...turn, busy: true, historyChanged: true });
-    rerender({ ...turn, busy: false, historyChanged: true, turnFailed: true });
+    rerender({ ...turn, turnStatus: "busy", historyChanged: true });
+    rerender({ ...turn, turnStatus: "error", historyChanged: true });
 
     expect(client.fetchConversationMessages).not.toHaveBeenCalled();
     expect(turn.setMessages).not.toHaveBeenCalled();
@@ -320,8 +319,8 @@ describe("useTurnSync", () => {
   it("does not reload after a turn on an unchanged history", () => {
     const { rerender, turn } = setupWithTurns();
 
-    rerender({ ...turn, busy: true });
-    rerender({ ...turn, busy: false });
+    rerender({ ...turn, turnStatus: "busy" });
+    rerender({ ...turn, turnStatus: "idle" });
 
     expect(client.fetchConversationMessages).not.toHaveBeenCalled();
   });
@@ -330,13 +329,13 @@ describe("useTurnSync", () => {
     const { result, rerender, turn } = setupWithTurns();
     await waitFor(() => expect(client.fetchConversationList).toHaveBeenCalledTimes(1));
 
-    rerender({ ...turn, busy: true });
+    rerender({ ...turn, turnStatus: "busy" });
     // useChat swaps in the new, idle chat in the same render as the id change.
     act(() => {
       result.current.startNewConversation();
-      rerender({ ...turn, busy: false, historyChanged: true });
+      rerender({ ...turn, turnStatus: "idle", historyChanged: true });
     });
-    rerender({ ...turn, busy: false });
+    rerender({ ...turn, turnStatus: "idle" });
 
     expect(param()).toBeNull();
     expect(client.fetchConversationMessages).not.toHaveBeenCalled();
@@ -352,8 +351,8 @@ describe("useTurnSync", () => {
     const refresh = deferred<typeof updated>();
     client.fetchConversationList.mockReturnValueOnce(refresh.promise);
 
-    rerender({ ...turn, busy: true });
-    rerender({ ...turn, busy: false });
+    rerender({ ...turn, turnStatus: "busy" });
+    rerender({ ...turn, turnStatus: "idle" });
     await waitFor(() => expect(client.fetchConversationList).toHaveBeenCalledTimes(2));
     expect(result.current.listState).toBe("ready");
     await act(async () => refresh.resolve(updated));

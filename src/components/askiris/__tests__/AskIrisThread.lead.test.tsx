@@ -37,7 +37,7 @@ function thread(part: Record<string, unknown>, busy: boolean) {
   ] as unknown as AskIrisUIMessage[];
   return (
     <ChatLinkProvider targets={targets}>
-      <AskIrisThread messages={messages} busy={busy} />
+      <AskIrisThread messages={messages} turnStatus={busy ? "busy" : "idle"} />
     </ChatLinkProvider>
   );
 }

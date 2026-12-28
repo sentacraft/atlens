@@ -164,25 +164,26 @@ export function failOnInterruptedStream(model: WrappedModel): LanguageModel {
       specificationVersion: "v4",
       wrapStream: async ({ doStream, params }) => {
         const result = await doStream();
-        let sawErrorChunk = false;
-        let sawFinish = false;
-        let sawOutput = false;
+        let phase: "idle" | "output" | "errored" | "finished" = "idle";
 
         const stream = result.stream.pipeThrough(
           new TransformStream<StreamPart, StreamPart>({
             transform(part, controller) {
               if (part.type === "error") {
-                sawErrorChunk = true;
+                if (phase !== "finished") {
+                  phase = "errored";
+                }
                 controller.enqueue(part);
                 return;
               }
               if (part.type === "finish") {
-                sawFinish = true;
+                const hadError = phase === "errored";
+                phase = "finished";
                 if (!params.abortSignal?.aborted && isUpstreamInterruptedFinish(part.finishReason)) {
                   // Emit the error chunk first so the client enters its retry error state, then
                   // emit a terminal `interrupted` finish chunk so `streamText` keeps usage and
                   // stops instead of starting another step after a truncated tool call.
-                  if (!sawErrorChunk) {
+                  if (!hadError) {
                     controller.enqueue({ type: "error", error: new InterruptedStreamError(part.usage) });
                   }
                   controller.enqueue({
@@ -194,14 +195,14 @@ export function failOnInterruptedStream(model: WrappedModel): LanguageModel {
                 controller.enqueue(part);
                 return;
               }
-              if (hasStepOutput(part)) {
-                sawOutput = true;
+              if (phase === "idle" && hasStepOutput(part)) {
+                phase = "output";
               }
               controller.enqueue(part);
             },
             flush(controller) {
-              if (!sawFinish && !params.abortSignal?.aborted && (sawOutput || sawErrorChunk)) {
-                if (!sawErrorChunk) {
+              if (!params.abortSignal?.aborted && (phase === "output" || phase === "errored")) {
+                if (phase === "output") {
                   controller.enqueue({ type: "error", error: new InterruptedStreamError() });
                 }
                 controller.enqueue({

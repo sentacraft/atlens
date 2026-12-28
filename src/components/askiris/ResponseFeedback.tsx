@@ -45,8 +45,7 @@ export default function ResponseFeedback({ responseMessageId }: { responseMessag
   const openSupport = useSupportDialog();
   const [rating, setRating] = useState<Rating | null>(null);
   const [offerSupport, setOfferSupport] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [detailsSent, setDetailsSent] = useState(false);
+  const [detailsState, setDetailsState] = useState<"idle" | "open" | "sent">("idle");
   const [reasons, setReasons] = useState<ReasonCode[]>([]);
   const [comment, setComment] = useState("");
   const write = useMutation({
@@ -71,8 +70,7 @@ export default function ResponseFeedback({ responseMessageId }: { responseMessag
       return;
     }
     write.mutate({ responseMessageId, rating, reasonCodes: reasons, comment });
-    setDetailsOpen(false);
-    setDetailsSent(true);
+    setDetailsState("sent");
   }
 
   const canSendDetails = reasons.length > 0 || comment.trim().length > 0;
@@ -99,10 +97,10 @@ export default function ResponseFeedback({ responseMessageId }: { responseMessag
       ) : (
         <>
           <span role="status" className="text-zinc-500">
-            {detailsSent ? t("detailsThanks") : t("thanks")}
+            {detailsState === "sent" ? t("detailsThanks") : t("thanks")}
           </span>
-          {!detailsSent && !detailsOpen && (
-            <button type="button" onClick={() => setDetailsOpen(true)} className={cn(TEXT_LINK_CLS, "shrink-0 underline-offset-2")}>
+          {detailsState === "idle" && (
+            <button type="button" onClick={() => setDetailsState("open")} className={cn(TEXT_LINK_CLS, "shrink-0 underline-offset-2")}>
               {t("tellMore")}
             </button>
           )}
@@ -130,7 +128,10 @@ export default function ResponseFeedback({ responseMessageId }: { responseMessag
         </p>
       )}
 
-      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+      <Dialog
+        open={detailsState === "open"}
+        onOpenChange={(open) => setDetailsState((current) => (current === "sent" ? current : open ? "open" : "idle"))}
+      >
         <DialogPopup className="max-w-md">
           <form onSubmit={sendDetails} className="flex min-h-0 flex-col">
             <DialogHeader>

@@ -93,19 +93,19 @@ describe("native sign-in approvals", () => {
     expect(screen.queryByTestId("sign-in-gate")).toBeNull();
   });
 
-  it.each(["busy", "old", "failed"])("makes a %s approval inactive", (kind) => {
+  it.each(["busy", "old", "error"] as const)("makes a %s approval inactive", (kind) => {
     const history: AskIrisUIMessage[] = [{ id: "inactive", role: "assistant", parts: [{
       type: "tool-myFavorites", toolCallId: "inactive-call", input: {}, state: "approval-requested", approval: { id: "inactive-id" },
     }] }];
     if (kind === "old") {history.push({ id: "new", role: "user", parts: [{ type: "text", text: "Next question." }] });}
-    render(<AskIrisThread messages={history} cards={cards()} busy={kind === "busy"} failed={kind === "failed"} />);
+    render(<AskIrisThread messages={history} cards={cards()} turnStatus={kind === "old" ? "idle" : kind} />);
     expect(screen.getByTestId("sign-in-gate")).toHaveAttribute("data-active", "false");
   });
 });
 
 describe("the source list under a reply", () => {
   it("waits until the reply has finished streaming", () => {
-    render(<AskIrisThread messages={messages} busy />);
+    render(<AskIrisThread messages={messages} turnStatus="busy" />);
     expect(screen.queryByText("title")).toBeNull();
   });
 
@@ -184,7 +184,7 @@ describe("the source list under a reply", () => {
     expect(screen.getAllByText("title")).toHaveLength(2);
     expect(screen.getAllByTestId("response-feedback")).toHaveLength(2);
 
-    rerender(<AskIrisThread messages={thread} failed />);
+    rerender(<AskIrisThread messages={thread} turnStatus="error" />);
     expect(screen.getAllByText("title")).toHaveLength(1);
     expect(screen.getAllByTestId("response-feedback")).toHaveLength(1);
   });

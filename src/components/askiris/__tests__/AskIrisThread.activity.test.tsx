@@ -28,7 +28,7 @@ function thread(parts: Part[]) {
   const messages: AskIrisUIMessage[] = parts.length ? [user, { id: "a", role: "assistant", metadata: { traceId: "t", turnId: "n" }, parts }] : [user];
   return (
     <NextIntlClientProvider locale="en" timeZone="UTC" messages={en}>
-      <AskIrisThread messages={messages} busy />
+      <AskIrisThread messages={messages} turnStatus="busy" />
     </NextIntlClientProvider>
   );
 }

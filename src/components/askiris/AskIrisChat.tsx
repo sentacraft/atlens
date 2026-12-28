@@ -32,7 +32,7 @@ import AskIrisComposer from "@/components/askiris/AskIrisComposer";
 import AskIrisEmptyState from "@/components/askiris/AskIrisEmptyState";
 import AskIrisError, { classifyError } from "@/components/askiris/AskIrisError";
 import { useFixtureMessages } from "@/components/askiris/fixtureStore";
-import { useConversation, useTurnSync } from "@/components/askiris/useConversation";
+import { type TurnStatus, useConversation, useTurnSync } from "@/components/askiris/useConversation";
 import {
   Dialog,
   DialogClose,
@@ -167,7 +167,13 @@ export default function AskIrisChat({
       void previous.stop();
     }
   }, [chat]);
-  const isBusy = signingIn || status === "submitted" || status === "streaming";
+  const turnStatus: TurnStatus =
+    signingIn || status === "submitted" || status === "streaming"
+      ? "busy"
+      : status === "error"
+        ? "error"
+        : "idle";
+  const isBusy = turnStatus === "busy";
   const hasMessages = messages.length > 0;
   useEffect(() => {
     if (hasMessages) {
@@ -177,13 +183,12 @@ export default function AskIrisChat({
   useTurnSync({
     conversationId,
     userId,
-    busy: isBusy,
-    turnFailed: status === "error",
+    turnStatus,
     historyChanged: messages.at(-1)?.metadata?.historyChanged === true,
     setMessages,
     location: shell.variant === "page" ? URL_CONVERSATION_LOCATION : DETACHED_CONVERSATION_LOCATION,
   });
-  const chatError = status === "error" ? classifyError(error) : null;
+  const chatError = turnStatus === "error" ? classifyError(error) : null;
   const turnBody = () => ({ mount, locale });
 
   useEffect(() => {
@@ -502,8 +507,7 @@ export default function AskIrisChat({
               <AskIrisThread
                 messages={renderMessages}
                 debug={debug}
-                busy={isBusy}
-                failed={status === "error"}
+                turnStatus={turnStatus}
                 onExpand={
                   shell.variant === "panel" && shell.layout === "side" && !shell.expanded
                     ? () => shell.onExpandedChange(true)
