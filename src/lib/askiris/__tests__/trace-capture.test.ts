@@ -305,5 +305,29 @@ describe("AskIrisTraceCollector", () => {
       outputTokens: 10,
       totalTokens: 30,
     });
+    const abortThenError = new AskIrisTraceCollector(1_000);
+    abortThenError.recordAbort();
+    expect(
+      abortThenError.recordError("stream_interrupted", "interrupted", {
+        inputTokens: 12,
+        outputTokens: 4,
+        totalTokens: 16,
+      }),
+    ).toBe(true);
+    expect(abortThenError.recordError("stream_failed")).toBe(false);
+    expect(
+      abortThenError.finalizeStream({
+        responseMessage: { id: "assistant-4", role: "assistant", parts: [] },
+        isAborted: true,
+      }),
+    ).toMatchObject({
+      status: "aborted",
+      finishReason: "interrupted",
+      errorCode: undefined,
+      stepCount: 1,
+      inputTokens: 12,
+      outputTokens: 4,
+      totalTokens: 16,
+    });
   });
 });

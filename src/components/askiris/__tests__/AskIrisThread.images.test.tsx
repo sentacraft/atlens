@@ -55,7 +55,7 @@ function renderParts(parts: AskIrisUIMessage["parts"], { locale = "en", busy = f
   const reply: AskIrisUIMessage = { id: "answer", role: "assistant", metadata: { traceId: "trace", turnId: "turn" }, parts };
   return render(
     <NextIntlClientProvider locale={locale} timeZone="UTC" messages={MESSAGES[locale]}>
-      <AskIrisThread messages={[reply]} busy={busy} />
+      <AskIrisThread messages={[reply]} turnStatus={busy ? "busy" : "idle"} />
     </NextIntlClientProvider>,
   );
 }

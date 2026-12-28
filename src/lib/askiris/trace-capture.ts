@@ -108,6 +108,36 @@ export function traceMessageContext(
   };
 }
 
+type TraceOutcome = { kind: "aborted" } | { kind: "error"; code: string };
+
+function resolveStreamOutcome({
+  recorded,
+  isAborted,
+  isCancelled,
+  isInterrupted,
+  finishReason,
+}: {
+  recorded: TraceOutcome | undefined;
+  isAborted: boolean;
+  isCancelled: boolean;
+  isInterrupted: boolean;
+  finishReason: string | undefined;
+}): TraceOutcome | undefined {
+  if (recorded) {
+    return recorded;
+  }
+  if (isAborted || isCancelled) {
+    return { kind: "aborted" };
+  }
+  if (isInterrupted) {
+    return { kind: "error", code: "stream_interrupted" };
+  }
+  if (finishReason === "error") {
+    return { kind: "error", code: "stream_failed" };
+  }
+  return undefined;
+}
+
 export class AskIrisTraceCollector {
   private usage: AskIrisTraceUsage = {};
   private stepCount = 0;
@@ -115,10 +145,10 @@ export class AskIrisTraceCollector {
   private finishReason: string | undefined;
   private firstOutputMs: number | undefined;
   private toolErrors: AskIrisToolError[] = [];
-  private aborted = false;
-  private errored = false;
-  private erroredBeforeAbort = false;
-  private errorCode: string | undefined;
+  // First terminal event wins: an abort before an error stays `aborted`, while a late client
+  // disconnect after an upstream error stays `error` so the route never persists a truncated reply.
+  private outcome: TraceOutcome | undefined;
+  private errorLogged = false;
   private pendingErrorUsage: AskIrisTraceUsage | undefined;
   private finalized = false;
 
@@ -166,16 +196,13 @@ export class AskIrisTraceCollector {
   }
 
   recordAbort() {
-    this.aborted = true;
+    this.outcome ??= { kind: "aborted" };
   }
 
   recordError(errorCode = "stream_failed", finishReason?: string, pendingUsage?: AskIrisTraceUsage): boolean {
-    const firstError = !this.errored;
-    this.errored = true;
-    if (!this.aborted) {
-      this.erroredBeforeAbort = true;
-    }
-    this.errorCode ??= errorCode;
+    const firstError = !this.errorLogged;
+    this.errorLogged = true;
+    this.outcome ??= { kind: "error", code: errorCode };
     if (finishReason !== undefined) {
       this.finishReason = finishReason;
     }
@@ -199,24 +226,23 @@ export class AskIrisTraceCollector {
       this.maxContextTokens = Math.max(this.maxContextTokens, this.pendingErrorUsage.inputTokens ?? 0);
       this.pendingErrorUsage = undefined;
     }
-    // A late disconnect/abort after an upstream error must not downgrade the error to `aborted`
-    // (which would otherwise allow the route to persist the truncated reply).
-    const isAborted = !this.erroredBeforeAbort && (result.isAborted || result.isCancelled === true || this.aborted);
     const isInterrupted =
-      this.errorCode === "stream_interrupted" ||
+      (this.outcome?.kind === "error" && this.outcome.code === "stream_interrupted") ||
       result.finishReason === "interrupted" ||
       this.finishReason === "interrupted";
     const finishReason = isInterrupted ? "interrupted" : (result.finishReason ?? this.finishReason);
-    const isErrored = this.errored || finishReason === "error" || isInterrupted;
+    const outcome = resolveStreamOutcome({
+      recorded: this.outcome,
+      isAborted: result.isAborted,
+      isCancelled: result.isCancelled === true,
+      isInterrupted,
+      finishReason,
+    });
     return this.finalize({
-      status: isAborted ? "aborted" : isErrored ? "error" : "completed",
+      status: outcome?.kind ?? "completed",
       responseMessage: result.responseMessage,
       finishReason,
-      errorCode: isAborted
-        ? undefined
-        : isErrored
-          ? (this.errorCode ?? (isInterrupted ? "stream_interrupted" : "stream_failed"))
-          : undefined,
+      errorCode: outcome?.kind === "error" ? outcome.code : undefined,
     });
   }
 

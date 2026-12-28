@@ -42,7 +42,7 @@ describe("the support card in a conversation", () => {
     const { rerender } = render(<AskIrisThread messages={turns(1)} />);
     expect(card()).toBeNull();
 
-    rerender(<AskIrisThread messages={turns(2)} busy />);
+    rerender(<AskIrisThread messages={turns(2)} turnStatus="busy" />);
     expect(card()).toBeNull();
 
     rerender(<AskIrisThread messages={turns(2)} />);

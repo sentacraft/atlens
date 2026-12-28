@@ -40,6 +40,7 @@ import {
   type ReplyAction,
 } from "@/lib/askiris/reply-actions";
 import { useChatLinkTargets } from "@/components/askiris/ChatLinkContext";
+import type { TurnStatus } from "@/components/askiris/useConversation";
 import { messageCitations } from "@/lib/askiris/review-citations";
 
 function traceSummary(output: unknown): string {
@@ -94,8 +95,8 @@ interface ToolPartProps {
   part: ToolUIPart | DynamicToolUIPart;
   debug: boolean;
   cards?: ChatCardBinding;
-  /** The part belongs to the newest message and no reply is streaming. */
-  latest: boolean;
+  /** The part belongs to the newest settled reply and may still accept user input. */
+  interactive: boolean;
   /** The part belongs to the reply now streaming. */
   streaming: boolean;
   onExpand?: () => void;
@@ -111,7 +112,7 @@ function pendingDeckItems(input: unknown, lenses: LensLinkIndex | undefined): De
 }
 
 /** A call to one of LEAD_TOOLS: its intro shows as it streams, above what the tool presents. */
-function LeadToolPart({ part, debug, cards, latest, streaming, onExpand }: ToolPartProps) {
+function LeadToolPart({ part, debug, cards, interactive, streaming, onExpand }: ToolPartProps) {
   const targets = useChatLinkTargets();
   // Fixed at mount, so the cards of a stored reply never animate in.
   const [animate] = useState(streaming);
@@ -175,7 +176,7 @@ function LeadToolPart({ part, debug, cards, latest, streaming, onExpand }: ToolP
             <ChoiceCard
               input={(part.input ?? { questions: [] }) as ChoiceRequestInput}
               output={part.state === "output-available" ? (part.output as ChoiceRequestOutput) : undefined}
-              active={latest}
+              active={interactive}
               onAnswer={(output) => cards.answerChoices(part.toolCallId, output)}
             />
           </div>
@@ -198,7 +199,7 @@ function LeadToolPart({ part, debug, cards, latest, streaming, onExpand }: ToolP
 }
 
 function ToolPart(props: ToolPartProps) {
-  const { part, debug, cards, latest } = props;
+  const { part, debug, cards, interactive } = props;
   if (LEAD_TOOLS.has(getToolName(part))) {
     return <LeadToolPart {...props} />;
   }
@@ -208,7 +209,7 @@ function ToolPart(props: ToolPartProps) {
         <GearRequestCard
           input={(part.input ?? {}) as GearRequestInput}
           output={part.state === "output-available" ? (part.output as GearRequestOutput) : undefined}
-          active={latest}
+          active={interactive}
           lenses={cards.lenses}
           signInReturnTo={cards.signInReturnTo}
           onAnswer={(output) => cards.answerGear(part.toolCallId, output)}
@@ -224,7 +225,7 @@ function ToolPart(props: ToolPartProps) {
         <SignInGate
           reason={gate}
           answered={part.state === "approval-requested" ? undefined : part.approval.approved}
-          active={latest}
+          active={interactive}
           returnTo={cards.signInReturnTo}
           onAnswer={(approved) => cards.answerApproval(id, approved)}
         />
@@ -327,36 +328,45 @@ function hasReplyContent(message: AskIrisUIMessage): boolean {
   });
 }
 
+type ReplyPhase = "streaming" | "failed" | "settled";
+
+function replyPhase(isLatest: boolean, turnStatus: TurnStatus): ReplyPhase {
+  if (!isLatest || turnStatus === "idle") {
+    return "settled";
+  }
+  return turnStatus === "busy" ? "streaming" : "failed";
+}
+
 export default function AskIrisThread({
   messages,
   debug = false,
-  busy = false,
-  failed = false,
+  turnStatus = "idle",
   cards,
   onExpand,
 }: {
   messages: AskIrisUIMessage[];
   debug?: boolean;
-  busy?: boolean;
-  failed?: boolean;
+  turnStatus?: TurnStatus;
   cards?: ChatCardBinding;
   /** Widens the chat for content that does not fit; absent where the chat cannot widen. */
   onExpand?: () => void;
 }) {
   const t = useTranslations("AskIris");
   const targets = useChatLinkTargets();
-  const activeKey = useHeldKey(activityKey(messages, busy, debug));
+  const activeKey = useHeldKey(activityKey(messages, turnStatus === "busy", debug));
   const activity = activeKey ? t(activeKey) : null;
   const latestId = messages[messages.length - 1]?.id;
   // A reply that finished with user-visible content: it can be rated, and it counts toward the support card.
-  const isCompletedReply = (message: AskIrisUIMessage) =>
+  const isCompletedReply = (message: AskIrisUIMessage, phase: ReplyPhase) =>
     message.role !== "user" &&
+    phase === "settled" &&
     Boolean(message.metadata?.turnId) &&
-    !((busy || failed) && message.id === latestId) &&
     !message.parts.some(isAwaitingUserToolPart) &&
     hasReplyContent(message);
-  const completedReplies = messages.filter(isCompletedReply);
-  const support = useIrisTurnsSupport(!busy && completedReplies.length >= 2);
+  const completedReplies = messages.filter((message) =>
+    isCompletedReply(message, replyPhase(message.id === latestId, turnStatus)),
+  );
+  const support = useIrisTurnsSupport(turnStatus !== "busy" && completedReplies.length >= 2);
   const supportAfterId = completedReplies.at(-1)?.id;
 
   return (
@@ -365,15 +375,16 @@ export default function AskIrisThread({
         const isUser = message.role === "user";
         const citations = isUser ? null : messageCitations(messages, index);
         const isLatest = message.id === latestId;
-        const isStreamingResponse = busy && isLatest;
-        const isFailedResponse = failed && isLatest;
+        const phase = replyPhase(isLatest, turnStatus);
+        const settled = phase === "settled";
+        const streaming = phase === "streaming";
         const hasCatalog = citations ? usedCatalog(message) : false;
         const hasContent = isUser ? true : hasReplyContent(message);
         const showSources = Boolean(
-          citations && hasContent && !isStreamingResponse && !isFailedResponse && (citations.list.length > 0 || hasCatalog),
+          citations && settled && hasContent && (citations.list.length > 0 || hasCatalog),
         );
-        const showFeedback = isCompletedReply(message);
-        const modelLabel = !isUser && !isStreamingResponse && !isFailedResponse ? (message.metadata?.model ?? null) : null;
+        const showFeedback = isCompletedReply(message, phase);
+        const modelLabel = !isUser && settled ? (message.metadata?.model ?? null) : null;
         const rawActions: ReplyAction[] = [];
         const canResolve = targets
           ? (action: ReplyAction) => canResolveReplyAction(action, targets.lenses)
@@ -393,7 +404,7 @@ export default function AskIrisThread({
             }
             const { markdown, actions } = extractReplyActions(part.text, {
               canResolve,
-              streaming: isStreamingResponse,
+              streaming,
             });
             rawActions.push(...actions);
             if (!markdown) {
@@ -412,8 +423,8 @@ export default function AskIrisThread({
                 part={part}
                 debug={debug}
                 cards={cards}
-                latest={isLatest && !busy && !failed}
-                streaming={isStreamingResponse}
+                interactive={isLatest && settled}
+                streaming={streaming}
                 onExpand={onExpand}
               />
             );

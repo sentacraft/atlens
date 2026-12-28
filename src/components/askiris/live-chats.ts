@@ -120,6 +120,27 @@ export function replyingConversationId(): string | undefined {
   return undefined;
 }
 
+function isLiveEntry(entry: Entry): boolean {
+  return (
+    isReplying(entry.chat) ||
+    hasPendingCard(entry.chat.messages) ||
+    hasLocalApprovalAnswer(entry.chat, entry.seed)
+  );
+}
+
+function canReuseChat(existing: Entry, seed: AskIrisUIMessage[]): boolean {
+  if (existing.seed === seed || isReplying(existing.chat) || hasLocalApprovalAnswer(existing.chat, seed)) {
+    return true;
+  }
+  if (!hasPendingCard(existing.chat.messages)) {
+    return false;
+  }
+  if (seed.length === 0) {
+    return true;
+  }
+  return hasPendingCard(seed) && existing.chat.messages.at(-1)?.id === seed.at(-1)?.id;
+}
+
 /** The chat for a conversation shown from `seed`: the one replying, else a new one. */
 export function openChat(id: string, seed: AskIrisUIMessage[]): Chat<AskIrisUIMessage> {
   // Module state outlives a request on the server; only the browser tab keeps chats.
@@ -127,15 +148,12 @@ export function openChat(id: string, seed: AskIrisUIMessage[]): Chat<AskIrisUIMe
     return createChat(id, seed);
   }
   const existing = entries.get(id);
-  if (existing && (existing.seed === seed || isReplying(existing.chat) ||
-    (hasPendingCard(existing.chat.messages) && (seed.length === 0 ||
-      (hasPendingCard(seed) && existing.chat.messages.at(-1)?.id === seed.at(-1)?.id))) ||
-    hasLocalApprovalAnswer(existing.chat, seed))) {
+  if (existing && canReuseChat(existing, seed)) {
     existing.seed = seed;
     return existing.chat;
   }
   for (const [key, entry] of entries) {
-    if (!isReplying(entry.chat) && !hasPendingCard(entry.chat.messages) && !hasLocalApprovalAnswer(entry.chat, entry.seed)) {
+    if (!isLiveEntry(entry)) {
       entries.delete(key);
     }
   }
