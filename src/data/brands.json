@@ -128,5 +128,15 @@
       "en": "Modern optics with vintage mechanics and cinematic character",
       "zh": "古典机械结构遇上电影感现代光学"
     }
+  },
+  "zeiss": {
+    "description": {
+      "en": "Zeiss brought its classic German optical formulas and T* anti-reflective coating to X-mount with the Touit line of autofocus primes. Designed specifically for APS-C mirrorless bodies, these lenses pair crisp micro-contrast and clean color rendition with a physical aperture ring built for X-mount. The Touit series has since been discontinued, leaving it a sought-after find on the used market for photographers who want that Zeiss look with native autofocus.",
+      "zh": "蔡司通过 Touit 自动对焦定焦系列，将经典的德系光学结构与 T* 抗反射镀膜带上了富士 X 卡口。这套面向 APS-C 无反设计的镜头以通透的反差与扎实的色彩见长，X 卡口版本还专门配有实体光圈环，贴合富士机身的操作习惯。Touit 系列现已停产，目前主要流通于二手市场，适合想在原生自动对焦下体验蔡司成像取向的玩家。"
+    },
+    "shortDescription": {
+      "en": "Classic Zeiss optics and T* coating, with native X-mount AF",
+      "zh": "T* 镀膜加持的德系原生自动定焦"
+    }
   }
 }
