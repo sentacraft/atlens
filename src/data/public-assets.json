@@ -297,6 +297,14 @@
       "key": "lens-images/7artisans-mf-12mm-t29-aps-c-cine-x/001.b9f16e7631a8c1e830b5903d51666882fa6d73fc7ced027f519ba15abc93e49f.webp",
       "sha256": "b9f16e7631a8c1e830b5903d51666882fa6d73fc7ced027f519ba15abc93e49f"
     },
+    "lens-images/7artisans-mf-24mmf14-x/001": {
+      "key": "lens-images/7artisans-mf-24mmf14-x/001.fd4662e274fbafdaf8d7db28ca58134fe22396e15ef14bd393719c44f890c3df.webp",
+      "sha256": "fd4662e274fbafdaf8d7db28ca58134fe22396e15ef14bd393719c44f890c3df"
+    },
+    "lens-images/7artisans-mf-24mmf14-x/002": {
+      "key": "lens-images/7artisans-mf-24mmf14-x/002.787917512de2c656c64425087ad92c538d75d72f96abe8e13ff218b9cd67bc31.webp",
+      "sha256": "787917512de2c656c64425087ad92c538d75d72f96abe8e13ff218b9cd67bc31"
+    },
     "lens-images/brightinstar-7p5mmf28-iv-aps-c-ultra-wide-fisheye-x/001": {
       "key": "lens-images/brightinstar-7p5mmf28-iv-aps-c-ultra-wide-fisheye-x/001.ddc0f282e42df1ab7c604319fd1c169867f1b893864fd8036c124eef98cb995b.webp",
       "sha256": "ddc0f282e42df1ab7c604319fd1c169867f1b893864fd8036c124eef98cb995b"
@@ -1652,6 +1660,26 @@
     "lens-images/meike-35mm-t22-x/001": {
       "key": "lens-images/meike-35mm-t22-x/001.ede7c0ea171a9f64564b1b50def6dae3b4ed410adda12360808a51618fdaf4a2.webp",
       "sha256": "ede7c0ea171a9f64564b1b50def6dae3b4ed410adda12360808a51618fdaf4a2"
+    },
+    "lens-images/meike-35mmf12-mix-x/001": {
+      "key": "lens-images/meike-35mmf12-mix-x/001.bacdf7fe4c3e4fc435268d830f731a076892e9b9ae9b103d683506d3f92b1e4a.webp",
+      "sha256": "bacdf7fe4c3e4fc435268d830f731a076892e9b9ae9b103d683506d3f92b1e4a"
+    },
+    "lens-images/meike-35mmf12-mix-x/002": {
+      "key": "lens-images/meike-35mmf12-mix-x/002.e9f19e7261c365f4a83ab2670b7c0b2d614724db8397ec1c6ba04074c3200caa.webp",
+      "sha256": "e9f19e7261c365f4a83ab2670b7c0b2d614724db8397ec1c6ba04074c3200caa"
+    },
+    "lens-images/meike-35mmf12-mix-x/003": {
+      "key": "lens-images/meike-35mmf12-mix-x/003.3770d44539b8a8cde454a83d8e7a2164ce4a0b67f51ab700885d43b0294ee2d3.webp",
+      "sha256": "3770d44539b8a8cde454a83d8e7a2164ce4a0b67f51ab700885d43b0294ee2d3"
+    },
+    "lens-images/meike-35mmf12-mix-x/004": {
+      "key": "lens-images/meike-35mmf12-mix-x/004.4ee9e83326265eb987bca3e8c9c877d304445c78d035a659cded022455ffd7bd.webp",
+      "sha256": "4ee9e83326265eb987bca3e8c9c877d304445c78d035a659cded022455ffd7bd"
+    },
+    "lens-images/meike-35mmf12-mix-x/005": {
+      "key": "lens-images/meike-35mmf12-mix-x/005.d7dd424eb12a0e96f16c313c44344487b88faba2049dc01a5b46455107d9ad30.webp",
+      "sha256": "d7dd424eb12a0e96f16c313c44344487b88faba2049dc01a5b46455107d9ad30"
     },
     "lens-images/meike-35mmf17-air-x/001": {
       "key": "lens-images/meike-35mmf17-air-x/001.edd6067ea94ba860656d4e80c48e7b31015433033ee834ea81d245c2d6c55cdd.webp",
@@ -3016,6 +3044,30 @@
     "lens-images/voigtlander-50mm-f12-nokton-x/001": {
       "key": "lens-images/voigtlander-50mm-f12-nokton-x/001.5fa71ca6e49053c0c6a41e5ddbfaa4f5ec40cfb81bf1519712db21681c6e308d.webp",
       "sha256": "5fa71ca6e49053c0c6a41e5ddbfaa4f5ec40cfb81bf1519712db21681c6e308d"
+    },
+    "lens-images/zeiss-touit-1832-x/001": {
+      "key": "lens-images/zeiss-touit-1832-x/001.75df3fb1290a20931c22764b855908ae368e4924ec7a9060c57cffa66f1de0b1.webp",
+      "sha256": "75df3fb1290a20931c22764b855908ae368e4924ec7a9060c57cffa66f1de0b1"
+    },
+    "lens-images/zeiss-touit-1832-x/002": {
+      "key": "lens-images/zeiss-touit-1832-x/002.7095f450b87507799a1434533a7171a081f60eb71879ec25a84dffec97a8d81f.webp",
+      "sha256": "7095f450b87507799a1434533a7171a081f60eb71879ec25a84dffec97a8d81f"
+    },
+    "lens-images/zeiss-touit-2812-x/001": {
+      "key": "lens-images/zeiss-touit-2812-x/001.5e824ce8f49d4129ff6d00585c03f21cdac98c8679e1b1da9d707c3984fb5ac7.webp",
+      "sha256": "5e824ce8f49d4129ff6d00585c03f21cdac98c8679e1b1da9d707c3984fb5ac7"
+    },
+    "lens-images/zeiss-touit-2812-x/002": {
+      "key": "lens-images/zeiss-touit-2812-x/002.a564546efaec31160c17935f86f1ddea4355066ba93edb74bb260af97056bb3f.webp",
+      "sha256": "a564546efaec31160c17935f86f1ddea4355066ba93edb74bb260af97056bb3f"
+    },
+    "lens-images/zeiss-touit-2850m-x/001": {
+      "key": "lens-images/zeiss-touit-2850m-x/001.45bcf669239256ac2e2e7bde6d671f5abf9d36ee8e5032e2b568f617b0cb13cf.webp",
+      "sha256": "45bcf669239256ac2e2e7bde6d671f5abf9d36ee8e5032e2b568f617b0cb13cf"
+    },
+    "lens-images/zeiss-touit-2850m-x/002": {
+      "key": "lens-images/zeiss-touit-2850m-x/002.93ec000c1b0c4b11a1cfc8677a5cac1ba73c153273a23e8ed4b982d1baba137a.webp",
+      "sha256": "93ec000c1b0c4b11a1cfc8677a5cac1ba73c153273a23e8ed4b982d1baba137a"
     }
   }
 }
