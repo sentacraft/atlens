@@ -31,6 +31,7 @@ const BRAND_LOGOS: Record<string, BrandLogoSpec> = {
   voigtlander: { src: "/brands/voigtlander.svg", cardDesktopHeight: 25, cardMobileHeight: 21, headerHeight: 32, hasColor: false },
   tamron: { src: "/brands/tamron.svg", cardDesktopHeight: 17, cardMobileHeight: 14, headerHeight: 22, hasColor: true },
   thypoch: { src: "/brands/thypoch.svg", cardDesktopHeight: 24, cardMobileHeight: 20, headerHeight: 30, hasColor: false },
+  zeiss: { src: "/brands/zeiss.svg", cardDesktopHeight: 30, cardMobileHeight: 26, headerHeight: 40, hasColor: true },
 };
 
 export const BRANDS: BrandInfo[] = Object.entries(brandsData).map(([slug, copy]) => ({ slug, ...copy }));

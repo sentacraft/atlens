@@ -473,6 +473,18 @@ export const KNOWN_DISTINCT_PAIRS = new Set([
   makeAllowlistKey(
     "sirui-sniper-33mmf12-aps-c-frame-autofocus-lens-x",
     "sirui-sniper-56mmf12-aps-c-frame-autofocus-lens-x"),
+  // ZEISS hosts all three Touit autofocus primes on one shared series page
+  // (touit-lenses.html) on both zeiss.com and zeiss.com.cn. They are distinct
+  // focal lengths (12mm, 32mm, 50mm macro), not a duplicate-link collect error.
+  makeAllowlistKey(
+    "zeiss-touit-1832-x",
+    "zeiss-touit-2812-x"),
+  makeAllowlistKey(
+    "zeiss-touit-1832-x",
+    "zeiss-touit-2850m-x"),
+  makeAllowlistKey(
+    "zeiss-touit-2812-x",
+    "zeiss-touit-2850m-x"),
 ]);
 
 const SIMILARITY_EXCLUDE = new Set([
